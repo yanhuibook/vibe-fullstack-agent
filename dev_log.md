@@ -478,3 +478,126 @@ v0.8（外部协作交接）
 - 新增 **`HANDOFF-CODEBUDDY-2026-11-30.md`**：6 张任务卡 + 禁止清单 + 环境须知 + 回报模板 + 额度顺序
 - 更新 `project_steps.md`：「下一步计划」新增「外部执行（CodeBuddy）」小节，勾选清单
 - 更新 `README.md`：文档导航新增交接文档
+
+### 第十三阶段：CodeBuddy 外部执行记录
+
+**C1（README 目录结构校正）— 通过**
+
+| 验收项 | 结果 |
+|---|---|
+| README 中不再出现 `template/` | ✅ |
+| 目录块与 `app/` 实际一致（8 目录 + 4 根文件） | ✅ command/controller/exception/middleware/model/service/support/validate + BaseController.php/common.php/middleware.php/provider.php |
+| 补齐 S2 新结构（exception/、support/、database/migrations/、phpstan.neon） | ✅ |
+| `resources/admin` 源码 / `public/admin` 仅 dist 的区分 | ✅ |
+| 改动范围 | ✅ 提交 `f0232b2` 仅含 `README.md`（+14 −6） |
+
+**顺带确认的仓库状态**
+
+- `yun_cang`：`1002245`（2026-11-27 22:53）已把 S2 全部 37 个文件入库（2088 insertions）；当前工作区干净
+- 工具仓库：`484717e`（2026-11-30 10:25）含 D4/D5 评估、CodeBuddy 交接与 prompt 三份文档；当前干净
+
+**复核方法沉淀（可复用）**
+
+今后每张卡的"改动范围"检查用二选一：
+- 未提交 → `git status --porcelain`，期望只出现允许的文件；
+- 已提交 → `git show --name-only --format='' HEAD`，期望只有一个/一组允许的文件。
+
+这样即使用户中途提交，验收标准也不会失效。
+
+**C2（RUNBOOK 6.7 两条过期项）— 通过**
+
+| 验收项 | 结果 |
+|---|---|
+| 只改第 2、5 条，第 1/3/4 条原样 | ✅ diff 仅 2 行 |
+| 6.8 / 6.9 / 6.10 未被改动 | ✅ 三节标题与正文均在，diff 无其它 hunk |
+| `留到 S2` 的过期措辞已清除 | ✅ |
+| 改动范围 | ✅ 本轮仅 `RUNBOOK-yun_cang.md`（另两个改动文件是本会话自己的 `dev_log.md` 与 `PROMPTS-*.md`） |
+
+**lead 侧修正（如实记录）**：CodeBuddy 把第 2 条写成"已**部分**解决"——那是写卡时的口径（当时 C1 还没交付）。C1 通过后该条已**完全解决**，我把措辞改为"已解决（2026-11-30）"，并把第 5 条补回与其他条目一致的加粗小标题。改动 2 行，属文档准确性修正。
+
+**6.7 剩余待办**：3 条 —— ①`/admin/<path>` 浏览器 F5 复验（需人工点一次）；②`MailService` 真实发送；③`/api/public/stats` 独立接口（待决策）。其中 ① 可并入 P0 功能验收一起做。
+
+**C4（S5 骨架核对表）— 通过（附一处方法学修正）**
+
+| 验收项 | 结果 |
+|---|---|
+| 只新增一个文件、未改现有文件 | ✅ `git status` 仅 `?? SKELETON-S5-CHECKLIST.md` |
+| 归档清单覆盖 | ✅ 25 行（逐条展开，无漏项） |
+| 反向差集 | ✅ 59 行；`app/` 下 40 个 php 与表内 40 行完全对齐 |
+| 三类计数 | ✅ 常量骨架 42 / 参数化模板 19 / 项目特有 23 = 84 行 |
+| `当前存在` 可复现 | ✅ 抽查 `.env`、`package-lock.json`、`migrations/applied.log` 均 True；全表无 N |
+| `已在骨架` 与源码一致 | ✅ Y 的 15 个与 `Object.keys(SKELETON_FILES)` 完全一致 |
+| 无模糊措辞 | ✅ |
+
+**发现的方法学瑕疵（已写回清单）**：`Select-String -Path src/skeleton.js -Pattern '<文件名>'` 会假阳性——`route/app.php` 被校验器引用（`byPath.get('route/app.php')`）而非被注入。可靠判定只能是 `Object.keys(SKELETON_FILES)`。我在清单末尾补了「复核记录」小节，写明运行时真值 15 个键，以及 `REQUIRED_FILES`（`think`/`public/index.php`/`route/app.php`）与骨架注入的区别。
+
+**S5 直接可用结论**：需并入骨架的 `常量骨架` = 42 − 15 = **27 项**；`参数化模板` **19 项**需要目录模板+变量渲染；`项目特有` **23 项**不进骨架。
+
+**C5（探针归档）— 按卡通过；lead 补完同源产物**
+
+| 验收项 | 结果 |
+|---|---|
+| 16 个指定探针已移入 `.backup/probes-2026-11-27/` | ✅ 目录内 17 项（16 + README） |
+| README 表（文件 / 验证什么 / 结论） | ✅ 16 行，结论与 S2 归档对应小节一致 |
+| 冒烟脚本未动 | ✅ `s1-smoke.ps1`、`route-smoke.ps1` 均在，语法解析 0 错误 |
+| 验收工具未被误移 | ✅ `verify-index-stats.php` 仍在根目录 |
+| sql 备份未动 | ✅ 5 个 `*.sql` 全在（含 route-smoke 依赖的 `settings-snapshot.sql`） |
+| 未删除任何文件 | ✅ |
+
+**lead 侧补完（写卡时我列漏的同源产物，不该再烧它额度）**：
+- 新建 `.backup/logs-2026-11-27/`，移入 33 个运行输出：服务器日志（`p1-server.*`、`route-server.*`、`s1-server.*`）、回归输出（`route-smoke.*.txt`、`s1-smoke.*.txt`）、以及 S1 时代的 `.err`/`*.txt` 诊断产物
+- 把 P5 的 3 个对照产物（`p5-capture.php`、`p5-before.json`、`p5-after.json`）补进 `probes-2026-11-27/`（现 20 个文件）
+- 归档后 `.backup` 根目录只剩 9 个文件：2 个冒烟脚本、2 个验收工具、5 个 sql 备份/快照
+
+**此后 `.backup` 的约定**：根目录只放"要反复用的东西"（冒烟 / 验收工具 / 备份），一次性诊断产物进 `probes-*` 与 `logs-*` 子目录。
+
+**C3（`Index.php` 模型化）— 通过**
+
+| 验收项 | 结果 |
+|---|---|
+| 改动范围 | ✅ `git status` 仅 `M app/controller/Index.php` |
+| diff 与卡片要求一致 | ✅ 5 处查询全部替换，`use` 三条正确加入，未使用后删除 `use think\facade\Db;`，`(int)` 强转保留 |
+| `php -l` | ✅ No syntax errors detected |
+| 残留 `Db::` 调用 | ✅ 0 处 |
+| 页面 4 个数字 = DB 真值 | ✅ 商品总数 2 / 分类 6 / 在售 2 / 库存预警 1 |
+| 平台名 | ✅ 页面含「云仓商品库存管理平台」 |
+
+**新增验收工具**：`.backup/verify-index-page.php` —— 直接渲染 `Index::index()` 并从 HTML 抽 4 个 `<div class="num">` 与 DB 对照，退出码 0/1。此前 `verify-index-stats.php` 只给 DB 真值，两者配合可完全脱离浏览器验证首页。
+（踩坑记录：`View::fetch()` 直接返回字符串，经分发才包成 Response，脚本需兼容两种返回类型。）
+
+**注意**：模型查询会附加 `deleted_at IS NULL`；本次数字与改前一致，说明当前无软删数据，口径收紧未造成可见变化。
+
+**C3 回归**：`route-smoke.ps1` **25/25 PASS，0 失败**，库存 5（测试前 5，已回滚）。输出存 `.backup/logs-2026-11-27/route-smoke.c3.txt`。
+
+**C6（前端状态枚举抽取）— 通过**
+
+| 验收项 | 结果 |
+|---|---|
+| `constants/enums.js` 内容 | ✅ 与卡片给定完全一致（`PRODUCT_STATUS` 三件套） |
+| 筛选下拉 / 编辑表单下拉 | ✅ 两处均改为 `v-for="s in PRODUCT_STATUS"` |
+| 表格状态列 | ✅ 改用 `productStatusLabel` + `productStatusType`（缺货仍走 `danger` 分支） |
+| 本地 `statusLabel()` 与裸字面量 | ✅ 已删除；全文件只剩引用 |
+| 初始值 | ✅ `status: PRODUCT_STATUS[0].value`（顺带消除 2 处 `'draft'` 字面量，属卡片允许范围） |
+| 构建 | ✅ `npm run build` 17.55s 通过；`Products-N_p97XzB.js` 新产物含「草稿/在售/下架」 |
+| 改动范围 | ✅ 仅 `Products.vue` + 新增 `constants/` |
+
+**可见变化（预期内）**：状态标签现在带颜色（草稿 info 灰 / 在售 success 绿 / 下架 warning 橙），这是卡片要求把 `type` 接进 `el-tag` 的结果。
+
+---
+
+### 外包阶段收尾（2026-11-30）
+
+6 张卡全部交付并通过 lead 复核：C1 README、C2 RUNBOOK 6.7、C4 S5 骨架核对表、C5 探针归档、C3 `Index.php` 模型化、C6 前端枚举抽取。
+
+| 卡 | 结论 | lead 侧增量 |
+|---|---|---|
+| C1 | 通过 | — |
+| C2 | 通过 | 修正「已部分解决」→「已解决」（C1 落地后口径变了） |
+| C4 | 通过 | 补「复核记录」：`Select-String` 会假阳性，判定骨架须用 `Object.keys(SKELETON_FILES)` |
+| C5 | 通过 | 补归档 33 个日志 + 3 个 P5 对照产物（写卡时列漏） |
+| C3 | 通过 | 24 h 内跑 `route-smoke` 25/25 回归；新增 `verify-index-page.php` |
+| C6 | 通过 | 独立跑构建验证 |
+
+**沉淀下来的两个工具**（`.backup/`，gitignore，不进仓库）：`verify-index-stats.php`（DB 真值）、`verify-index-page.php`（渲染首页并与 DB 对照，退出码 0/1）。
+
+**未提交改动**：`app/controller/Index.php`（C3）、`resources/admin/src/views/Products.vue` + `src/constants/`（C6）。建议作为一个提交：「后端首页走模型 + 前端状态枚举抽取」。

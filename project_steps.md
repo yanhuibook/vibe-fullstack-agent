@@ -88,14 +88,14 @@
 
 > 版本：2026-11-30（新增外包交接）。**可外包给 CodeBuddy 的 6 张任务卡见 [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md)**；本节 P1 的第 3、4 项与文档清理类工作已拆成任务卡，主线上剩余的（S5/S3/PHPStan/D4-D5 实施）仍由 lead 做。
 
-### 外部执行（CodeBuddy，2026-11-30 起）
+### 外部执行（CodeBuddy，2026-11-30 起）— 全部完成
 
-- [ ] **C1** `yun_cang/README.md` 目录结构校正（零风险）
-- [ ] **C2** `RUNBOOK-yun_cang.md` 6.7 两条过期项更新（零风险）
-- [ ] **C4** 机械核对产出 `SKELETON-S5-CHECKLIST.md`（零风险，S5 的输入）
-- [ ] **C3** `app/controller/Index.php` 的 5 处 `Db::name` 换模型（低风险）
-- [ ] **C5** `.backup` 开发期探针归档到 `probes-2026-11-27/`（零风险）
-- [ ] **C6**（可选）前端 `constants/enums.js` 抽取第一小步
+- [x] **C1** `yun_cang/README.md` 目录结构校正（零风险）— 通过
+- [x] **C2** `RUNBOOK-yun_cang.md` 6.7 两条过期项更新（零风险）— 通过
+- [x] **C4** 机械核对产出 `SKELETON-S5-CHECKLIST.md`（零风险，S5 的输入）— 通过（84 行；常量 42 / 参数化 19 / 项目特有 23）
+- [x] **C3** `app/controller/Index.php` 的 5 处 `Db::name` 换模型（低风险）— 通过（页面数字与 DB 一致，路由回归 25/25）
+- [x] **C5** `.backup` 开发期探针归档（零风险）— 通过（探针 20 项 + 日志 33 项）
+- [x] **C6** 前端 `constants/enums.js` 抽取第一小步 — 通过（构建 17.55s）
 
 > 版本：2026-11-27 深夜（S2 完成后重排）。上一轮排期里的「P3 待决策」保持不变，新增 P4/P5。
 

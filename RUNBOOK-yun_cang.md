@@ -336,10 +336,10 @@ app/controller/api/Auth.php、app/middleware/AdminAuth.php、app/service/Operati
 ### 6.7 仍待验证 / 待决定
 
 1. **`/admin/<path>` 通配**：`route/app.php` 的 `pattern(['path' => '.*'])` 兜底 SPA 路由。已实测 `GET /admin/dashboard` 返回 200（通配生效），建议再在浏览器里对后台嵌套路由按一次 F5 确认。
-2. **生成项目 README 与目录实际不符**：README 写了 `app/model/`、`app/validate/`、`template/`，实际未生成（控制器直接用 `Db` 门面 + `view/` 模板）。功能不受影响。
+2. **生成项目 README 与目录实际不符 → 已解决（2026-11-30）**：S2 建出了 `app/model/`、`app/validate/`（另有 `app/exception/`、`app/support/`），README 的目录结构已按实际逐条校正（CodeBuddy 任务卡 C1）；`template/` 始终未使用，公开站点模板在 `view/`。
 3. **`MailService` 未实现发送**：生成时未内置第三方 SMTP 库，需选定（如 PHPMailer）后在 `app/service/MailService.php` 补发送逻辑，仍从 `env` 读凭据。
 4. **未单独提供 `GET /api/public/stats`**：公开统计由 `app/controller/Index.php` 在模板渲染时实时聚合，已满足“不硬编码”要求；如需独立 JSON 接口需另加。
-5. **未匹配的 API 路径返回 500 而非 404**：路由没命中时会落到默认控制器解析，抛 `Class not found`，最终渲染成 HTML 500（如 `GET /api/admin/products/1/extra`、`GET /api/admin/nope`）。属全局异常处理范畴，留到 S2 的 `exception/Handler` 统一成 JSON 404/500。
+5. **未匹配的 API 路径返回 500 → 已修复（S2）**：现在返回 JSON 404（`{"code":404,"message":"接口不存在"}`），实现见 6.10 记录的 `app/exception/Handler.php`。
 
 ### 6.8 已实施：S1 数据库治理（2026-11-27）
 
