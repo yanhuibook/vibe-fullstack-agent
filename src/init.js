@@ -9,7 +9,7 @@ const MAX_FILES = 200;
 const MAX_FILE_BYTES = 80_000;
 const MAX_TOTAL_BYTES = 200_000_000;
 const ALLOWED_EXTS = new Set(['.php', '.json', '.js', '.mjs', '.cjs', '.vue', '.css', '.scss', '.html', '.md', '.sql', '.xml', '.yml', '.yaml', '.txt']);
-const ALLOWED_DOTFILES = new Set(['.gitignore', '.env.example']);
+const ALLOWED_BASENAMES = new Set(['.gitignore', '.env.example', '.htaccess', '.gitkeep', 'think']);
 const BLOCKED_PARTS = new Set(['.git', 'node_modules', 'vendor', 'dist', 'build', 'coverage']);
 
 function parseJson(raw) {
@@ -35,12 +35,17 @@ export function validateGeneratedFiles(files) {
       throw new Error(`生成文件路径不安全：${file.path}`);
     }
     const parts = rel.split('/');
-    if (parts.some((part) => BLOCKED_PARTS.has(part) || part.startsWith('.env') && rel !== '.env.example')) {
+    const inAdminDist = rel === 'public/admin/dist' || rel.startsWith('public/admin/dist/');
+    if (parts.some((part) => {
+      if (part.startsWith('.env') && rel !== '.env.example') return true;
+      if (part === 'dist' && inAdminDist) return false;
+      return BLOCKED_PARTS.has(part);
+    })) {
       throw new Error(`禁止生成该路径：${rel}`);
     }
     const base = parts.at(-1);
     const ext = path.extname(base).toLowerCase();
-    if (!ALLOWED_DOTFILES.has(base) && !ALLOWED_EXTS.has(ext)) throw new Error(`不支持的文件类型：${rel}`);
+    if (!ALLOWED_BASENAMES.has(base) && !ALLOWED_EXTS.has(ext)) throw new Error(`不支持的文件类型：${rel}`);
     if (base.endsWith('.lock') || /(^|\/)\.env($|\.)/.test(rel) && rel !== '.env.example') throw new Error(`禁止生成敏感或锁定文件：${rel}`);
     if (seen.has(rel)) throw new Error(`重复文件路径：${rel}`);
     seen.add(rel);
@@ -55,7 +60,7 @@ export function validateGeneratedFiles(files) {
   return normalized;
 }
 
-const TEMPLATE_MODULES = ['api', 'model', 'validate', 'controller', 'service', 'view'];
+const TEMPLATE_MODULES = ['api', 'model', 'validate', 'controller', 'service', 'view', 'route'];
 
 /**
  * 把 src/templates/<module>/ 下的模板渲染成文件，并以模板为准覆盖模型产出。

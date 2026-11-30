@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { loadTemplates, renderTemplates } from '../src/render.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SUPPORTED = new Set(['api', 'model', 'validate', 'controller', 'service', 'view']);
+const SUPPORTED = new Set(['api', 'model', 'validate', 'controller', 'service', 'view', 'route']);
 const moduleName = process.argv[2];
 
 if (!SUPPORTED.has(moduleName)) {

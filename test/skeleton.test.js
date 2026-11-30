@@ -169,6 +169,19 @@ test('允许 public 下的入口脚本与构建产物', () => {
   assert.deepEqual(validateGeneratedStructure(injectSkeleton(files).files), []);
 });
 
+test('允许 public/static 下的前端静态资源', () => {
+  const files = baseFiles();
+  files.push({ path: 'public/static/site.css', content: 'body { margin: 0; }\n' });
+  assert.deepEqual(validateGeneratedStructure(injectSkeleton(files).files), []);
+});
+
+test('拒绝 public/static 下的非静态文件', () => {
+  const files = baseFiles();
+  files.push({ path: 'public/static/config.php', content: '<?php // bad\n' });
+  const problems = validateGeneratedStructure(injectSkeleton(files).files);
+  assert.ok(problems.some((p) => p.includes('不应放在 public/ 内')), problems.join('\n'));
+});
+
 test('检出 api/admin 分组缺少完整匹配', () => {
   const files = baseFiles();
   files[0].content = files[0].content.replace('->completeMatch()', '');

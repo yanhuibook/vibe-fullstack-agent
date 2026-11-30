@@ -24,7 +24,7 @@ export async function requestPlan({ baseUrl, model, apiKey, systemPrompt, userPr
         authorization: `Bearer ${apiKey}`
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(90_000)
+      signal: AbortSignal.timeout(300_000)
     });
   } catch (error) {
     throw new Error(`模型请求失败：${error.message}`);

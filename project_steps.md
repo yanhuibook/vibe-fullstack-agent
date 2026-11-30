@@ -1,7 +1,7 @@
 # 云仓项目落地验收清单
 
 **最后更新**：2026-11-30
-**对应归档**：[HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md](HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md)（首次生成与 8 类故障）· [HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md](HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md)（S1 数据库治理 + 路由修复）
+**对应归档**：[HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md](HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md)（首次生成与 8 类故障）· [HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md](HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md)（S1 数据库治理 + 路由修复）· [HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md](HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md)（S5 完成复盘）
 **配套手册**：[RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md)（逐步命令、预期输出、报错对照表）
 **架构治理计划**：[ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md)（S1–S5 分阶段执行，**新会话从这里开始**）
 
@@ -77,16 +77,16 @@
 ## 阶段 H：架构治理（ARCHITECTURE-PLAN S1–S5）
 
 - [x] **S1 数据库治理**：表前缀 `yc_`、主键升 BIGINT、补 `deleted_at`、`products.status` 改 VARCHAR(20)、RBAC 三表、`php think migrate` 迁移机制；9 张表 + 15 项接口冒烟全通过（2026-11-27）
-- [x] **S2 后端公共层**：`ApiCode`/`ApiException`/`Handler`（JSON 404/500）、`BaseController`、`BaseModel` + 6 模型、`BaseValidate` + 2 校验器、`BaseService`（DSL+事务）、控制器 34 处响应收敛、`common.php`、RBAC 接线（`rule:scan`/`rule:grant` + `yc_role_rule` + `AdminBootstrap` 绑 super）；路由 25/25 + S1 冒烟 15/15 + 构建通过（2026-11-27）。**P9 PHPStan 因本机无外网未执行**，配置已就绪，详见 [HINDSIGHT-ARCHIVE-2026-11-27-S2.md](HINDSIGHT-ARCHIVE-2026-11-27-S2.md)
+- [x] **S2 后端公共层**：`ApiCode`/`ApiException`/`Handler`（JSON 404/500）、`BaseController`、`BaseModel` + 6 模型、`BaseValidate` + 2 校验器、`BaseService`（DSL+事务）、控制器 34 处响应收敛、`common.php`、RBAC 接线（`rule:scan`/`rule:grant` + `yc_role_rule` + `AdminBootstrap` 绑 super）；路由 25/25 + S1 冒烟 15/15 + 构建通过（2026-11-27）。**P9 PHPStan 已于 2026-11-30 通过**（`composer stan` 0 error，配置见 [PHPSTAN-SETUP-2026-11-30.md](PHPSTAN-SETUP-2026-11-30.md)）
 - [x] **S3 前端公共层**：`utils/request.js` + `api/*.api.js`（6 域）+ `styles/tokens.css` + `components/PaginationBar` + `composables/useTable` + 页面内聚（`views/<模块>/index.vue`、`layouts/AdminLayout.vue`、商品页 `utils/hook.js` + `form/index.vue`）（2026-11-30）。**偏离**：未做 DataTable/PageHeader/StatusTag 与 useForm/useDialog（理由见 dev_log 第十五阶段）；`build` 全过、行为桩测 23/23
-- [ ] S4 闸门（ESLint 边界规则、stylelint、verify.ps1）
-- [x] **S5 骨架化**：P1 公共层 29 文件并入骨架（15 → 44）；P2 目录模板引擎；P3 模板化 21 个参数化文件（`api` 6 / `model` 6 / `validate` 2 / `controller` 3 / `service` 1 / `view` 3）；P4 接入 `src/init.js`、stub 空目录生成与全量验收通过。全量测试 69/69，`validate-project.js` 通过（2026-11-30）。真实 `--init` 端到端预览未跑通：本机 npm 把 `--init` 当未知配置项，待用裸 `init` 写法补跑
+- [ ] S4 闸门（PHPStan 已通过；ESLint 边界规则、stylelint、verify.ps1 仍待做）
+- [x] **S5 骨架化**：P1 公共层 29 文件并入骨架（15 → 44）；P2 目录模板引擎；P3 模板化 22 个参数化文件（`api` 6 / `model` 6 / `validate` 2 / `controller` 3 / `service` 1 / `view` 3 / `route` 1）；P4 接入 `src/init.js`。全量测试 71/71；`validate-project.js` 对 `yun_cang` 与 `new_cang` 均通过；用户交互执行真实 `--init` 并输入 `CREATE`，成功写入 `D:\software\new_cang` 97 个文件（2026-11-30）。详见 [HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md](HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md)
 
 ---
 
 ## 下一步计划（按优先级）
 
-> 版本：2026-11-30（新增外包交接）。**可外包给 CodeBuddy 的 6 张任务卡见 [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md)**；本节 P1 的第 3、4 项与文档清理类工作已拆成任务卡，主线上剩余的（S5/S3/PHPStan/D4 实施）仍由 lead 做。
+> 版本：2026-11-30（S5 完成归档）。**可外包给 CodeBuddy 的 6 张任务卡见 [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md)**；S5/PHPStan 已完成，主线上剩余的是 P0/P1 功能验收、S4 闸门剩余项与人工浏览器复验。
 
 ### 外部执行（CodeBuddy，2026-11-30 起）— 全部完成
 

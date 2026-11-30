@@ -1,0 +1,11 @@
+{
+  "targetDir": "route",
+  "lineEnding": "\n",
+  "files": {
+    "app.php": {
+      "vars": {
+        "routes": "    Route::get('me', [Auth::class, 'me']);\n\n    Route::get('dashboard', [Dashboard::class, 'index']);\n\n    Route::get('categories', [Category::class, 'index']);\n\n    Route::get('products', [Product::class, 'index']);\n    Route::post('products', [Product::class, 'store']);\n    Route::get('products/<id>', [Product::class, 'show']);\n    Route::put('products/<id>', [Product::class, 'update']);\n    Route::delete('products/<id>', [Product::class, 'delete']);\n    Route::post('products/<id>/stock', [Product::class, 'adjustStock']);\n    Route::get('products/<id>/movements', [Product::class, 'movements']);\n\n    Route::get('warnings', [Warning::class, 'index']);\n\n    Route::get('settings', [Settings::class, 'index']);\n    Route::post('settings', [Settings::class, 'save']);\n    Route::post('settings/restore-defaults', [Settings::class, 'restoreDefaults']);\n\n    Route::get('logs', [Log::class, 'index']);"
+      }
+    }
+  }
+}

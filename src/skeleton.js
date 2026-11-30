@@ -257,6 +257,13 @@ const PUBLIC_ALLOWED = [
   'public/favicon.ico'
 ];
 
+/** public/static/ 下允许出现的前端静态资源后缀。 */
+const PUBLIC_STATIC_EXTS = new Set([
+  '.css', '.js', '.mjs', '.map',
+  '.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.ico',
+  '.woff', '.woff2', '.ttf'
+]);
+
 /**
  * 把骨架文件合并进模型产出的文件列表。同路径以骨架为准（覆盖），缺失则补齐。
  * @param {Array<{path: string, content: string}>} files
@@ -284,7 +291,12 @@ export function injectSkeleton(files) {
 function isUnderPublicAllowed(filePath) {
   if (PUBLIC_ALLOWED.includes(filePath)) return true;
   if (filePath === 'public/admin/dist') return true;
-  return filePath.startsWith('public/admin/dist/');
+  if (filePath.startsWith('public/admin/dist/')) return true;
+  if (filePath.startsWith('public/static/')) {
+    const match = filePath.match(/\.[a-z0-9]+$/i);
+    return Boolean(match && PUBLIC_STATIC_EXTS.has(match[0].toLowerCase()));
+  }
+  return false;
 }
 
 /**

@@ -115,7 +115,7 @@ npm start -- --init ../yun-cang
 | `public/router.php`、`public/.htaccess` | `php think run` 路由脚本与 Apache 重写 |
 | `resources/admin/{index.html,vite.config.js,package.json}` | 后台源码在 Web 根之外，`base: /admin/dist/`，入口 `./src/main.js` |
 
-S5 起固定骨架共 **44 个文件**（核心 15 + 公共层 29），由 `injectSkeleton()` 无条件写入；另有 **21 个参数化文件**由 `src/templates/{api,model,validate,controller,service,view}` 渲染后注入，覆盖模型产出的同路径文件。`scripts/verify-templates.js <module>` 可逐字节核对渲染产物与参考项目。
+S5 起固定骨架共 **44 个文件**（核心 15 + 公共层 29），由 `injectSkeleton()` 无条件写入；另有 **22 个参数化文件**由 `src/templates/{api,model,validate,controller,service,view,route}` 渲染后注入，覆盖模型产出的同路径文件。`scripts/verify-templates.js <module>` 可逐字节核对渲染产物与参考项目。
 
 ### 2. 写入前结构校验（`validateGeneratedStructure`）
 
@@ -129,7 +129,7 @@ S5 起固定骨架共 **44 个文件**（核心 15 + 公共层 29），由 `inje
 - `app/middleware.php` 未注册 `SessionInit`
 - `config/database.php` 缺失或其 `prefix` 不是 `yc_`（表名前缀约定）
 - `app/` 下出现漏前导反斜杠的 `think\...::` 引用（会被解析成当前命名空间下的类）
-- 后台源码出现在 `public/` 内（只允许 `index.php`、`router.php`、`.htaccess` 与 `admin/dist/**`）
+- 后台源码出现在 `public/` 内（只允许 `index.php`、`router.php`、`.htaccess`、`admin/dist/**` 与 `static/**` 下的常见前端静态资源）
 - 后台入口脚本不是相对路径，或 `vite base` / `outDir` 与产物位置不匹配
 - 把 `$request->session()` 当写入使用
 - 命令类调用 `$this->ask()`
@@ -145,7 +145,7 @@ node scripts/validate-project.js ../yun_cang
 
 输出结构问题清单，并列出「忽略注释后仍与骨架不同」的文件，便于发现被改坏的骨架。
 
-自测：`node test/skeleton.test.js`（18 条），全部测试逐文件运行共 **69 条 / 69 通过 / 0 失败**；模板验收用 `node scripts/verify-templates.js <module>`。
+自测：`node test/skeleton.test.js`（20 条），全部测试逐文件运行共 **71 条 / 71 通过 / 0 失败**；模板验收用 `node scripts/verify-templates.js <module>`。
 
 ### 4. 后端公共层（S2 已落地，S5 已并入骨架）
 
@@ -162,14 +162,14 @@ node scripts/validate-project.js ../yun_cang
 | `app/service/{BaseService,PermissionService}.php` | 列表 DSL + 事务模板 / RBAC 判定（骨架注入）；`ProductService` 由模板渲染 |
 | `app/command/{RuleScan,RuleGrant}.php` | `php think rule:scan` / `rule:grant` |
 | `app/common.php` | 全局函数（`now()`、`is_blank()`） |
-| `phpstan.neon` | level 7 / phpVersion 80100（本机无外网，尚未安装 PHPStan） |
+| `phpstan.neon` | level 7 / phpVersion 80100；`yun_cang` 已装 PHPStan 并用 baseline 通过，详见 [PHPSTAN-SETUP-2026-11-30.md](PHPSTAN-SETUP-2026-11-30.md) |
 | `database/migrations/002_rbac_role_rule.sql` | 补 S1 遗漏的「角色-节点」关联表 |
 
 ## 文档导航
 
 | 文档 | 用途 |
 |---|---|
-| [ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md) | **架构治理计划**：表前缀、基类体系、前端公共层、闸门、骨架化（S1/S2/S3/S5 已完成，S4 因无外网未做） |
+| [ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md) | **架构治理计划**：表前缀、基类体系、前端公共层、闸门、骨架化（S1/S2/S3/S5 已完成；S4 中 PHPStan 已通过，ESLint/stylelint/verify.ps1 待做） |
 | [HANDOFF-S2-2026-11-27.md](HANDOFF-S2-2026-11-27.md) | S2 交接与执行结果（开场白、任务拆解、环境限制、实测偏离） |
 | [HINDSIGHT-ARCHIVE-2026-11-27-S2.md](HINDSIGHT-ARCHIVE-2026-11-27-S2.md) | **S2 后端公共层**复盘（P1–P9 逐项、两处 TP8 版本坑、RBAC 缺表、验证证据） |
 | [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md) | **决策 D4**：要不要接 Element Plus / ThinkPHP 的 MCP 省 token（含实测分桶、成本公式、验证实验） |
@@ -177,10 +177,12 @@ node scripts/validate-project.js ../yun_cang
 | [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md) | **外包交接**：6 张可独立执行的任务卡（含验收命令、禁止事项、回报模板） |
 | [PROMPTS-CODEBUDDY-2026-11-30.md](PROMPTS-CODEBUDDY-2026-11-30.md) | **可直接复制粘贴**的 prompt：通用开场 + 6 张卡自包含版本 + 异常跟进话术 |
 | [HINDSIGHT-ARCHIVE-2026-11-30-S3-AND-S5P1.md](HINDSIGHT-ARCHIVE-2026-11-30-S3-AND-S5P1.md) | **S3 前端公共层 + S5-P1** 复盘（含外包 12 张卡、桩测方法、ACL 事故） |
-| [HANDOFF-S5-2026-11-30.md](HANDOFF-S5-2026-11-30.md) | **S5 交接**：新会话开场白、现状自检、P2–P4 拆解、环境限制 |
-| [SKELETON-S5-CHECKLIST.md](SKELETON-S5-CHECKLIST.md) | S5 骨架核对表（84 行：常量/参数化/项目特有） |
+| [HANDOFF-S5-2026-11-30.md](HANDOFF-S5-2026-11-30.md) | **S5 开工交接（历史）**：P2 开始前的基线、拆解与环境限制 |
+| [HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md](HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md) | **S5 完成归档**：P2–P4、真实 `--init`、PHPStan 的处理与踩坑 |
+| [HANDOFF-S5-COMPLETE-2026-11-30.md](HANDOFF-S5-COMPLETE-2026-11-30.md) | **S5 完成交接**：最终状态、验收命令、未闭环项、新会话开场白 |
+| [SKELETON-S5-CHECKLIST.md](SKELETON-S5-CHECKLIST.md) | S5 骨架核对表（84 行：常量/参数化/项目特有；表格为开工前快照） |
 | [RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md) | 落地手册：环境、七步初始化、报错对照表、修复详情（6.10 为公共层用法） |
 | [project_steps.md](project_steps.md) | 进度勾选清单 |
-| [dev_log.md](dev_log.md) | 开发日志（第一至第十七阶段） |
+| [dev_log.md](dev_log.md) | 开发日志（第一至第十八阶段） |
 | [HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md](HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md) | 首次生成与 8 类故障复盘 |
 | [HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md](HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md) | **S1 数据库治理 + 路由缺陷修复**复盘（表前缀/软删除/迁移机制、路由前缀匹配缺陷） |

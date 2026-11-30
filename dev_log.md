@@ -786,7 +786,7 @@ v0.8（S5 骨架化收尾）
 
 ## 测试
 
-- 全量逐文件测试：**69 条 / 69 通过 / 0 失败**
+- 全量逐文件测试：**69 条 / 69 通过 / 0 失败**（第十七阶段当时基线；第十八阶段最终为 71/71）
 - 模板验收：`api` 6/6、`model` 6/6、`validate` 2/2、`controller` 3/3、`service` 1/1、`view` 3/3
 - `node scripts/validate-project.js ..\yun_cang`：通过，仅 `resources/admin/index.html` 历史差异
 - `node --check`：`src/init.js`、`test/init.test.js`、`scripts/verify-templates.js` 通过；lint 0 报错
@@ -795,3 +795,46 @@ v0.8（S5 骨架化收尾）
 
 - 更新 `README.md`、`project_steps.md`、`dev_log.md`
 - 未执行 `git commit` / `git push`；提交由用户决定
+
+---
+
+## 日期
+2026-11-30
+
+## 版本
+v0.9（S5 完成归档）
+
+## 已完成工作
+
+### 第十八阶段：S5 闭环、PHPStan 与真实生成
+
+| 事项 | 内容 | 结果 |
+|---|---|---|
+| PHPStan | 用户安装 PHPStan；修正 `phpstan.neon` 中不存在的 `thinkphp/phpstan-thinkphp` 说明；加载 ThinkPHP helper 并用 baseline 记录 71 条误报 | `yun_cang` 的 `composer stan`：`[OK] No errors`；复盘见 `PHPSTAN-SETUP-2026-11-30.md` |
+| 路由模板 | 新增 `src/templates/route/route.tpl` + `profile.json`，固定 `api/admin` 分组的 `->completeMatch()`；生成链路与验收脚本纳入 `route` 模块 | `node scripts/verify-templates.js route`：1/1 一致 |
+| 生成器兼容性 | `ALLOWED_BASENAMES` 纳入 `.htaccess`、`think`、`.gitkeep`；`public/admin/dist/` 的 `dist` 段开例外；`public/static/` 允许常见前端静态资源后缀；请求超时 90s → 300s | 模型输出不再被这些结构性问题拦下 |
+| 真实 `--init` | 先由工具侧反复跑预览定位问题，最后由用户在 PowerShell 交互执行 `npm start -- -- init ../new_cang` 并输入 `CREATE` | 写入 97 个文件到 `D:\software\new_cang`；`validate-project.js ..\new_cang` 通过 |
+| 归档与交接 | 生成 S5 完成归档与最终交接文档；更新 README / project_steps 的最终数字 | 测试 71/71；模板 22 个；骨架 44 个 |
+
+**关键坑位**：
+
+- `npm start -- --init` 被 npm 当作未知配置项；用裸 `init` 写法 `npm start -- -- init <目录>`。
+- 管道提前关闭 stdin 会让 `rl.question()` 抛 `readline was closed`；真实写入确认必须由交互终端输入。
+- `thinkphp/phpstan-thinkphp` 在 Packagist 不存在；不要按 Laravel 生态命名找 ThinkPHP PHPStan 扩展。
+- 不能把所有 `dist` 都放开；只允许 `public/admin/dist/`。
+
+**最终验收**：
+
+- `node scripts/verify-templates.js <module>`：`api` 6/6、`model` 6/6、`validate` 2/2、`controller` 3/3、`service` 1/1、`view` 3/3、`route` 1/1
+- 全量测试：**71/71 通过，0 失败**
+- `node scripts/validate-project.js ..\yun_cang`：通过
+- `node scripts/validate-project.js ..\new_cang`：通过，97 个文本文件
+- 用户交互执行真实 `--init`：成功写入 `D:\software\new_cang`
+
+**未闭环**：`new_cang` 尚未做依赖安装、数据库导入、前端构建与浏览器功能验收；S4 闸门剩余 ESLint/stylelint/verify.ps1；骨架常量中的 `phpstan.neon` 仍是旧配置，待下一轮同步。
+
+## 文档
+
+- 新增 `HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md`
+- 新增 `HANDOFF-S5-COMPLETE-2026-11-30.md`
+- 更新 `README.md`、`project_steps.md`、`PHPSTAN-SETUP-2026-11-30.md`

@@ -97,3 +97,16 @@ composer stan
 Note: Using configuration file D:\software\yun_cang\phpstan.neon.
 [OK] No errors
 ```
+
+## 十、生成器骨架的已知待同步项
+
+`yun_cang` 的实际 `phpstan.neon` 已按本文配置并通过验收，但工具仓库 `src/skeleton.public.js` 中的 `phpstan.neon` 常量仍是旧版本：注释里还写着“尚未安装”和不存在的 `thinkphp/phpstan-thinkphp`。因此新项目生成时会先得到旧配置。
+
+下一轮生成器维护应把 `src/skeleton.public.js` 的 `phpstan.neon` 常量同步为：
+
+- 加载 `vendor/topthink/framework/src/helper.php`
+- 引入 `phpstan-baseline.neon`
+- 不再提 `thinkphp/phpstan-thinkphp`
+- 同步 `yun_cang/phpstan-baseline.neon` 或接受新项目首跑 baseline 不一致
+
+该项不在 S5 本次改动范围内。

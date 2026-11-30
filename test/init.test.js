@@ -56,11 +56,12 @@ test('模板注入覆盖全部参数化文件', async () => {
     'app/service/ProductService.php',
     'resources/admin/src/router.js',
     'resources/admin/src/views/logs/index.vue',
-    'resources/admin/src/views/products/index.vue'
+    'resources/admin/src/views/products/index.vue',
+    'route/app.php'
   ];
 
   for (const rel of expected) assert.ok(paths.includes(rel), `未注入 ${rel}`);
-  assert.equal(injected.length, 21);
+  assert.equal(injected.length, 22);
   assert.equal(overwritten.length, 0);
 });
 
