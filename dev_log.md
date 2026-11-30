@@ -757,3 +757,41 @@ v0.8（外部协作交接）
 - 更新 `project_steps.md`：S5 行标注 P1 完成，指向交接文档
 
 **当前基线**：骨架 `SKELETON_FILES=44` / `PUBLIC_LAYER=29`；测试 59 条（58 通过 1 跳过）；`validate-project.js` 通过；`yun_cang` HEAD `16d8055` 工作区干净；工具仓库 8 项未提交（S5-P1 与本文档）。
+
+---
+
+## 日期
+2026-11-30
+
+## 版本
+v0.8（S5 骨架化收尾）
+
+## 已完成工作
+
+### 第十七阶段：S5 骨架化收尾（P2–P4 完成）
+
+| 补丁 | 内容 | 验收 |
+|---|---|---|
+| P2 目录模板引擎 | 新增 `src/render.js`：`loadTemplates()` 递归读 `.tpl`，`renderTemplates()` 只做 `{{var}}` 替换，缺变量抛错、未用变量报告、残留占位抛错；用 `options.lineEnding` 统一 Windows 模板文件与参考项目的换行。试点 `api` 6 个文件 | `node test/render.test.js` 6/6；`node scripts/verify-templates.js api` 6/6 |
+| P3 model + validate | 新增 `src/templates/model`、`src/templates/validate`：固定头部与类壳进模板，业务方法/校验文案作为变量 | `model` 6/6、`validate` 2/2 逐字节一致 |
+| P3 controller + service | 新增 `src/templates/controller`、`src/templates/service` | `controller` 3/3、`service` 1/1 逐字节一致 |
+| P3 view | 新增 `src/templates/view`：`router.tpl` + `view.tpl`，profile 用 `template` 字段指定模板 | `view` 3/3 逐字节一致（修正过路由组闭合行漏截取） |
+| P4 收尾 | `src/init.js` 接入 `injectTemplates()`，生成链路为「模型产出 → 模板注入 → 骨架注入 → 结构校验」；新增 2 条 init 测试；stub 空目录生成 + `validate-project.js` | stub 扫描 71 文件通过；`node test/init.test.js` 6/6；全量 69/69；`validate-project.js ..\yun_cang` 通过 |
+
+**结构 vs 口径判据**：表名、字段、枚举、路由、列定义进模板；低库存定义、预警邮件触发条件、默认分类策略、业务方法体保留为变量或项目特有文件，不塞进模板。
+
+**回填文档**：`README.md` 更新骨架 44 + 模板 21、校验规则与测试数，并补记本机 `npm start -- --init` 报 `EUNKNOWNCONFIG` 的实测；`project_steps.md` 阶段 H 勾选 S5；`dev_log.md` 追加本阶段。
+
+**真实 `--init` 预览（2026-11-30 补记）**：尝试 `npm start -- --init <临时目录>` 时本机 npm 报 `EUNKNOWNCONFIG: Unknown cli flag: --init`，未进入生成逻辑；按规则停止，未换写法重试。stub 空目录生成链路已通过，待用历史实测可用的 `npm start -- -- init <目录>` 补跑端到端预览。
+
+## 测试
+
+- 全量逐文件测试：**69 条 / 69 通过 / 0 失败**
+- 模板验收：`api` 6/6、`model` 6/6、`validate` 2/2、`controller` 3/3、`service` 1/1、`view` 3/3
+- `node scripts/validate-project.js ..\yun_cang`：通过，仅 `resources/admin/index.html` 历史差异
+- `node --check`：`src/init.js`、`test/init.test.js`、`scripts/verify-templates.js` 通过；lint 0 报错
+
+## 文档
+
+- 更新 `README.md`、`project_steps.md`、`dev_log.md`
+- 未执行 `git commit` / `git push`；提交由用户决定

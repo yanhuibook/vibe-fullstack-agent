@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { loadTemplates, renderTemplates } from '../src/render.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SUPPORTED = new Set(['api', 'model', 'validate', 'controller', 'service']);
+const SUPPORTED = new Set(['api', 'model', 'validate', 'controller', 'service', 'view']);
 const moduleName = process.argv[2];
 
 if (!SUPPORTED.has(moduleName)) {
@@ -16,9 +16,10 @@ const templateDir = path.join(ROOT, 'src/templates', moduleName);
 const profile = JSON.parse(await fs.readFile(path.join(templateDir, 'profile.json'), 'utf8'));
 const templates = await loadTemplates(templateDir);
 
-if (templates.length !== 1) {
-  throw new Error(`${moduleName} 模块应只有 1 个 .tpl，实际 ${templates.length} 个`);
+if (templates.length === 0) {
+  throw new Error(`${moduleName} 模块没有 .tpl 文件`);
 }
+const templateMap = new Map(templates.map((template) => [template.path, template]));
 
 function varsFor(config) {
   if (config.vars) return config.vars;
@@ -33,7 +34,13 @@ const failures = [];
 const entries = Object.entries(profile.files);
 
 for (const [fileName, config] of entries) {
-  const { files, unused } = renderTemplates(templates, varsFor(config), {
+  const templateName = config.template ?? templates[0].path;
+  const template = templateMap.get(templateName);
+  if (!template) {
+    failures.push(`${fileName}: 未找到模板 ${templateName}`);
+    continue;
+  }
+  const { files, unused } = renderTemplates([template], varsFor(config), {
     lineEnding: profile.lineEnding
   });
   if (unused.length > 0) {

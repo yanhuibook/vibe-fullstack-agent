@@ -81,15 +81,15 @@ npm start -- --init ../yun-cang
 
 该模式使用 `profiles/warehouse-mysql84.json` 作为固定需求，生成 ThinkPHP 模板公开站 + ThinkPHP JSON API + Vue 3/Vite 5/Element Plus 2.13.2 管理后台 + MySQL 8.4 的商品库存管理项目文件。它只接受新目录或空目录，预览文件列表后必须输入 `CREATE` 才写入。
 
-> **命令行注意（三种写法实测）：** 分隔符 `--` 必须写，`--init` 前面的写法则两种都行。
+> **命令行注意（2026-11-30 本机补记）：** 请使用裸 `init` 写法；`--init` 形式在本机 npm 下会被当成未知配置项。
 >
 > | 命令 | 结果 |
 > |---|---|
-> | `npm start -- --init ../yun-cang` | ✅ 正常 |
-> | `npm start -- -- init ../yun-cang` | ✅ 正常（程序同时识别裸 `init`） |
+> | `npm start -- -- init ../yun-cang` | ✅ 历史实测可用（程序识别裸 `init`；本轮未重跑） |
+> | `npm start -- --init ../yun-cang` | ❌ 本机 npm 报 `EUNKNOWNCONFIG: Unknown cli flag: --init` |
 > | `npm start --init ../yun-cang` | ❌ npm 报 `EUNKNOWNCONFIG: Unknown cli flag: --init` |
 >
-> 省掉 `--` 分隔符时，`--init` 会被 npm 当作自己的配置项而拒绝。另外不同 npm 版本/终端对多余 `--` 的处理不一致（有时保留在 argv 里、有时被丢弃），程序对两种 argv 形态都做了兼容。
+> 省掉 `--` 或被 npm 处理后，`--init` 会被当作 npm 自身配置项而拒绝。程序虽兼容两种 argv 形态，但本机请用 `npm start -- -- init <目录>`。
 
 > **生成之后怎么跑起来**：见 [RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md)。其中记录了本机环境基线（PHP 8.3.28 / Composer / MySQL 8.4.7 / Node 22）、七步初始化命令、常见报错对照表和定时任务配置，避免下次使用时漏步骤。
 
@@ -97,7 +97,7 @@ npm start -- --init ../yun-cang
 
 **凭据安全：** 不要把数据库 root 密码放进提示词、生成文件或版本库。聊天里出现过的数据库密码建议更换；在本地 MySQL 创建仅访问 `yun_cang` 数据库的应用用户，并在生成项目的本机 `.env` 中填写。CLI 根目录的 `.env` 保存模型服务配置；生成项目只提供 `.env.example` 占位文件，不创建真实 `.env`。原型不会连接数据库、执行迁移、安装依赖或运行命令；这些步骤由你审阅 README 后在 VS Code 终端手动完成。数据库用户/密码不会发送给模型。
 
-## 生成产物的骨架保证（P2 已实施）
+## 生成产物的骨架保证（S5 已完成）
 
 首次把产物落地到 `D:\software\yun_cang` 时，运行期暴露了 6 类缺口。这些不再是「靠提示词祈祷」：
 
@@ -115,6 +115,8 @@ npm start -- --init ../yun-cang
 | `public/router.php`、`public/.htaccess` | `php think run` 路由脚本与 Apache 重写 |
 | `resources/admin/{index.html,vite.config.js,package.json}` | 后台源码在 Web 根之外，`base: /admin/dist/`，入口 `./src/main.js` |
 
+S5 起固定骨架共 **44 个文件**（核心 15 + 公共层 29），由 `injectSkeleton()` 无条件写入；另有 **21 个参数化文件**由 `src/templates/{api,model,validate,controller,service,view}` 渲染后注入，覆盖模型产出的同路径文件。`scripts/verify-templates.js <module>` 可逐字节核对渲染产物与参考项目。
+
 ### 2. 写入前结构校验（`validateGeneratedStructure`）
 
 命中任一条即**拒绝写入**并列出问题，不会留下半成品目录：
@@ -131,6 +133,7 @@ npm start -- --init ../yun-cang
 - 后台入口脚本不是相对路径，或 `vite base` / `outDir` 与产物位置不匹配
 - 把 `$request->session()` 当写入使用
 - 命令类调用 `$this->ask()`
+- 模板渲染产物残留 `{{var}}` 占位符
 
 ### 3. 事后体检脚本
 
@@ -142,11 +145,11 @@ node scripts/validate-project.js ../yun_cang
 
 输出结构问题清单，并列出「忽略注释后仍与骨架不同」的文件，便于发现被改坏的骨架。
 
-自测：`node test/skeleton.test.js`（15 条），全部测试共 50 条（49 通过，1 条 git 集成在沙箱内跳过）。
+自测：`node test/skeleton.test.js`（18 条），全部测试逐文件运行共 **69 条 / 69 通过 / 0 失败**；模板验收用 `node scripts/verify-templates.js <module>`。
 
-### 4. 后端公共层（S2 已落地，**尚未并入骨架**）
+### 4. 后端公共层（S2 已落地，S5 已并入骨架）
 
-`D:\software\yun_cang` 现在自带一层后端公共层（响应/异常/模型/校验/服务/RBAC）。⚠️ **S5 才会写进 `src/skeleton.js`**：在那之前，新生成的项目**不会**自带这些文件，仍需按 S2 的方式补。
+`D:\software\yun_cang` 自带的后端公共层（响应/异常/模型基类/校验基类/服务基类/RBAC）已由 S5-P1 并入 `src/skeleton.js`，新生成的项目会自带这些文件；实体模型、实体校验器、ProductService 及对应控制器/视图由参数化模板渲染。
 
 | 路径 | 职责 |
 |---|---|
@@ -154,9 +157,9 @@ node scripts/validate-project.js ../yun_cang
 | `app/provider.php` | 容器绑定（全局异常处理器走这里，TP8 不读 `config/app.php` 的 `exception_handle`） |
 | `app/exception/{ApiException,Handler}.php` | 业务异常 + 全局 JSON 异常输出（API 未匹配路径 404） |
 | `app/support/{ApiCode,RuleNode}.php` | 错误码分段 / 权限节点命名与 `@auth` 注解解析 |
-| `app/model/` | `BaseModel` + 6 个模型（软删除、时间戳、类型转换） |
-| `app/validate/` | `BaseValidate` + `ProductValidate` / `SettingsValidate` |
-| `app/service/{BaseService,ProductService,PermissionService}.php` | 列表 DSL + 事务模板 / 商品域规则 / RBAC 判定 |
+| `app/model/BaseModel.php` | 模型基类（骨架注入）；6 个实体模型由模板渲染 |
+| `app/validate/BaseValidate.php` | 校验基类（骨架注入）；`ProductValidate` / `SettingsValidate` 由模板渲染 |
+| `app/service/{BaseService,PermissionService}.php` | 列表 DSL + 事务模板 / RBAC 判定（骨架注入）；`ProductService` 由模板渲染 |
 | `app/command/{RuleScan,RuleGrant}.php` | `php think rule:scan` / `rule:grant` |
 | `app/common.php` | 全局函数（`now()`、`is_blank()`） |
 | `phpstan.neon` | level 7 / phpVersion 80100（本机无外网，尚未安装 PHPStan） |
@@ -166,7 +169,7 @@ node scripts/validate-project.js ../yun_cang
 
 | 文档 | 用途 |
 |---|---|
-| [ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md) | **架构治理计划**：表前缀、基类体系、前端公共层、闸门、骨架化（S1–S5，S1/S2 已完成） |
+| [ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md) | **架构治理计划**：表前缀、基类体系、前端公共层、闸门、骨架化（S1/S2/S3/S5 已完成，S4 因无外网未做） |
 | [HANDOFF-S2-2026-11-27.md](HANDOFF-S2-2026-11-27.md) | S2 交接与执行结果（开场白、任务拆解、环境限制、实测偏离） |
 | [HINDSIGHT-ARCHIVE-2026-11-27-S2.md](HINDSIGHT-ARCHIVE-2026-11-27-S2.md) | **S2 后端公共层**复盘（P1–P9 逐项、两处 TP8 版本坑、RBAC 缺表、验证证据） |
 | [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md) | **决策 D4**：要不要接 Element Plus / ThinkPHP 的 MCP 省 token（含实测分桶、成本公式、验证实验） |
@@ -178,6 +181,6 @@ node scripts/validate-project.js ../yun_cang
 | [SKELETON-S5-CHECKLIST.md](SKELETON-S5-CHECKLIST.md) | S5 骨架核对表（84 行：常量/参数化/项目特有） |
 | [RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md) | 落地手册：环境、七步初始化、报错对照表、修复详情（6.10 为公共层用法） |
 | [project_steps.md](project_steps.md) | 进度勾选清单 |
-| [dev_log.md](dev_log.md) | 开发日志（第一至第九阶段） |
+| [dev_log.md](dev_log.md) | 开发日志（第一至第十七阶段） |
 | [HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md](HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md) | 首次生成与 8 类故障复盘 |
 | [HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md](HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md) | **S1 数据库治理 + 路由缺陷修复**复盘（表前缀/软删除/迁移机制、路由前缀匹配缺陷） |

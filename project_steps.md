@@ -1,6 +1,6 @@
 # 云仓项目落地验收清单
 
-**最后更新**：2026-11-27
+**最后更新**：2026-11-30
 **对应归档**：[HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md](HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md)（首次生成与 8 类故障）· [HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md](HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md)（S1 数据库治理 + 路由修复）
 **配套手册**：[RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md)（逐步命令、预期输出、报错对照表）
 **架构治理计划**：[ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md)（S1–S5 分阶段执行，**新会话从这里开始**）
@@ -80,13 +80,13 @@
 - [x] **S2 后端公共层**：`ApiCode`/`ApiException`/`Handler`（JSON 404/500）、`BaseController`、`BaseModel` + 6 模型、`BaseValidate` + 2 校验器、`BaseService`（DSL+事务）、控制器 34 处响应收敛、`common.php`、RBAC 接线（`rule:scan`/`rule:grant` + `yc_role_rule` + `AdminBootstrap` 绑 super）；路由 25/25 + S1 冒烟 15/15 + 构建通过（2026-11-27）。**P9 PHPStan 因本机无外网未执行**，配置已就绪，详见 [HINDSIGHT-ARCHIVE-2026-11-27-S2.md](HINDSIGHT-ARCHIVE-2026-11-27-S2.md)
 - [x] **S3 前端公共层**：`utils/request.js` + `api/*.api.js`（6 域）+ `styles/tokens.css` + `components/PaginationBar` + `composables/useTable` + 页面内聚（`views/<模块>/index.vue`、`layouts/AdminLayout.vue`、商品页 `utils/hook.js` + `form/index.vue`）（2026-11-30）。**偏离**：未做 DataTable/PageHeader/StatusTag 与 useForm/useDialog（理由见 dev_log 第十五阶段）；`build` 全过、行为桩测 23/23
 - [ ] S4 闸门（ESLint 边界规则、stylelint、verify.ps1）
-- [ ] **S5 骨架化**：P1 已完成（公共层 29 文件并入骨架，骨架 15 → 44，+3 条校验 +9 条测试）；P2 目录模板引擎 / P3 模块模板化 / P4 收尾待做 → 交接见 [HANDOFF-S5-2026-11-30.md](HANDOFF-S5-2026-11-30.md)
+- [x] **S5 骨架化**：P1 公共层 29 文件并入骨架（15 → 44）；P2 目录模板引擎；P3 模板化 21 个参数化文件（`api` 6 / `model` 6 / `validate` 2 / `controller` 3 / `service` 1 / `view` 3）；P4 接入 `src/init.js`、stub 空目录生成与全量验收通过。全量测试 69/69，`validate-project.js` 通过（2026-11-30）。真实 `--init` 端到端预览未跑通：本机 npm 把 `--init` 当未知配置项，待用裸 `init` 写法补跑
 
 ---
 
 ## 下一步计划（按优先级）
 
-> 版本：2026-11-30（新增外包交接）。**可外包给 CodeBuddy 的 6 张任务卡见 [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md)**；本节 P1 的第 3、4 项与文档清理类工作已拆成任务卡，主线上剩余的（S5/S3/PHPStan/D4-D5 实施）仍由 lead 做。
+> 版本：2026-11-30（新增外包交接）。**可外包给 CodeBuddy 的 6 张任务卡见 [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md)**；本节 P1 的第 3、4 项与文档清理类工作已拆成任务卡，主线上剩余的（S5/S3/PHPStan/D4 实施）仍由 lead 做。
 
 ### 外部执行（CodeBuddy，2026-11-30 起）— 全部完成
 
@@ -126,8 +126,6 @@
 ### P3 待决策（沿用）
 
 > **D4 已定（2026-11-28）**：生成器链路不接 MCP；省 token 靠 S5 模板化（实测可 −90%）；联网后只在验收/排障环节接 1 个本地项目型 MCP（首选 `ymwl/think8-mcp`）。完整评估与验证实验见 [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md)。
->
-> **D5 已定（2026-11-28）**：主链路仍用 DeepSeek；S5 完成后新增**离线降级档 T0**（MiniCPM5-1B Q4，只做 需求→spec / 日志归因 / 中文文案，校验不过自动回退）。1B 做不了整文件生成（40K 输出 + 8K 窗口双超）。见 [LOCAL-MODEL-评估-2026-11-28.md](LOCAL-MODEL-评估-2026-11-28.md)。
 
 14. 是否补 `GET /api/public/stats` 独立公开统计接口
 15. `MailService` 选型（如 PHPMailer）并实现真实发送
@@ -146,4 +144,4 @@
 
 23. **S3 前端公共层**：`utils/request.js`、`api/*.api.js`、`constants/enums.js`、`styles/tokens.css`、`components/`、`composables/`、`layouts/`、`views/<模块>/` 内聚（顺带根治 UI 第 8 类问题）
 24. **S4 闸门**：ESLint 边界规则 + stylelint + `php-cs-fixer` + `verify.ps1`（把 php -l / PHPStan / 前端 lint+build / 结构校验 / 冒烟串成一条命令）
-25. **S5 骨架化**：把 S1–S4 成果写进 `src/skeleton.js`（S2 新增的 20+ 文件见 [HINDSIGHT-ARCHIVE-2026-11-27-S2.md](HINDSIGHT-ARCHIVE-2026-11-27-S2.md) 第十二节的清单），并扩展 `validateGeneratedStructure()`
+25. **S5 骨架化**：把 S1–S4 成果写进 `src/skeleton.js`（S2 新增的 20+ 文件见 [HINDSIGHT-ARCHIVE-2026-11-27-S2.md](HINDSIGHT-ARCHIVE-2026-11-27-S2.md) 第十二节的清单），并扩展 `validateGeneratedStructure()` —— 2026-11-30 已完成，见阶段 H

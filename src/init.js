@@ -3,6 +3,7 @@ import path from 'node:path';
 import { requestPlan } from './provider.js';
 import { formatUsageReport } from './usage.js';
 import { injectSkeleton, validateGeneratedStructure } from './skeleton.js';
+import { loadTemplates, renderTemplates } from './render.js';
 
 const MAX_FILES = 200;
 const MAX_FILE_BYTES = 80_000;
@@ -54,6 +55,59 @@ export function validateGeneratedFiles(files) {
   return normalized;
 }
 
+const TEMPLATE_MODULES = ['api', 'model', 'validate', 'controller', 'service', 'view'];
+
+/**
+ * 把 src/templates/<module>/ 下的模板渲染成文件，并以模板为准覆盖模型产出。
+ * @param {Array<{path: string, content: string}>} files
+ * @param {string} appRoot
+ */
+export async function injectTemplates(files, appRoot) {
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  const injected = [];
+  const overwritten = [];
+
+  for (const module of TEMPLATE_MODULES) {
+    const dir = path.join(appRoot, 'src/templates', module);
+    let profileText;
+    try {
+      profileText = await fs.readFile(path.join(dir, 'profile.json'), 'utf8');
+    } catch (error) {
+      if (error.code === 'ENOENT') continue;
+      throw error;
+    }
+    const profile = JSON.parse(profileText);
+    const templates = await loadTemplates(dir);
+    const templateMap = new Map(templates.map((template) => [template.path, template]));
+
+    for (const [fileName, config] of Object.entries(profile.files)) {
+      const templateName = config.template ?? templates[0]?.path;
+      const template = templateMap.get(templateName);
+      if (!template) throw new Error(`模板 ${module}/${templateName} 不存在（目标 ${fileName}）`);
+
+      let vars = config.vars;
+      if (!vars && config.endpoints) {
+        vars = { endpoints: config.endpoints.join('\r\n\r\n') + '\r\n' };
+      }
+      if (!vars) throw new Error(`模板条目 ${module}/${fileName} 缺少 vars 或 endpoints`);
+
+      const { files: rendered, unused } = renderTemplates([template], vars, {
+        lineEnding: profile.lineEnding
+      });
+      if (unused.length > 0) throw new Error(`模板 ${module}/${fileName} 存在未使用变量：${unused.join(', ')}`);
+
+      const rel = `${profile.targetDir.replace(/\/$/, '')}/${fileName}`.replace(/^\//, '');
+      const existing = byPath.get(rel);
+      if (!existing) injected.push(rel);
+      else if (existing.content !== rendered[0].content) overwritten.push(rel);
+      byPath.set(rel, { path: rel, content: rendered[0].content });
+    }
+  }
+
+  const merged = [...byPath.values()].sort((a, b) => a.path.localeCompare(b.path));
+  return { files: merged, injected, overwritten };
+}
+
 export async function inspectTarget(targetInput) {
   if (!targetInput) throw new Error('请在 --init 后提供新项目目录。');
   const target = path.resolve(targetInput);
@@ -88,12 +142,19 @@ export async function generateProject({ targetInput, profile, modelConfig, rl, a
   const parsed = parseJson(completion.content);
   const modelFiles = validateGeneratedFiles(parsed.files);
 
-  // 固定骨架无条件覆盖模型产出：这些文件内容确定，不能交给模型自由发挥。
-  const { files, injected, overwritten } = injectSkeleton(modelFiles);
+  // 模板渲染产物与固定骨架都无条件覆盖模型产出：结构部分不能交给模型自由发挥。
+  const templated = await injectTemplates(modelFiles, appRoot);
+  const { files, injected, overwritten } = injectSkeleton(templated.files);
   const problems = validateGeneratedStructure(files);
 
   const manualSteps = Array.isArray(parsed.manual_steps) ? parsed.manual_steps.map(String) : [];
   console.log(`\n=== 方案 ===\n${String(parsed.summary ?? '商品与库存管理平台')}`);
+
+  if (templated.injected.length || templated.overwritten.length) {
+    console.log('\n=== 模板渲染注入 ===');
+    if (templated.injected.length) console.log(`补齐：${templated.injected.join('、')}`);
+    if (templated.overwritten.length) console.log(`以模板为准覆盖：${templated.overwritten.join('、')}`);
+  }
 
   if (injected.length || overwritten.length) {
     console.log('\n=== 固定骨架注入 ===');
