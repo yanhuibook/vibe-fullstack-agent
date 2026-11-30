@@ -86,6 +86,17 @@
 
 ## 下一步计划（按优先级）
 
+> 版本：2026-11-30（新增外包交接）。**可外包给 CodeBuddy 的 6 张任务卡见 [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md)**；本节 P1 的第 3、4 项与文档清理类工作已拆成任务卡，主线上剩余的（S5/S3/PHPStan/D4-D5 实施）仍由 lead 做。
+
+### 外部执行（CodeBuddy，2026-11-30 起）
+
+- [ ] **C1** `yun_cang/README.md` 目录结构校正（零风险）
+- [ ] **C2** `RUNBOOK-yun_cang.md` 6.7 两条过期项更新（零风险）
+- [ ] **C4** 机械核对产出 `SKELETON-S5-CHECKLIST.md`（零风险，S5 的输入）
+- [ ] **C3** `app/controller/Index.php` 的 5 处 `Db::name` 换模型（低风险）
+- [ ] **C5** `.backup` 开发期探针归档到 `probes-2026-11-27/`（零风险）
+- [ ] **C6**（可选）前端 `constants/enums.js` 抽取第一小步
+
 > 版本：2026-11-27 深夜（S2 完成后重排）。上一轮排期里的「P3 待决策」保持不变，新增 P4/P5。
 
 ### P0 功能验收（浏览器里点，需登录后操作）
@@ -113,6 +124,10 @@
 13. ~~事后体检工具~~ ✅ `scripts/validate-project.js <dir>`，已对 `yun_cang` 跑通并发现 `.gitignore` 缺 `/resources/admin/node_modules/`（已补）
 
 ### P3 待决策（沿用）
+
+> **D4 已定（2026-11-28）**：生成器链路不接 MCP；省 token 靠 S5 模板化（实测可 −90%）；联网后只在验收/排障环节接 1 个本地项目型 MCP（首选 `ymwl/think8-mcp`）。完整评估与验证实验见 [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md)。
+>
+> **D5 已定（2026-11-28）**：主链路仍用 DeepSeek；S5 完成后新增**离线降级档 T0**（MiniCPM5-1B Q4，只做 需求→spec / 日志归因 / 中文文案，校验不过自动回退）。1B 做不了整文件生成（40K 输出 + 8K 窗口双超）。见 [LOCAL-MODEL-评估-2026-11-28.md](LOCAL-MODEL-评估-2026-11-28.md)。
 
 14. 是否补 `GET /api/public/stats` 独立公开统计接口
 15. `MailService` 选型（如 PHPMailer）并实现真实发送

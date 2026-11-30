@@ -7,6 +7,9 @@
 - 2026-11-26：运行 `npm start` 尝试生成「文章模块」计划，模型返回 `needs_clarification`，未生成补丁。该次体验暴露了后续两个真实问题：初始化模式参数被吞、以及澄清后无二次提问循环。详见 [HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md](HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md)。
 - 2026-11-27（晚）：按架构治理计划完成 S1 数据库治理（表前缀 `yc_`、BIGINT 主键、软删除、ENUM→VARCHAR、RBAC 三表、`php think migrate`），并修掉验收中发现的登录后子路径被路由前缀匹配吞掉的缺陷。详见 [HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md](HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md)。
 - 2026-11-27（深夜）：完成 S2 后端公共层（异常与错误码、`BaseController`、6 个模型、2 个校验器、`BaseService`、34 处控制器响应收敛、`common.php`、RBAC 接线），并补上 S1 遗漏的「角色-节点」关联表；PHPStan level 7 因本机无外网未执行。详见 [HINDSIGHT-ARCHIVE-2026-11-27-S2.md](HINDSIGHT-ARCHIVE-2026-11-27-S2.md)。
+- 2026-11-28：评估「用 MCP（Element Plus / ThinkPHP）生成代码是否省 token」，实测生成产物 ~40K token 里 90% 可由骨架化+模板渲染替代，MCP 对单次生成净亏；定 **决策 D4**：生成器不接 MCP，联网后只在验收/排障接 1 个项目型 MCP。详见 [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md)。
+- 2026-11-28：评估 MiniCPM5-1B（端侧 1B，Q4 688MB）对本项目的价值：**8K 窗口 + 40K 输出**决定它不能替代生成主链路；但与 S5 模板化联动后，"需求→spec"可降到 1B + 离线可跑，且断网时工具不再完全瘫痪；定 **决策 D5**（主链路仍用 DeepSeek，S5 后加离线降级档 T0）。详见 [LOCAL-MODEL-评估-2026-11-28.md](LOCAL-MODEL-评估-2026-11-28.md)。
+- 2026-11-30：把可外包的简单任务拆成 6 张任务卡（README 校正、RUNBOOK 6.7、`Index.php` 模型化、S5 清单核对、探针归档、前端 enums 抽取）交给 CodeBuddy；主线判断类工作（S5 / S3 / PHPStan / D4-D5 实施）仍由本会话承担。详见 [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md)。
 
 ## 现在请看
 
