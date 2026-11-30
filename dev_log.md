@@ -601,3 +601,91 @@ v0.8（外部协作交接）
 **沉淀下来的两个工具**（`.backup/`，gitignore，不进仓库）：`verify-index-stats.php`（DB 真值）、`verify-index-page.php`（渲染首页并与 DB 对照，退出码 0/1）。
 
 **未提交改动**：`app/controller/Index.php`（C3）、`resources/admin/src/views/Products.vue` + `src/constants/`（C6）。建议作为一个提交：「后端首页走模型 + 前端状态枚举抽取」。
+
+---
+
+## 第十四阶段：S3 前端公共层（CodeBuddy 外包 + lead 复核）
+
+### S3-P1（拆分 api.js）— 通过
+
+| 验收项 | 结果 |
+|---|---|
+| 改动范围 | ✅ 仅 `D src/api.js` + 新增 `src/api/`、`src/utils/`；**7 个调用方（6 视图 + router.js）零改动** |
+| 结构 | ✅ `utils/request.js` + 6 个 `*.api.js` + `api/index.js`（barrel） |
+| 导出完整性 | ✅ 17 个键与旧 `api.js` 完全一致（auth 3 / product 8 / settings 3 / category 1 / log 1 / dashboard 1） |
+| **行为等价性**（强验证） | ✅ 打桩 `fetch` 逐个调用 17 个函数：两种 CSRF 状态下 `method / url / csrf 头 / body` 全部与旧实现一致；非 2xx 抛错文案与 `err.status` 也一致 |
+| 错误语义未被改 | ✅ `request()` 只有 `if (!res.ok)`，未新增 `code !== 0` 判断（那是后续补丁） |
+| 构建 | ✅ `npm run build` 18.14s 通过 |
+
+**验证方法沉淀**：新增 `.backup/verify-api-split.mjs` —— 把 `git show HEAD:.../api.js` 落盘为 `_api-diff/old-api.mjs`，再对新 barrel 逐个函数打桩比对。两个环境限制的记录：
+1. 沙箱禁止 node 派生 git（`spawnSync git EPERM`）→ 旧文件先由 pwsh 落盘；
+2. Node ESM 要求相对导入带扩展名（Vite 不要求）→ 复制到临时目录补全 `.js` 后再加载（只改导入说明符，函数体不动）。
+
+**为什么 S3-P1 能"调用方零改动"**：`from '../api'` 会解析到 `src/api/index.js`，只要 barrel 导出同名 `api` 与 `setCsrfToken`，视图与路由无需修改。后续 P2 再把视图切到按域具名导入并删掉 barrel。
+
+### S3-P2（视图改具名导入、删 barrel）— 通过
+
+| 验收项 | 结果 |
+|---|---|
+| 改动范围 | ✅ 7 个文件（6 视图 + `router.js`）+ 删除 `api/index.js`；`api/*.api.js` 与 `utils/request.js` 未被改 |
+| barrel 引用残留 | ✅ 0（`from '../api'` / `from './api'` 全部清除） |
+| `api.xxx(` 调用残留 | ✅ 0 |
+| 命名冲突处理 | ✅ `Layout.vue` 用 `logout as logoutApi`（模板里的 `logout()` 保留为本地函数）；`Products/Settings` 用 `categories as categoriesApi` |
+| `Settings.vue` 同名函数 | ✅ `settings()` 直接调用，无本地变量遮蔽 |
+| 构建 | ✅ `npm run build` 12.04s 通过 |
+
+**说明**：`src/api/` 与 `src/utils/` 目前仍是未跟踪目录（P1 未提交），`index.js` 已不存在。
+
+**P3 改造面已摸底**（供下一张卡用）：
+- 控件宽度 inline：`Products.vue` 4 处 `style="width: 150px"`（第 7/12/56/64 行）
+- 重复间距 inline：`Products.vue:43`、`Warnings.vue:11`、`Logs.vue:14` 的 `style="margin-top:16px"`
+- 结构布局 inline（不动）：`Layout.vue` 的 `min-height/header` 样式、`Login.vue` 按钮 `width:100%`、`Settings.vue` 表单 `max-width:640px`
+
+### S3-P3（样式令牌）— 机器可验部分通过；视觉待人工确认
+
+| 验收项 | 结果 |
+|---|---|
+| `src/styles/tokens.css` | ✅ 三个令牌 + `.ctrl` / `.stack-gap` / `.form-narrow`，内容与卡片一致 |
+| `main.js` 引入顺序 | ✅ 在 `element-plus/dist/index.css` **之后**（保证覆盖顺序） |
+| 4 处 `el-select` | ✅ 全部去掉 `style="width: 150px"`，改为 `class="ctrl"`（Products 第 7/12/56/64 行） |
+| 3 处重复间距 | ✅ `margin-top:16px` → `class="stack-gap"`（Products:43 / Warnings:11 / Logs:14） |
+| 设置页表单 | ✅ `max-width:640px` → `class="form-narrow"` |
+| 未越界 | ✅ `Layout.vue` / `Login.vue` 无本次改动（仅 P2 的 import 变化）；无 `!important` |
+| 构建 | ✅ `npm run build` 17.61s 通过 |
+| **令牌真的进了产物** | ✅ `index-Bxe_nsxc.css` 中含 `--ctrl-width:150px`、`.ctrl{width:var(--ctrl-width)}`、`.stack-gap`、`.form-narrow` |
+
+**仍待人工确认（机器抓不到）**：商品页两个筛选下拉仍为 150px 不塌陷、新增/编辑弹窗两个下拉正常、列表与分页间距不变、设置页表单不撑满。这是 UI 第 8 类问题的复验点，必须在浏览器里看一眼。
+
+**当前未提交改动**（P1+P2+P3 累积）：`D src/api.js`、新增 `src/api/`、`src/utils/`、`src/styles/`，修改 `main.js`、`router.js`、6 个视图。
+
+### S3-P4/P5（PaginationBar + useTable）— 通过
+
+| 验收项 | 结果 |
+|---|---|
+| 新文件 | ✅ `components/PaginationBar.vue`（props total/page/pageSize，emit change）、`composables/useTable.js`（list/total/page/loading/load，onMounted 自动首载）均与契约一致 |
+| Logs.vue | ✅ 40 行 → 27 行；`useTable(logs, 20)`，模板只留 `<PaginationBar ... :page-size="20" @change="load" />` |
+| Warnings.vue | ✅ 37 行 → 25 行；`useTable(warnings, 10)` |
+| Products.vue | ✅ **只替换分页块**，保留自有 `list/total/page` 与带筛选的 `load()`（第 90–108 行未动），筛选翻页仍走自己的实现 |
+| 裸 `<el-pagination>` | ✅ 只剩组件内部一处（设计如此） |
+| `loading` 未绑定模板 | ✅ 按卡片要求本轮不改行为 |
+| 构建 | ✅ `npm run build` 18.68s；`Logs-BLzOfK10.js` / `Warnings-ZjmmeVQO.js` / `Products-DnaSzn-X.js` 重新生成 |
+
+**代际结论**：S3-P1~P5 全部交付并通过复核，**CodeBuddy 外包阶段正式结束**（累计 11 张卡：C1–C6 + P1/P2/P3/P4P5）。
+
+---
+
+## 第十五阶段：S3 前端页面内聚（lead 接手）
+
+### P6a（商品页逻辑抽成 `useProducts()`）— 通过
+
+| 项 | 结果 |
+|---|---|
+| 新增 | `src/views/products/utils/hook.js`：状态（list/total/page/categories/filters/两个弹窗）+ 8 个方法，返回 20 个键 |
+| 页面 | `Products.vue` 只剩模板 + 解构：181 → 148 行（脚本从 99 行降到 10 行） |
+| 模板契约 | ✅ 模板用到的 20 个标识符全部可解析（脚本内均有定义），无"未定义变量"风险 |
+| **行为验证** | ✅ 用桩替换 vue / element-plus / api 后**真实执行** `useProducts()`：23 条断言全 PASS（挂载顺序、筛选参数拼装、`page` 回写、openCreate 默认值、增/改/删/库存调整的调用参数与提示文案、刷新时机） |
+| 构建 | ✅ 17.16s；`Products-BVHfxSIu.js` 7.48 kB |
+
+**方法沉淀**：`.backup/verify-products-hook.mjs` —— 把 hook 源码复制一份、把 import 指向桩模块（vue 的 `ref/reactive/onMounted`、element-plus 的 `ElMessage/ElMessageBox`、api 函数），在 Node 里直接跑逻辑并断言。这类"无浏览器验行为"的手段对后续 P6b–P6d 都适用，能替代相当一部分人工点击。
+
+**等价性要点**：`defaultForm()` 把原内联表单单例化为函数，`openCreate` 用 `Object.assign(form, defaultForm(), { category_id: ... })`，与原实现"先整体重置、再按分类覆盖"的顺序一致。
