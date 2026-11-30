@@ -78,9 +78,9 @@
 
 - [x] **S1 数据库治理**：表前缀 `yc_`、主键升 BIGINT、补 `deleted_at`、`products.status` 改 VARCHAR(20)、RBAC 三表、`php think migrate` 迁移机制；9 张表 + 15 项接口冒烟全通过（2026-11-27）
 - [x] **S2 后端公共层**：`ApiCode`/`ApiException`/`Handler`（JSON 404/500）、`BaseController`、`BaseModel` + 6 模型、`BaseValidate` + 2 校验器、`BaseService`（DSL+事务）、控制器 34 处响应收敛、`common.php`、RBAC 接线（`rule:scan`/`rule:grant` + `yc_role_rule` + `AdminBootstrap` 绑 super）；路由 25/25 + S1 冒烟 15/15 + 构建通过（2026-11-27）。**P9 PHPStan 因本机无外网未执行**，配置已就绪，详见 [HINDSIGHT-ARCHIVE-2026-11-27-S2.md](HINDSIGHT-ARCHIVE-2026-11-27-S2.md)
-- [ ] S3 前端公共层（request 抽取、api 按域拆分、枚举/组件/composable、页面内聚）
+- [x] **S3 前端公共层**：`utils/request.js` + `api/*.api.js`（6 域）+ `styles/tokens.css` + `components/PaginationBar` + `composables/useTable` + 页面内聚（`views/<模块>/index.vue`、`layouts/AdminLayout.vue`、商品页 `utils/hook.js` + `form/index.vue`）（2026-11-30）。**偏离**：未做 DataTable/PageHeader/StatusTag 与 useForm/useDialog（理由见 dev_log 第十五阶段）；`build` 全过、行为桩测 23/23
 - [ ] S4 闸门（ESLint 边界规则、stylelint、verify.ps1）
-- [ ] S5 骨架化（把 S1–S4 成果写进 `src/skeleton.js`）
+- [ ] **S5 骨架化**：P1 已完成（公共层 29 文件并入骨架，骨架 15 → 44，+3 条校验 +9 条测试）；P2 目录模板引擎 / P3 模块模板化 / P4 收尾待做 → 交接见 [HANDOFF-S5-2026-11-30.md](HANDOFF-S5-2026-11-30.md)
 
 ---
 

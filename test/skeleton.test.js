@@ -239,13 +239,14 @@ class Auth
 });
 
 test('检出命令类调用 $this->ask()', () => {
+  // 注意：AdminBootstrap 已由骨架保证（内容正确），所以这里用模型产出的命令类做反例
   const files = baseFiles();
   files.push({
-    path: 'app/command/AdminBootstrap.php',
+    path: 'app/command/LowStockEmail.php',
     content: `<?php
 namespace app\\command;
 
-class AdminBootstrap
+class LowStockEmail
 {
     public function run()
     {

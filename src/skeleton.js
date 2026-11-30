@@ -7,8 +7,10 @@
  * 因此在这里以常量的形式固化，写入前无条件覆盖，并在写入前做结构校验。
  */
 
-/** 由程序直接写入的骨架文件：内容确定，不依赖模型输出。 */
-export const SKELETON_FILES = {
+import { SKELETON_PUBLIC } from './skeleton.public.js';
+
+/** 核心骨架（框架必需配置与入口）：内容确定，不依赖模型输出。 */
+const SKELETON_CORE = {
   think: `#!/usr/bin/env php
 <?php
 namespace think;
@@ -220,6 +222,21 @@ export default defineConfig({
 `
 };
 
+/**
+ * 公共层骨架（S2/S3 沉淀）：由 scripts/build-skeleton-public.js 从参考项目生成，
+ * 与 yun_cang 源码逐字节一致，可用 `node scripts/build-skeleton-public.js --check` 复核。
+ *
+ * 不含 config/console.php —— 它引用了 LowStockEmail / OperationLogCleanup 这类项目特有命令，
+ * 若写死会让新项目在命令类缺失时 `php think` 直接启动失败。
+ */
+export const PUBLIC_LAYER_FILES = Object.keys(SKELETON_PUBLIC);
+
+/** 由程序直接写入的骨架文件 = 核心骨架 + 公共层（公共层同名时覆盖核心）。 */
+export const SKELETON_FILES = {
+  ...SKELETON_CORE,
+  ...SKELETON_PUBLIC
+};
+
 /** 必须存在的文件（骨架已覆盖一部分，其余由模型产出）。 */
 const REQUIRED_FILES = [
   'think',
@@ -387,6 +404,35 @@ export function validateGeneratedStructure(files) {
     if (!/^app\/command\//.test(file.path)) continue;
     if (/\$this->ask\(/.test(file.content)) {
       problems.push(`${file.path} 调用了 \$this->ask()，该方法在 think\\console\\Command 上不存在`);
+    }
+  }
+
+  // 公共层文件必须齐全（S5 起由骨架保证；漏注入会让项目缺基类/异常/模型壳子）
+  for (const rel of PUBLIC_LAYER_FILES) {
+    if (!byPath.has(rel)) {
+      problems.push(`缺少公共层文件：${rel}（应由骨架注入，见 src/skeleton.public.js）`);
+    }
+  }
+
+  // 异常处理器绑定：TP8 不读 config/app.php 的 exception_handle（那是 TP5 约定），
+  // 必须绑在 app/provider.php，否则 API 异常会渲染成 HTML 500。
+  const providerText = byPath.get('app/provider.php');
+  if (providerText && !/think\\exception\\Handle/.test(providerText)) {
+    problems.push(
+      'app/provider.php 未绑定 think\\exception\\Handle：TP8 不读 config/app.php 的 exception_handle，API 异常会返回 HTML 500'
+    );
+  }
+
+  // config/console.php 里注册的命令类必须都产出，否则任何 php think 命令启动即报类不存在
+  const consoleText = byPath.get('config/console.php');
+  if (consoleText) {
+    for (const match of consoleText.matchAll(/app\\command\\(\w+)::class/g)) {
+      const className = match[1];
+      if (!byPath.has(`app/command/${className}.php`)) {
+        problems.push(
+          `config/console.php 注册了 ${className}，但缺少 app/command/${className}.php（php think 启动会报类不存在）`
+        );
+      }
     }
   }
 

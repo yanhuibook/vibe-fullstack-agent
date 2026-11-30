@@ -173,6 +173,9 @@ node scripts/validate-project.js ../yun_cang
 | [LOCAL-MODEL-评估-2026-11-28.md](LOCAL-MODEL-评估-2026-11-28.md) | **决策 D5**：MiniCPM5-1B 这类端侧模型能干什么（8K 窗口算术、离线降级档、实验设计） |
 | [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md) | **外包交接**：6 张可独立执行的任务卡（含验收命令、禁止事项、回报模板） |
 | [PROMPTS-CODEBUDDY-2026-11-30.md](PROMPTS-CODEBUDDY-2026-11-30.md) | **可直接复制粘贴**的 prompt：通用开场 + 6 张卡自包含版本 + 异常跟进话术 |
+| [HINDSIGHT-ARCHIVE-2026-11-30-S3-AND-S5P1.md](HINDSIGHT-ARCHIVE-2026-11-30-S3-AND-S5P1.md) | **S3 前端公共层 + S5-P1** 复盘（含外包 12 张卡、桩测方法、ACL 事故） |
+| [HANDOFF-S5-2026-11-30.md](HANDOFF-S5-2026-11-30.md) | **S5 交接**：新会话开场白、现状自检、P2–P4 拆解、环境限制 |
+| [SKELETON-S5-CHECKLIST.md](SKELETON-S5-CHECKLIST.md) | S5 骨架核对表（84 行：常量/参数化/项目特有） |
 | [RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md) | 落地手册：环境、七步初始化、报错对照表、修复详情（6.10 为公共层用法） |
 | [project_steps.md](project_steps.md) | 进度勾选清单 |
 | [dev_log.md](dev_log.md) | 开发日志（第一至第九阶段） |
