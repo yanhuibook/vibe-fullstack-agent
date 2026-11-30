@@ -1,0 +1,46 @@
+{
+  "targetDir": "resources/admin/src/api",
+  "files": {
+    "auth.api.js": {
+      "endpoints": [
+        "export function login(payload) {\r\n  return request('POST', '/api/admin/login', payload);\r\n}",
+        "export function logout() {\r\n  return request('POST', '/api/admin/logout');\r\n}",
+        "export function me() {\r\n  return request('GET', '/api/admin/me');\r\n}"
+      ]
+    },
+    "category.api.js": {
+      "endpoints": [
+        "export function categories() {\r\n  return request('GET', '/api/admin/categories');\r\n}"
+      ]
+    },
+    "dashboard.api.js": {
+      "endpoints": [
+        "export function dashboard() {\r\n  return request('GET', '/api/admin/dashboard');\r\n}"
+      ]
+    },
+    "log.api.js": {
+      "endpoints": [
+        "export function logs(params) {\r\n  return request('GET', '/api/admin/logs?' + new URLSearchParams(params).toString());\r\n}"
+      ]
+    },
+    "product.api.js": {
+      "endpoints": [
+        "export function products(params) {\r\n  return request('GET', '/api/admin/products?' + new URLSearchParams(params).toString());\r\n}",
+        "export function product(id) {\r\n  return request('GET', '/api/admin/products/' + id);\r\n}",
+        "export function createProduct(payload) {\r\n  return request('POST', '/api/admin/products', payload);\r\n}",
+        "export function updateProduct(id, payload) {\r\n  return request('PUT', '/api/admin/products/' + id, payload);\r\n}",
+        "export function deleteProduct(id) {\r\n  return request('DELETE', '/api/admin/products/' + id);\r\n}",
+        "export function adjustStock(id, payload) {\r\n  return request('POST', '/api/admin/products/' + id + '/stock', payload);\r\n}",
+        "export function movements(id) {\r\n  return request('GET', '/api/admin/products/' + id + '/movements');\r\n}",
+        "export function warnings(params) {\r\n  return request('GET', '/api/admin/warnings?' + new URLSearchParams(params).toString());\r\n}"
+      ]
+    },
+    "settings.api.js": {
+      "endpoints": [
+        "export function settings() {\r\n  return request('GET', '/api/admin/settings');\r\n}",
+        "export function saveSettings(payload) {\r\n  return request('POST', '/api/admin/settings', payload);\r\n}",
+        "export function restoreDefaults() {\r\n  return request('POST', '/api/admin/settings/restore-defaults');\r\n}"
+      ]
+    }
+  }
+}

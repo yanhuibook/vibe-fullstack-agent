@@ -1,0 +1,14 @@
+{
+  "targetDir": "app/service",
+  "lineEnding": "\n",
+  "files": {
+    "ProductService.php": {
+      "vars": {
+        "uses": "use app\\model\\Product;\nuse think\\db\\Query;\nuse think\\facade\\Db;",
+        "docblock": "/**\n * 商品域服务：只声明「怎么筛、怎么排、怎么连表」，执行细节在 BaseService。\n *\n * 列表筛选条件与 S2 改造前逐项等价：\n *   keyword     —— 商品名模糊匹配（去首尾空白，空串忽略）\n *   category_id —— 分类等于（<=0 忽略）\n *   status      —— draft/on_sale/off_sale 三值之一（其它值忽略）\n */",
+        "class": "ProductService",
+        "body": "    protected array $filterRules = [\n        'keyword'     => ['field' => 'p.name', 'type' => 'like'],\n        'category_id' => ['field' => 'p.category_id', 'type' => 'eq-int', 'min' => 1],\n        'status'      => [\n            'field'  => 'p.status',\n            'type'   => 'enum',\n            'values' => Product::STATUSES,\n        ],\n    ];\n\n    protected array $sortRules = [\n        'id'    => 'p.id',\n        'stock' => 'p.stock_quantity',\n        'price' => 'p.price',\n    ];\n\n    protected string $defaultSort = 'p.id desc';\n\n    /**\n     * 带分类名称的商品列表查询器（含分类名，供列表/告警复用）。\n     *\n     * 这里暂时用 Db::name 而不是 Product 模型：本补丁的验收要求「结果与改造前逐字段一致」，\n     * Db 查询器的输出与改造前完全相同。换成模型要等 P6 逐个接口验证软删除过滤后再做\n     * （模型查询会自动附加 deleted_at IS NULL 条件，且 p.* 走别名时软删除字段的\n     * __TABLE__.deleted_at 写法需要实测确认）。\n     */\n    public function baseQuery(): Query\n    {\n        return Db::name('products')->alias('p')\n            ->leftJoin('categories c', 'c.id = p.category_id')\n            ->field('p.*, c.name AS category_name');\n    }\n\n    /**\n     * 商品列表（含分页）\n     *\n     * @return array{list: array<int, mixed>, total: int, page: int, page_size: int}\n     */\n    public function paginate(array $input, int $pageSize = 10): array\n    {\n        return $this->list($this->baseQuery(), $input, $pageSize);\n    }"
+      }
+    }
+  }
+}

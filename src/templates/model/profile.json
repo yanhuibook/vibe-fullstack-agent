@@ -1,0 +1,48 @@
+{
+  "targetDir": "app/model",
+  "lineEnding": "\n",
+  "files": {
+    "Admin.php": {
+      "vars": {
+        "docblock": "/**\n * 管理员（yc_admins）\n *\n * 登录查库时必须走本模型：已软删除的管理员不能被查到，否则等于允许已注销账号登录。\n */",
+        "class": "Admin",
+        "body": "    /** 表名（不含 yc_ 前缀，前缀由 config/database.php 的 prefix 自动补） */\n    protected $name = 'admins';\n\n    protected $type = [\n        'id' => 'integer',\n    ];\n\n    /** 密码哈希不进 JSON 输出 */\n    protected $hidden = ['password_hash'];\n\n    /** 按用户名查未删除的管理员 */\n    public static function findByUsername(string $username): ?self\n    {\n        /** @var self|null $admin */\n        $admin = self::where('username', $username)->find();\n\n        return $admin;\n    }"
+      }
+    },
+    "Category.php": {
+      "vars": {
+        "docblock": "/**\n * 商品分类（yc_categories）\n */",
+        "class": "Category",
+        "body": "    protected $name = 'categories';\n\n    protected $type = [\n        'id' => 'integer',\n    ];"
+      }
+    },
+    "OperationLog.php": {
+      "vars": {
+        "docblock": "/**\n * 操作日志（yc_operation_logs）\n *\n * 审计表：只追加，不修改历史行。因此不写 updated_at（库里有 DB 默认值兜底）。\n */",
+        "class": "OperationLog",
+        "body": "    protected $name = 'operation_logs';\n\n    /** 审计表：不自动写 updated_at */\n    protected $updateTime = false;\n\n    protected $type = [\n        'id'        => 'integer',\n        'admin_id'  => 'integer',\n        'target_id' => 'integer',\n    ];"
+      }
+    },
+    "Product.php": {
+      "vars": {
+        "docblock": "/**\n * 商品（yc_products）\n *\n * status 取值由应用层校验（draft/on_sale/off_sale），数据库是 VARCHAR(20) 不是 ENUM。\n */",
+        "class": "Product",
+        "body": "    /** 合法状态值（与 ProductValidate、前端enums 保持一致） */\n    public const STATUS_DRAFT   = 'draft';\n    public const STATUS_ON_SALE = 'on_sale';\n    public const STATUS_OFF_SALE = 'off_sale';\n\n    public const STATUSES = [self::STATUS_DRAFT, self::STATUS_ON_SALE, self::STATUS_OFF_SALE];\n\n    protected $name = 'products';\n\n    /**\n     * 注意：price 是 DECIMAL(10,2)，这里**故意不转 float**。\n     * 转成 float 会让接口输出从 \"11.50\" 变成 11.5，前端表格直接显示这个值（el-table-column prop=\"price\"），\n     * 属于可见的契约变化。整数列 PDO 本来就返回 int，转换不影响输出。\n     */\n    protected $type = [\n        'id'                => 'integer',\n        'category_id'       => 'integer',\n        'stock_quantity'    => 'integer',\n        'warning_threshold' => 'integer',\n    ];\n\n    /** 状态是否合法 */\n    public static function isValidStatus(string $status): bool\n    {\n        return in_array($status, self::STATUSES, true);\n    }\n\n    /** 库存是否低于预警阈值 */\n    public function isLowStock(): bool\n    {\n        return (int) $this->getAttr('stock_quantity') <= (int) $this->getAttr('warning_threshold');\n    }"
+      }
+    },
+    "Setting.php": {
+      "vars": {
+        "docblock": "/**\n * 系统设置（yc_settings）\n *\n * 主键是 setting_key（字符串，非自增），一张 key/value 表。\n */",
+        "class": "Setting",
+        "body": "    protected $name = 'settings';\n\n    /** 主键不是 id */\n    protected $pk = 'setting_key';\n\n    protected $type = [\n        'setting_key' => 'string',\n    ];\n\n    /** 取单个设置的原始字符串值；不存在返回 null */\n    public static function value(string $key): ?string\n    {\n        $value = self::where('setting_key', $key)->value('setting_value');\n\n        return $value === null ? null : (string) $value;\n    }\n\n    /** 全部设置 → ['key' => 'value', ...] */\n    public static function map(): array\n    {\n        $rows = self::field('setting_key, setting_value')->select()->toArray();\n        $map  = [];\n        foreach ($rows as $row) {\n            $map[(string) $row['setting_key']] = (string) $row['setting_value'];\n        }\n\n        return $map;\n    }"
+      }
+    },
+    "StockMovement.php": {
+      "vars": {
+        "docblock": "/**\n * 库存流水（yc_stock_movements）\n *\n * 审计表：只追加，不修改历史行。因此不写 updated_at（库里有 DB 默认值兜底）。\n */",
+        "class": "StockMovement",
+        "body": "    protected $name = 'stock_movements';\n\n    /** 审计表：不自动写 updated_at */\n    protected $updateTime = false;\n\n    protected $type = [\n        'id'              => 'integer',\n        'product_id'      => 'integer',\n        'admin_id'        => 'integer',\n        'change_quantity' => 'integer',\n        'before_quantity' => 'integer',\n        'after_quantity'  => 'integer',\n    ];"
+      }
+    }
+  }
+}

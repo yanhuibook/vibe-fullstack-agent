@@ -414,6 +414,14 @@ export function validateGeneratedStructure(files) {
     }
   }
 
+  // 模板渲染产物不得残留 {{var}}（采用无空格写法，避免误伤 Vue 的 {{ error }} 插值）
+  for (const file of files) {
+    const hit = file.content.match(/\{\{[A-Za-z_$][\w$]*\}\}/);
+    if (hit) {
+      problems.push(`${file.path} 存在未渲染的模板占位符 ${hit[0]}`);
+    }
+  }
+
   // 异常处理器绑定：TP8 不读 config/app.php 的 exception_handle（那是 TP5 约定），
   // 必须绑在 app/provider.php，否则 API 异常会渲染成 HTML 500。
   const providerText = byPath.get('app/provider.php');

@@ -272,3 +272,22 @@ test('检出错误的 vite base 与入口路径', () => {
   // 骨架会覆盖这两个文件，因此覆盖后应当通过；这里验证的是骨架生效
   assert.deepEqual(problems, []);
 });
+
+test('检出未渲染的模板占位符', () => {
+  const files = baseFiles();
+  files.push({ path: 'resources/admin/src/api/auth.api.js', content: '{{endpoints}}\n' });
+
+  const problems = validateGeneratedStructure(injectSkeleton(files).files);
+  assert.ok(problems.some((p) => p.includes('未渲染的模板占位符') && p.includes('{{endpoints}}')), problems.join('\n'));
+});
+
+test('Vue 插值不被误判为模板占位符', () => {
+  const files = baseFiles();
+  files.push({
+    path: 'resources/admin/src/views/Login.vue',
+    content: '<p v-if="error" class="error">{{ error }}</p>\n'
+  });
+
+  const problems = validateGeneratedStructure(injectSkeleton(files).files);
+  assert.ok(!problems.some((p) => p.includes('未渲染的模板占位符')), problems.join('\n'));
+});
