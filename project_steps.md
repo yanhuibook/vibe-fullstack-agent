@@ -2,7 +2,7 @@
 
 **最后更新**：2026-12-01
 **对应归档**：[HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md](HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md)（首次生成与 8 类故障）· [HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md](HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md)（S1 数据库治理 + 路由修复）· [HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md](HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md)（S5 完成复盘）
-**配套手册**：[RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md)（逐步命令、预期输出、报错对照表）· [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md)（两个 MCP 的安装/配置/用法/排障）
+**配套手册**：[RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md)（逐步命令、预期输出、报错对照表；第 8/9 节为 MCP 与用户管理）· [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md)（两个 MCP 的安装/配置/用法/排障）· [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md)（当天归档与接手指引）
 **架构治理计划**：[ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md)（S1–S5 分阶段执行，**新会话从这里开始**）
 
 > ⚠️ 本文件只记录已完成事项与简单验收项。**架构级改造（表前缀、基类体系、前端公共层、闸门、骨架化）按架构治理计划 S1–S5 执行，进度勾选见文末「阶段 H」**，不在 A–G 阶段重复记录。
@@ -129,8 +129,11 @@
 
 - [x] 装 `ymwl/think8-mcp` 并补齐 18 工具开关（2026-12-01）
 - [x] 装 `@es-plus/mcp-server@1.5.0`、前端接入 `@es-plus/vue3`、`npm run build` 通过（2026-12-01）
+- [x] es-plus 端到端生成"用户管理"页面并落地构建（2026-12-01，见归档）
+- [x] 补齐 `/api/admin/users` 后端 5 条 CRUD，PHPStan level=5 全绿（2026-12-01）
+- [x] 归档：Hindsight Archive + RUNBOOK 第 8/9 节 + 使用手册 10.5（2026-12-01）
 - [ ] 在 CodeBuddy IDE 内重连两个 server 并各问一次（用户确认）
-- [ ] es-plus 端到端生成第一个页面并构建（待定时机）
+- [ ] 浏览器内确认 `/admin/users` 页面渲染与真实数据（用户确认）
 
 14. 是否补 `GET /api/public/stats` 独立公开统计接口
 15. `MailService` 选型（如 PHPMailer）并实现真实发送
