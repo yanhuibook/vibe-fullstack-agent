@@ -5,19 +5,47 @@
  * 用法：
  *   node scripts/build-skeleton-public.js
  *   node scripts/build-skeleton-public.js --check
+ *   node scripts/build-skeleton-public.js --preset <名称> [--check]
  *
- * SKELETON_SOURCE 可指定参考项目根目录，缺省为 D:/software/yun_cang。
+ * 默认走历史硬编码路径（零回归）。带 --preset 时从 presets/<名称>.json 的
+ * skeleton_public 段读取 manifest / source / output；SKELETON_SOURCE 仍可覆盖 source。
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loadPreset } from '../src/preset-loader.js';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
-const manifestPath = path.join(scriptDir, 'skeleton-public.manifest.json');
-const outputPath = path.join(repoRoot, 'src', 'skeleton.public.js');
-const sourceRoot = path.resolve(process.env.SKELETON_SOURCE || 'D:/software/yun_cang');
+const presetFlagIndex = process.argv.indexOf('--preset');
+const presetName = presetFlagIndex >= 0 ? process.argv[presetFlagIndex + 1] : null;
 const checkOnly = process.argv.includes('--check');
+
+async function resolvePaths() {
+  if (!presetName) {
+    return {
+      manifestPath: path.join(scriptDir, 'skeleton-public.manifest.json'),
+      outputPath: path.join(repoRoot, 'src', 'skeleton.public.js'),
+      sourceRoot: path.resolve(process.env.SKELETON_SOURCE || 'D:/software/yun_cang')
+    };
+  }
+  const preset = await loadPreset(repoRoot, presetName);
+  const config = JSON.parse(await fs.readFile(path.join(repoRoot, 'presets', `${presetName}.json`), 'utf8')).skeleton_public;
+  if (!config?.manifest || !config?.source || !config?.output) {
+    throw new Error(`preset ${presetName} 缺少 skeleton_public.manifest/source/output 配置。`);
+  }
+  const resolveSafe = (value, field) => {
+    const rel = value.replaceAll('\\', '/');
+    if (path.isAbsolute(rel) || /^[A-Za-z]:/.test(rel)) return path.resolve(rel);
+    if (rel.split('/').some((part) => part === '..')) throw new Error(`skeleton_public.${field} 路径不安全：${value}`);
+    return path.join(repoRoot, rel);
+  };
+  return {
+    manifestPath: resolveSafe(config.manifest, 'manifest'),
+    outputPath: resolveSafe(config.output, 'output'),
+    sourceRoot: path.resolve(process.env.SKELETON_SOURCE || config.source)
+  };
+}
 
 function firstDiffIndex(a, b) {
   const min = Math.min(a.length, b.length);
@@ -27,7 +55,7 @@ function firstDiffIndex(a, b) {
   return a.length === b.length ? -1 : min;
 }
 
-async function loadEntries() {
+async function loadEntries(manifestPath) {
   const raw = await fs.readFile(manifestPath, 'utf8');
   const entries = JSON.parse(raw);
   if (!Array.isArray(entries) || entries.some((entry) => typeof entry !== 'string')) {
@@ -36,7 +64,7 @@ async function loadEntries() {
   return entries;
 }
 
-async function readSources(entries) {
+async function readSources(entries, sourceRoot) {
   const items = [];
   for (const rel of entries) {
     const absolute = path.resolve(sourceRoot, ...rel.split('/'));
@@ -70,7 +98,7 @@ function reportMismatch(rel, reason, index, sourceSize, generatedSize) {
   console.error(`  源文件字节数：${sourceSize}，生成值字节数：${generatedSize}`);
 }
 
-async function verify(items) {
+async function verify(items, outputPath) {
   let generated;
   try {
     generated = (await import(pathToFileURL(outputPath).href)).SKELETON_PUBLIC;
@@ -120,11 +148,12 @@ async function verify(items) {
 }
 
 async function main() {
-  const entries = await loadEntries();
-  const items = await readSources(entries);
+  const { manifestPath, outputPath, sourceRoot } = await resolvePaths();
+  const entries = await loadEntries(manifestPath);
+  const items = await readSources(entries, sourceRoot);
 
   if (checkOnly) {
-    const ok = await verify(items);
+    const ok = await verify(items, outputPath);
     if (!ok) process.exitCode = 1;
     else console.log(`校验通过：${items.length} 条，与源文件逐字节一致`);
     return;

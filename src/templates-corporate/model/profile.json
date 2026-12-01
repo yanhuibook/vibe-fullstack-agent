@@ -1,0 +1,13 @@
+{
+  "targetDir": "app/model",
+  "lineEnding": "\n",
+  "files": {
+    "News.php": {
+      "vars": {
+        "docblock": "/**\n * 新闻（yc_news）\n */",
+        "class": "News",
+        "body": "    protected $name = 'news';\n\n    protected $type = [\n        'id' => 'integer',\n    ];\n\n    /** 只查已发布新闻，草稿不进公开页 */\n    public static function published()\n    {\n        return self::where('status', 'published')->order('published_at', 'desc');\n    }"
+      }
+    }
+  }
+}

@@ -8,7 +8,11 @@
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { SKELETON_FILES, validateGeneratedStructure } from '../src/skeleton.js';
+import { loadPreset, loadSkeletonModule } from '../src/preset-loader.js';
+
+const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const SKIP_DIRS = new Set(['node_modules', 'vendor', 'runtime', '.git', 'dist']);
 
@@ -54,18 +58,29 @@ async function collectFiles(root) {
 }
 
 const target = process.argv[2];
+const presetFlagIndex = process.argv.indexOf('--preset');
+const hasPresetFlag = presetFlagIndex >= 0;
+const presetName = hasPresetFlag ? process.argv[presetFlagIndex + 1] : 'warehouse-mysql84';
 if (!target) {
-  console.error('用法：node scripts/validate-project.js <项目目录>');
+  console.error('用法：node scripts/validate-project.js <项目目录> [--preset <名称>]');
   process.exitCode = 1;
 } else {
+  let validate = validateGeneratedStructure;
+  let skeletonFiles = SKELETON_FILES;
+  if (hasPresetFlag) {
+    const preset = await loadPreset(APP_ROOT, presetName);
+    const skeletonModule = await loadSkeletonModule(preset);
+    validate = skeletonModule.validateGeneratedStructure ?? validateGeneratedStructure;
+    skeletonFiles = skeletonModule.SKELETON_FILES ?? SKELETON_FILES;
+  }
   const root = path.resolve(target);
   const files = await collectFiles(root);
   console.log(`扫描到 ${files.length} 个文本文件：${root}`);
 
-  const problems = validateGeneratedStructure(files);
+  const problems = validate(files);
   const drift = [];
 
-  for (const [skeletonPath, expected] of Object.entries(SKELETON_FILES)) {
+  for (const [skeletonPath, expected] of Object.entries(skeletonFiles)) {
     const actual = files.find((file) => file.path === skeletonPath);
     if (!actual) continue; // 缺失由 validateGeneratedStructure 报告
     if (normalize(actual.content) !== normalize(expected)) drift.push(skeletonPath);

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "warehouse-mysql84",
+  "name": "云仓商品与库存管理平台",
+  "resources": {
+    "profile": "profiles/warehouse-mysql84.json",
+    "skeleton_module": "src/skeleton.js",
+    "templates_dir": "src/templates"
+  },
+  "skeleton_public": {
+    "manifest": "scripts/skeleton-public.manifest.json",
+    "source": "D:/software/yun_cang",
+    "output": "src/skeleton.public.js"
+  }
+}

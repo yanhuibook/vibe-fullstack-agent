@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import { APP_ROOT, getModelConfig, loadEnv } from './config.js';
@@ -8,10 +9,21 @@ import { requestPlan } from './provider.js';
 import { applyPatch, parseModelJson, repairDiffHunkHeaders, validatePatch } from './patch.js';
 import { formatUsageReport } from './usage.js';
 import { generateProject } from './init.js';
+import { loadPreset } from './preset-loader.js';
 
 function getArg(name) {
   const index = process.argv.indexOf(name);
   return index >= 0 ? process.argv[index + 1] : undefined;
+}
+
+export function resolvePreset(argv) {
+  const flagIndex = argv.indexOf('--preset');
+  const bareIndex = argv.indexOf('preset');
+  const index = flagIndex >= 0 ? flagIndex : bareIndex;
+  if (index < 0 || !argv[index + 1]) return 'warehouse-mysql84';
+  const name = argv[index + 1];
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new Error(`非法的项目类型名称：${name}`);
+  return name;
 }
 
 function printPlan(result) {
@@ -66,12 +78,16 @@ async function main() {
 
     // === 初始化新项目模式 (--init) ===
     if (initIndex >= 0) {
-      const warehouseProfile = JSON.parse(await fs.readFile(path.join(APP_ROOT, 'profiles', 'warehouse-mysql84.json'), 'utf8'));
+      const presetName = resolvePreset(process.argv);
+      const preset = await loadPreset(APP_ROOT, presetName);
+      const presetProfile = JSON.parse(await fs.readFile(preset.profilePath, 'utf8'));
       
       // 直接把所需参数传给 init.js 里的 generateProject 即可，它自己会处理 Prompt 拼接和 AI 交互
       await generateProject({ 
         targetInput: initTarget, 
-        profile: warehouseProfile, 
+        profile: presetProfile, 
+        profilePath: preset.profilePath,
+        preset,
         modelConfig, 
         rl, 
         appRoot: APP_ROOT 
@@ -137,7 +153,9 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(`\n错误：${error.message}`);
-  process.exitCode = 1;
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(`\n错误：${error.message}`);
+    process.exitCode = 1;
+  });
+}

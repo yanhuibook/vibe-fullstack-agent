@@ -164,15 +164,15 @@
 
 | 文档 | 层级 |
 |---|---|
-| [dev_log.md](dev_log.md) / [project_log.md](project_log.md) | 流水层 |
+| [dev_log.md](dev_log.md) / [project_log.md](project_log.md) | 流水层（dev_log §19.13–19.20 为 preset 改造逐条流水） |
 | [project_steps.md](project_steps.md) | 进度层 |
-| [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md) | 复盘层（12-01）；同目录还有 11-27/11-30 多份 |
-| [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) | 规则层 |
+| [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md) / [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md) | 复盘层（12-01 两份：MCP/用户管理、preset 架构改造）；同目录还有 11-27/11-30 多份 |
+| [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) | 规则层（含 §4.4 preset 纪律） |
 | [RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md) / [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md) | 操作层 |
 | [MODULE-GENERATION-PROMPTS.md](MODULE-GENERATION-PROMPTS.md) / [NEW-SESSION-PROMPT.md](NEW-SESSION-PROMPT.md) | 复用层 |
-| [HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md) | 接续层 |
+| [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md) / [HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md) / [HANDOFF-PRESET-2026-12-01.md](HANDOFF-PRESET-2026-12-01.md) | 接续层（最新 preset 交接 / 上午基线 / preset 任务卡） |
 | [README.md](README.md) | 总导航 |
 
 ---
 
-**一句话**：流水记事实、复盘记原因、规则记边界、手册记操作、模板记复用、交接记接续——六层齐备，经验才不会随会话蒸发。
+**一句话**：流水记事实、复盘记原因、规则记边界、手册记操作、模板记复用、交接记接续——七层齐备，经验才不会随会话蒸发。

@@ -1,4 +1,6 @@
-# 最终交接文档（2026-12-01）
+# 最终交接文档（2026-12-01 上午基线）
+
+> **更新提示**：2026-12-01 下午完成了多项目类型（preset）架构改造（P1–P4b），生成器已从"云仓专用"变为"内核 + 可插拔项目类型包"。**最新交接入口改为 [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md)**；本文保留为上午基线（MCP/用户管理）与历史参考，§6 未闭环项 P0–P3 仍有效（新交接在此基础上增加 P1 企业官网补全）。
 
 **适用**：MCP 接入 + 用户管理全功能 + 纪律总纲 + 归档均已完成。本文自包含，**新会话/任何人接手先读本文**，读完即可开工。
 **上游复盘**：[HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md)（当天完整复盘）
@@ -132,7 +134,9 @@ $lines = @('{}','{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}')
 
 | 用途 | 文档 |
 |---|---|
-| **接手总入口** | 本文 `HANDOFF-2026-12-01-FINAL.md` |
+| **接手总入口（最新）** | [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md)（preset 改造完成后的最新交接） |
+| **上午基线（本文）** | `HANDOFF-2026-12-01-FINAL.md`（MCP/用户管理/P0-P3） |
+| **preset 改造复盘** | [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md) |
 | **知识怎么沉淀** | [KNOWLEDGE-SEDIMENTATION.md](KNOWLEDGE-SEDIMENTATION.md)（元文档：七层体系 + 收尾 Checklist） |
 | **新会话直接复制** | [NEW-SESSION-PROMPT.md](NEW-SESSION-PROMPT.md)（开场白整段复制，与本文同步） |
 | **生成新模块时** | [MODULE-GENERATION-PROMPTS.md](MODULE-GENERATION-PROMPTS.md)（A/B/C/D 四套模板，按需求选一套） |
@@ -142,6 +146,7 @@ $lines = @('{}','{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}')
 | 本机命令、预期输出、报错对照 | [RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md)（§8 MCP、§9 用户管理） |
 | 架构决策 D4/D5 与分阶段计划 | [ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md) · [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md) · [LOCAL-MODEL-评估-2026-11-28.md](LOCAL-MODEL-评估-2026-11-28.md) |
 | 可外包任务卡与回报模板 | [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md) · [PROMPTS-CODEBUDDY-2026-11-30.md](PROMPTS-CODEBUDDY-2026-11-30.md) |
+| **多项目类型（preset）改造** | [HANDOFF-PRESET-2026-12-01.md](HANDOFF-PRESET-2026-12-01.md)（内核 + 可插拔类型包；P1 最小改造任务卡，后续卡按序执行） |
 | 进度与流水 | [project_steps.md](project_steps.md) · [project_log.md](project_log.md) · [dev_log.md](dev_log.md) |
 | 生成器用法与安全红线 | [README.md](README.md) · [init-prompt.md](init-prompt.md) |
 
@@ -178,6 +183,12 @@ $lines = @('{}','{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}')
 |---|---|---|
 | 9 | 是否把 es-plus 固化进生成器 | 先模板化三处适配（TS→JS、httpRequest、返回格式），重开 D4 评估（复查条件①：agent 主导的交互式生成） |
 | 10 | D5 离线降级档 | 需拿到 MiniCPM5-1B 的 GGUF 后再谈；离线档 T0 定位不变 |
+
+### P4 · 多项目类型（2026-12-01 新增）
+
+| # | 事项 | 说明 |
+|---|---|---|
+| 11 | 执行 preset 改造 P1 卡 | 见 [HANDOFF-PRESET-2026-12-01.md](HANDOFF-PRESET-2026-12-01.md)：加 `resolvePreset()` + 修 `src/init.js:136` 二次硬编码 + 离线单测；默认行为零回归。P2–P4 按序另开卡，不合并 |
 
 ---
 

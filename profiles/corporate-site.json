@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "project_template": {
+    "id": "thinkphp-public-site-vue-admin-corporate-mysql84",
+    "name": "企业官网内容管理系统",
+    "status": "ready-for-generation",
+    "reference_summary": "最小验证版：公开首页 + 新闻列表 + 后台新闻管理，证明新增 preset 只加包、不改内核。"
+  },
+  "stack": {
+    "backend": {
+      "language": "PHP",
+      "version": "8",
+      "framework": "ThinkPHP",
+      "framework_version": "8"
+    },
+    "database": {
+      "engine": "MySQL",
+      "version": "8.4",
+      "host": "127.0.0.1",
+      "port": 3306,
+      "database_name": "corporate_site",
+      "application_user": "corporate_app",
+      "password_source": "local .env only; never put a real password in generated files"
+    }
+  },
+  "architecture": {
+    "public_site": {
+      "renderer": "ThinkPHP server-rendered templates",
+      "routes": ["/", "/news", "/news/{id}"],
+      "content_rules": [
+        "The public homepage shows hero, company intro, core business cards, latest 3 news items, and contact info from settings.",
+        "Public pages render published news only; never expose drafts, admin data, or user-level data.",
+        "News list is read from MySQL on page render; do not hard-code demo news."
+      ]
+    },
+    "admin": {
+      "renderer": "Vue 3 SPA",
+      "build_tool": "Vite 5",
+      "component_library": "Element Plus 2.13.2",
+      "route_prefix": "/admin",
+      "api_prefix": "/api/admin",
+      "build": {
+        "source_dir": "resources/admin; SPA source must live outside the web root, never under public/",
+        "entry_html": "resources/admin/index.html must reference ./src/main.js as a relative path",
+        "vite_base": "/admin/dist/",
+        "output_dir": "public/admin/dist",
+        "verify": "npm run build from resources/admin succeeds and /admin/src/main.js is not downloadable"
+      },
+      "authentication": {
+        "login": "required",
+        "self_service_registration": "disabled; no registration page, route, or API",
+        "session": "same-origin server-side session cookie with HttpOnly and SameSite protections",
+        "csrf": "protect state-changing authenticated requests",
+        "session_wiring": {
+          "global_middleware": "app/middleware.php must return [think\\middleware\\SessionInit::class]",
+          "api": "read and write session through think\\facade\\Session; Request::session() is read-only",
+          "public_routes": "login, logout and csrf must be registered outside the AdminAuth middleware group"
+        },
+        "route_wiring": {
+          "form": "define controller routes as array callables [Controller::class, 'method']",
+          "why": "string rules are parsed as literal class names and fail"
+        },
+        "protected_routes": ["/admin/** except login", "/api/admin/**"]
+      }
+    }
+  },
+  "data_model": {
+    "tables": ["yc_news", "yc_settings"],
+    "news_fields": {
+      "id": "BIGINT PRIMARY KEY AUTO_INCREMENT",
+      "title": "VARCHAR(200) NOT NULL",
+      "category": "VARCHAR(50) NOT NULL",
+      "summary": "VARCHAR(500)",
+      "content": "TEXT",
+      "cover_image": "VARCHAR(255)",
+      "status": "VARCHAR(20) NOT NULL DEFAULT 'published'",
+      "published_at": "DATETIME",
+      "created_at": "DATETIME",
+      "updated_at": "DATETIME"
+    },
+    "settings": {
+      "keys": ["site_name", "site_logo", "contact_address", "contact_phone", "contact_email", "seo_title", "seo_description"]
+    }
+  },
+  "modules": {
+    "public": ["home", "news_list", "news_detail"],
+    "admin": ["dashboard", "news"]
+  },
+  "security": {
+    "no_default_admin": "true",
+    "no_self_registration": "true",
+    "no_real_env": "true",
+    "public_exposure": "published news content only; no admin data or drafts"
+  }
+}

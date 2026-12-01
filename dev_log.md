@@ -951,6 +951,159 @@ v0.9（MCP 落地：D4 部分实施）
 - 新增 **[KNOWLEDGE-SEDIMENTATION.md](KNOWLEDGE-SEDIMENTATION.md)**：把当天实际做法抽象成规范——七层沉淀体系（流水/进度/复盘/规则/操作/复用/接续）、沉淀动作链、四条原则（SSOT/历史快照不改/规则标来源/可复现）、有效性判断标准、收尾 Checklist、命名约定
 - 接入 `README.md`、`HANDOFF-2026-12-01-FINAL.md` 文档索引
 
+### 19.12 知识沉淀规范笔误修正（2026-12-01）
+
+- 修正 `KNOWLEDGE-SEDIMENTATION.md` 第 178 行文末「六层齐备」为「七层齐备」，与正文一、七层沉淀体系保持一致（原文标题与全篇均按七层展开，仅结语笔误）。
+- 验收：`read_lints` 对该文件返回 0 条诊断。
+- 未执行 git commit / push（由项目所有者决定）。
+
+### 19.13 多项目类型（preset）改造任务卡落盘（2026-12-01）
+
+- 背景澄清：云仓只是试验品，后续要生成企业官网等其他项目。当前生成器与云仓深度绑定（`src/index.js:69` 硬编码 profile，`src/init.js:136` 二次硬编码读取，骨架/模板/校验规则全为云仓约定），实质是"云仓生成器"。
+- 新增 **[HANDOFF-PRESET-2026-12-01.md](HANDOFF-PRESET-2026-12-01.md)**：接续层任务卡。P1 为最小可插拔改造（加 `resolvePreset()` 纯函数 + 默认值零回归 + 离线单测），P2–P4 为目录约定、骨架泛化、第一个非云仓 preset，**明确不可合并执行**。
+- 关键发现并记录在卡内：`generateProject()` 的 `profile` 参数是摆设，`src/init.js:136` 又硬编码读了一次 `warehouse-mysql84.json`，只改 `index.js` 无效。
+- 同步：接入 `README.md` 文档导航、`HANDOFF-2026-12-01-FINAL.md` 文档索引与未闭环项、`project_steps.md` 下一步计划。
+- 本轮只产出文档，未改生成器代码、未动骨架/模板/校验规则、未 commit/push。
+
+### 19.14 决策：前台暂不引入 Tailwind CSS（2026-12-01）
+
+- 结论：**当前不引入**，把它作为未来 preset 包级别的选项，不写入生成器内核。
+- 理由：
+  1. 时机不对——P1 preset 改造刚落盘，此刻把云仓视觉方案固化进内核等于制造新耦合，与"内核 + 可插拔类型包"方向相反。
+  2. 云仓包不需要——3 个静态页、结构极简，现有内联 CSS 工作正常；用骨架 `site.css` + profile 的 `visual_spec` 即可达到视觉确定性，零依赖零构建。
+  3. 引入成本大于收益——CDN 方案有外网依赖/FOUC/not for production；构建链方案破坏"前台零构建"且 CLI 不自动执行构建；预编译注入体积大，且 utility class 有效性无法静态校验，比手写 CSS 更难机器验证。
+  4. 更优替代已存在——"骨架 site.css + visual_spec"完全符合 S5 骨架化范式。
+- 未来处理：等 P1–P4 完成、第一个非云仓 preset（如企业官网）落地时再按该包需求决策；若页面多、需统一设计系统，可在那个包内自带 Tailwind 构建链，内核零改动。
+- 架构判据复用：新增项目类型只加包、不改 `src/`；视觉方案是包级选择，不是全局决策。
+- 本轮为决策记录，未改任何代码或配置文件。
+
+### 19.15 执行 preset 改造 P1 卡（2026-12-01）
+
+- 按 [HANDOFF-PRESET-2026-12-01.md](HANDOFF-PRESET-2026-12-01.md) 的 P1 卡完成最小可插拔改造：
+  - `src/index.js`：新增导出 `resolvePreset(argv)` 纯函数（`--preset` 优先于裸 `preset`，默认 `warehouse-mysql84`，名称正则 `/^[a-z0-9][a-z0-9-]*$/` 防路径穿越）；init 分支改用派生 profile 路径；加直接运行守卫（`import.meta.url === pathToFileURL(process.argv[1]).href`）使纯函数可被测试导入。
+  - `src/init.js`：`generateProject` 签名加 `profilePath`，删除 `warehouse-mysql84.json` 二次硬编码读取；生成范围文案从 `profile.project_template.name` 读，fallback 保持原文案。
+  - `test/preset.test.js`（新建）：6 个离线断言。
+  - `README.md`：补 preset 用法与本机裸参数写法。
+- 验收：
+  - `node --check src/index.js` / `node --check src/init.js` 通过
+  - `node test/preset.test.js`：6/6 pass
+  - 全量逐文件测试：14 文件 77/77 pass、0 fail（原 71 + 新增 6）
+  - `node src/index.js --project . --demo`：输出与改造前一致（技术栈档案、78 个可见文件）
+  - `node src/index.js -- init ..\p1-probe preset nonexistent-type`：读 profile 阶段即 `ENOENT`，目标目录未创建
+  - 人复核：用户独立跑了 demo / 非法 preset / preset 单测 / 全量测试，结果一致
+- 备注：卡内给的 `npm start -- --project . --demo` 在本机被 npm `EUNKNOWNCONFIG` 拦截，与既有 npm 已知问题同类；改用 `node src/index.js ...` 验证等效逻辑。
+- 下一步：P2 卡（preset 目录约定与骨架/模板按 preset 加载），按序另开卡执行。
+
+### 19.16 执行 preset 改造 P2 卡（2026-12-01）
+
+- 按方案 B（渐进）+ 只搭框架的范围执行，校验规则与骨架实际按包加载留到 P3：
+  - 新增 `presets/warehouse-mysql84.json`：清单声明 profile、骨架模块、模板目录三条资源路径。
+  - 新增 `src/preset-loader.js`：`loadPreset()` 读清单、校验 schema_version 与资源路径安全（防 `../` 穿越）、解析为绝对路径。
+  - `src/index.js`：init 分支改用 `loadPreset()` 解析资源，把 `preset` 对象传给 `generateProject`；非法 preset 现在在读清单阶段即报错。
+  - `src/init.js`：`generateProject` 接收 `preset`；`injectTemplates` 加可选 `templatesDir` 参数（不传回退旧路径，兼容现有测试），生成时传入 `preset.templatesDir`。
+  - `test/preset-loader.test.js`（新建）：6 个离线断言（清单加载、不存在、非法名、资源路径穿越、模板目录回退与传入）。
+  - `README.md`：修正 preset 说明——现读 `presets/<名称>.json` 清单，不再直接读 `profiles/<名称>.json`。
+- 验收：
+  - `node --check` 三个改动 JS 文件通过
+  - `node test/preset-loader.test.js`：6/6 pass
+  - 全量逐文件测试：15 文件 83/83 pass、0 fail（原 77 + 新增 6）
+  - `node src/index.js --project . --demo`：正常（81 个可见文件，因新增清单/加载器/测试）
+  - `node src/index.js -- init ..\p2-probe preset nonexistent-type`：读 `presets/nonexistent-type.json` 阶段即 `ENOENT`，目标目录未创建
+- 边界遵守：骨架模块路径仅在清单中声明、未实际动态加载（P3）；`validateGeneratedStructure()` 未改；未碰 `yun_cang`；未 commit/push。
+- 人复核：用户独立跑全量测试（15 文件 83/83）与 demo（81 个可见文件），结果一致，P2 正式通过。
+- 下一步：P3（骨架模块按 preset 动态加载 + 校验规则按包配置），按序另开卡。
+
+### 19.17 执行 preset 改造 P3 卡（2026-12-01）
+
+- 方案：不做规则配置化（20 类校验规则高度绑定云仓技术栈，配置化成本过高），改为"每个 preset 的骨架模块导出 `injectSkeleton` / `validateGeneratedStructure`，内核动态加载该模块"。新 preset 提供自己的骨架模块即可带专属规则，内核零改动。
+- 改动：
+  - `src/preset-loader.js`：新增 `loadSkeletonModule(preset)`，动态 `import(pathToFileURL(skeletonModulePath))` 并校验导出契约（缺 `injectSkeleton` 或 `validateGeneratedStructure` 即报错）。
+  - `src/init.js`：静态导入重命名 `defaultInjectSkeleton` / `defaultValidateGeneratedStructure` 作 fallback；`generateProject` 在传 `preset` 时优先用动态加载模块的导出。
+  - `scripts/validate-project.js`：无 `--preset` 时完全走旧静态路径（零回归）；带 `--preset <名称>` 时按 preset 加载骨架模块与校验函数。
+  - `test/p3-skeleton-module.test.js`（新建）：4 个离线断言（导出契约、动态与静态行为一致 ×2、缺导出报错）。
+- 验收：
+  - `node --check` 三个改动 JS 文件通过
+  - `node test/p3-skeleton-module.test.js`：4/4 pass
+  - 全量逐文件测试：16 文件 87/87 pass、0 fail（原 83 + 新增 4）
+  - `node src/index.js --project . --demo`：正常（82 个可见文件，因新增 P3 单测）
+  - `node scripts/validate-project.js ..\yun_cang` 与 `--preset warehouse-mysql84` 两种模式：输出一致，均 `✅ 结构校验通过`；5 个 drift 为 `yun_cang` 历史人工改动，非本次引入
+- 边界遵守：`validateGeneratedStructure()` 的规则实现未改；`build-skeleton-public.js` 泛化留 P4；未碰 `yun_cang`；未 commit/push。
+- 人复核：用户独立跑全量测试（16 文件 87/87）与 `validate-project.js` 两种模式（输出一致、均结构校验通过），结果一致，P3 正式通过。
+- 下一步：P4（`build-skeleton-public.js` 泛化 + 第一个非云仓 preset），按序另开卡。
+
+### 19.18 执行 preset 改造 P4a 卡：build-skeleton-public.js 泛化（2026-12-01）
+
+- 背景：P4 拆为 P4a（工具泛化）与 P4b（第一个非云仓 preset，需用户定义规格）。本卡只做 P4a。
+- 改动：
+  - `presets/warehouse-mysql84.json`：新增 `skeleton_public` 段（manifest / source / output 三条配置）。
+  - `scripts/build-skeleton-public.js`：新增 `resolvePaths()`，无 `--preset` 时完全走历史硬编码路径（零回归）；带 `--preset <名称>` 时读清单的 `skeleton_public` 段，路径安全校验（拒相对 `..`，允许绝对路径用于 `source`）；`SKELETON_SOURCE` 环境变量仍可覆盖 source。
+  - `loadEntries` / `readSources` / `verify` 改为接收动态路径参数。
+  - `test/p4a-skeleton-builder.test.js`（新建）：3 个断言（清单配置完整、默认模式能读源文件、两种模式输出等价）。
+- 踩坑：初版测试断言 `--check` 必须通过，但 `yun_cang` 有 3 个历史 drift（`phpstan.neon`、`main.js`、`AdminLayout.vue`）导致本就不通过——这是 P3 已见的 5 个 drift 的子集，与改造无关。按纪律停下发因，改为验证"两种模式输出等价"而非"必须通过"。
+- 验收：
+  - `node --check` 两个改动 JS 文件通过
+  - `node test/p4a-skeleton-builder.test.js`：3/3 pass
+  - 全量逐文件测试：17 文件 90/90 pass、0 fail（原 87 + 新增 3）
+  - `node src/index.js --project . --demo`：正常（83 个可见文件，因新增 P4a 单测）
+  - `build-skeleton-public.js --check` 与 `--preset warehouse-mysql84 --check`：输出一致（均为同样的 3 条历史 drift）
+- 边界遵守：未改 `src/skeleton.public.js` 内容、未碰 `yun_cang`、未新增依赖、未 commit/push。
+- 人复核：用户独立跑全量测试（17 文件 90/90）与脚本两种模式（输出一致），结果一致，P4a 正式通过。
+- 下一步：P4b（第一个非云仓 preset），需用户先定义项目规格（技术栈、页面、数据模型、后台模块）。
+
+### 19.19 执行 preset 改造 P4b 最小验证版（2026-12-01）
+
+- 目标：证明"新增项目类型只加包、不改内核"的架构判据。规格由用户授权"按你的建议来"，采用最小验证版（公开首页 + 新闻列表 + 后台新闻管理），不做完整企业官网。
+- 新增文件（全部是"加包"，不改 `src/` 既有模块）：
+  - `presets/corporate-site.json`：清单，声明 profile / 骨架模块 / 模板目录 / init_prompt。
+  - `profiles/corporate-site.json`：企业官网规格（yc_news + yc_settings 两表，前台 3 页，后台 dashboard + news）。
+  - `src/skeleton.corporate.js`：复用云仓 `SKELETON_FILES` / `injectSkeleton`，自定义校验规则（去掉库存/RBAC 专属项）。
+  - `src/templates-corporate/model/{profile.json,model.tpl}`：注入 News 模型。
+  - `init-prompt-corporate.md`：企业官网专属提示词（去库存/邮件内容）。
+  - `test/p4b-corporate.test.js`：6 个断言（资源齐全、profile 无库存、骨架导出、校验规则独立、模板按包加载、提示词无云仓需求）。
+- 内核改动（2 处小改，均为补齐可插拔能力，带 fallback 零回归）：
+  - `src/preset-loader.js`：`loadPreset()` 支持可选 `init_prompt` 资源路径。
+  - `src/init.js`：`generateProject` 读 `preset?.initPromptPath ?? 旧路径`。
+  - 说明：`init-prompt.md` 路径原先硬编码且内容全是云仓专属，是最后一个内核阻断点；补齐后新增 preset 真正零改动。
+- 踩坑：
+  1. 初建 `src/templates-corporate/news/` 模块目录，但内核 `TEMPLATE_MODULES` 固定 7 个模块名，不读 `news`——改用内核约定的 `model/` 目录名，避免再改内核。
+  2. 提示词测试正则 `/stock|inventory/i` 误伤正确的否定句 "Do not invent stock, inventory..."，改为只匹配肯定性云仓需求。
+- 验收：
+  - `node --check` 三个改动 JS 文件通过
+  - `node test/p4b-corporate.test.js`：6/6 pass
+  - 全量逐文件测试：18 文件 96/96 pass、0 fail（原 90 + 新增 6）
+  - `node src/index.js --project . --demo`：正常（89 个可见文件）
+  - `node src/index.js -- init ..\p4b-probe preset corporate-site`：**真实调用模型**（输入 1980 / 输出 13492 tokens，约 $0.008–0.017），生成结果被企业官网校验规则拦截（`app/command/CreateAdmin.php` 调用不存在的 `$this->ask()`），目标目录未创建——证明校验链路完整工作
+- 架构判据达成：新增企业官网时只加了文件（清单/profile/骨架模块/模板/提示词/测试），内核仅 2 处 fallback 补齐；后续再加新类型应真正零改动。
+- 边界遵守：未改云仓 preset 任何文件；未碰 `yun_cang`；未新增依赖；未 commit/push。
+- 下一步：P4b 补全（完整企业官网功能）由用户按需求另行定义；当前为最小验证版。
+
+### 19.20 归档与交接（2026-12-01）
+
+- 用户要求"先归档，更新日志文件及相关 markdown，生成交接文件"，按 [KNOWLEDGE-SEDIMENTATION.md](KNOWLEDGE-SEDIMENTATION.md) 七层体系收尾：
+  - **复盘层**：新增 [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md)——最终基线、时间线、7 个决策（D-P1~D-P4b + Tailwind）、7 个坑、验证证据、文件清单、未闭环。
+  - **接续层**：新增 [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md)——新会话开场白、当前基线、验收命令、新增 preset 的 6 步操作与 3 个坑提醒、文档索引、按优先级的未闭环项。
+  - **流水层**：`project_log.md` 追加改造条目；`dev_log.md` §19.13–19.19 已逐卡记录。
+  - **进度层**：`project_steps.md` 已逐卡勾选。
+  - **规则层/复用层/导航**：`AI-CODE-DISCIPLINE.md`、`NEW-SESSION-PROMPT.md`、`README.md`、`HANDOFF-2026-12-01-FINAL.md`、`KNOWLEDGE-SEDIMENTATION.md` 同步（见各文件）。
+- 本轮只产出文档，未改生成器代码、未碰 `yun_cang`、未 commit/push。
+
+### 19.21 修复用户管理表格空白（2026-12-01）
+
+- 现象：`/api/admin/users` 正常返回 `{code:0, data:{list:[...], total:2}}`，但用户管理页面表格空白。
+- 根因：es-plus 的 `EsTable`/`EsCrudPage` 默认响应映射取 `tableData='rows'`、`total='records'`（`node_modules/@es-plus/vue3/dist/es-plus.js:1494-1514`），而 `index.vue` 的 `fetchData` 返回 `{data, total, pageSize, pageIndex}`。字段名对不上，表格拿到空数组。`index.vue:33` 原注释"es-plus 默认吃 `{data,total}`"与库实际默认值相反，是错误假设。
+- 授权：用户明确授权改 `D:\software\yun_cang\resources\admin\src\views\users\{schema.js,index.vue}` 并跑 build。
+- 修复（方案 A，改 schema 一处映射）：
+  - `schema.js` 的 `tableOptions` 补 `configTableOut: { total:'total', tableData:'data', pageSize:'pageSize', current:'pageIndex' }`。
+  - `index.vue` 删过期的"后端尚未实现"黄色提示条与样式、修正错误注释。
+- 验证：
+  - `cd resources/admin && npm run build`：通过（1509 modules，19.83s，`users-CjCy2gWd.js` 正常产出）。
+  - 库源码确认：`configTableOut` 优先于默认映射（`es-plus.js:1495`），字段键名为 `total/tableData/pageSize/current`（`@es-plus/core/build/constants.d.ts:77-82`）。
+  - 未做浏览器实测：`agent-browser` 未安装且安装需下载约 500MB Chromium（全局环境变更，未擅自装）。P0 浏览器确认仍待用户侧执行。
+- 经验：es-plus 的默认响应字段是 `rows`/`records`（来自 es-eui 约定），不是 `{data,total}`；自定义 `httpRequest` 时必须配 `configTableOut` 或按默认字段名返回。
+- 边界：只改了用户授权的两个文件；未改生成器、未碰其他 `yun_cang` 文件、未 commit/push。
+
+## 未闭环
+
 ## 未闭环
 
 - CodeBuddy IDE 内实际重连两个 server 并提问（需用户在 IDE 内确认）

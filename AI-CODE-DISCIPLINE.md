@@ -120,6 +120,25 @@
 - 阶段依赖 **S1 → S2 → S3 → S4 → S5 严格按顺序**，每阶段结束跑验收，不通过不进下一阶段
 - 提示词不是安全边界；不要在没有文件系统隔离的环境运行不可信代码；原型不执行模型生成的 shell 命令
 
+### 4.4 多项目类型（preset）纪律（2026-12-01 新增）
+
+【来源：[HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md)，[HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md) §4】
+
+1. **架构判据**：新增项目类型只加包（`presets/` + `profiles/` + 骨架模块 + 模板目录 + 提示词 + 测试），不改 `src/` 内核。若发现必须改内核，先停下来报告，不得顺手改。
+2. **模板模块名固定 7 个**：`api/model/validate/controller/service/view/route`。新增 preset 的模板目录必须沿用这些名字，不自创模块名（曾建 `news/` 不被加载）。
+3. **骨架模块导出契约**：必须导出 `injectSkeleton`、`validateGeneratedStructure`、`SKELETON_FILES`；可复用云仓骨架注入，但校验规则自己写。
+4. **规则留在包里**：不做规则配置语言。每个 preset 自带校验函数，内核只负责动态加载。
+5. **验收三件套**：资源齐全（清单路径都能 `fs.access`）、校验独立（新 preset 的规则与云仓不同）、模板按包加载（专属文件被注入）。
+6. **模板别固化单一项目视觉**：公开站样式用骨架 `site.css` + `visual_spec`，属于 preset 包级选择，不写进内核。当前决策：不引入 Tailwind（`dev_log.md` §19.14）。
+
+### 4.5 es-plus 表格数据映射（2026-12-01 新增）
+
+【来源：[dev_log.md](dev_log.md) §19.21】
+
+1. es-plus `EsTable`/`EsCrudPage` 的默认响应映射是 `tableData='rows'`、`total='records'`（来自 es-eui 约定），**不是** `{data, total}`。
+2. 自定义 `httpRequest` 返回 `{data, total}` 时，必须在 `tableOptions` 配 `configTableOut: { total:'total', tableData:'data', pageSize:'pageSize', current:'pageIndex' }`，或按默认字段名返回。二者只做其一，不要同时改两处。
+3. 后端接口正常返回 ≠ 表格会显示。验收必须到浏览器实测，不能只验 API + build。
+
 ---
 
 ## 五、环境操作纪律（历史教训固化）

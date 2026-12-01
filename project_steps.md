@@ -87,6 +87,13 @@
 ## 下一步计划（按优先级）
 
 > 版本：2026-11-30（S5 完成归档）。**可外包给 CodeBuddy 的 6 张任务卡见 [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md)**；S5/PHPStan 已完成，主线上剩余的是 P0/P1 功能验收、S4 闸门剩余项与人工浏览器复验。
+> 版本：2026-12-01（新增）。**多项目类型改造任务卡见 [HANDOFF-PRESET-2026-12-01.md](HANDOFF-PRESET-2026-12-01.md)**（P1 最小可插拔改造 → P4 第一个非云仓 preset，按序执行、不合并）。
+> P1 ✅ 已完成（2026-12-01）：`resolvePreset()` + `profilePath` 传入 + 离线单测；全量 77/77 通过，人复核通过。
+> P2 ✅ 已完成（2026-12-01）：方案 B 清单 + 加载器（`presets/*.json` + `src/preset-loader.js`）+ `injectTemplates` 支持 `templatesDir`；全量 83/83 通过，人复核通过。
+> P3 ✅ 已完成（2026-12-01）：`loadSkeletonModule()` 动态加载骨架模块 + `init.js`/`validate-project.js` 按 preset 取校验函数；全量 87/87 通过，人复核通过。
+> P4a ✅ 已完成（2026-12-01）：`build-skeleton-public.js` 支持 `--preset`（清单 `skeleton_public` 段），默认模式零回归；全量 90/90 通过，人复核通过。
+> P4b 最小验证版 ✅ 已完成（2026-12-01）：新增 `corporate-site` preset 全套包（清单/profile/骨架模块/News 模板/提示词），内核仅 2 处 fallback 补齐；全量 96/96 通过；真实调用模型验证校验链路生效、未写盘。完整企业官网功能待用户按需定义。
+> 归档交接 ✅ 已完成（2026-12-01）：新增 [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md) 与 [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md)；七层文档同步。下一步见新 HANDOFF §6。
 
 ### 外部执行（CodeBuddy，2026-11-30 起）— 全部完成
 

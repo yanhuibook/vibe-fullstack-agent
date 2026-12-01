@@ -2,7 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { requestPlan } from './provider.js';
 import { formatUsageReport } from './usage.js';
-import { injectSkeleton, validateGeneratedStructure } from './skeleton.js';
+import { injectSkeleton as defaultInjectSkeleton, validateGeneratedStructure as defaultValidateGeneratedStructure } from './skeleton.js';
+import { loadSkeletonModule } from './preset-loader.js';
 import { loadTemplates, renderTemplates } from './render.js';
 
 const MAX_FILES = 200;
@@ -63,17 +64,20 @@ export function validateGeneratedFiles(files) {
 const TEMPLATE_MODULES = ['api', 'model', 'validate', 'controller', 'service', 'view', 'route'];
 
 /**
- * 把 src/templates/<module>/ 下的模板渲染成文件，并以模板为准覆盖模型产出。
+ * 把 <templatesDir>/<module>/ 下的模板渲染成文件，并以模板为准覆盖模型产出。
+ * 未传 templatesDir 时回退到 appRoot/src/templates（兼容旧调用与现有测试）。
  * @param {Array<{path: string, content: string}>} files
  * @param {string} appRoot
+ * @param {string} [templatesDir]
  */
-export async function injectTemplates(files, appRoot) {
+export async function injectTemplates(files, appRoot, templatesDir) {
+  const templatesRoot = templatesDir ?? path.join(appRoot, 'src/templates');
   const byPath = new Map(files.map((file) => [file.path, file]));
   const injected = [];
   const overwritten = [];
 
   for (const module of TEMPLATE_MODULES) {
-    const dir = path.join(appRoot, 'src/templates', module);
+    const dir = path.join(templatesRoot, module);
     let profileText;
     try {
       profileText = await fs.readFile(path.join(dir, 'profile.json'), 'utf8');
@@ -129,16 +133,17 @@ export async function inspectTarget(targetInput) {
   return { target, exists: Boolean(stat) };
 }
 
-export async function generateProject({ targetInput, profile, modelConfig, rl, appRoot }) {
+export async function generateProject({ targetInput, profile, profilePath, preset, modelConfig, rl, appRoot }) {
   const { target, exists } = await inspectTarget(targetInput);
   const [systemPrompt, profileText] = await Promise.all([
-    fs.readFile(path.join(appRoot, 'init-prompt.md'), 'utf8'),
-    fs.readFile(path.join(appRoot, 'profiles', 'warehouse-mysql84.json'), 'utf8')
+    fs.readFile(preset?.initPromptPath ?? path.join(appRoot, 'init-prompt.md'), 'utf8'),
+    fs.readFile(profilePath, 'utf8')
   ]);
   const projectName = path.basename(target);
   const userPrompt = `Create a new project named ${projectName}.\n\nConfirmed project specification:\n${profileText}\n\nDo not add credentials from chat. Return JSON only.`;
+  const projectNameLabel = profile?.project_template?.name ?? preset?.name ?? '含真实聚合统计的 ThinkPHP 公开首页 + 带登录的 Vue 管理后台 + 商品分类下拉 + MySQL 8.4 商品库存平台';
   console.log(`\n新项目目录：${target}`);
-  console.log('生成范围：含真实聚合统计的 ThinkPHP 公开首页 + 带登录的 Vue 管理后台 + 商品分类下拉 + MySQL 8.4 商品库存平台');
+  console.log(`生成范围：${projectNameLabel}`);
   console.log('数据库凭据不会传给模型；不会连接数据库或运行命令。');
   console.log('\n正在生成文件清单和项目文件……');
 
@@ -148,7 +153,10 @@ export async function generateProject({ targetInput, profile, modelConfig, rl, a
   const modelFiles = validateGeneratedFiles(parsed.files);
 
   // 模板渲染产物与固定骨架都无条件覆盖模型产出：结构部分不能交给模型自由发挥。
-  const templated = await injectTemplates(modelFiles, appRoot);
+  const skeletonModule = preset ? await loadSkeletonModule(preset) : null;
+  const injectSkeleton = skeletonModule?.injectSkeleton ?? defaultInjectSkeleton;
+  const validateGeneratedStructure = skeletonModule?.validateGeneratedStructure ?? defaultValidateGeneratedStructure;
+  const templated = await injectTemplates(modelFiles, appRoot, preset?.templatesDir);
   const { files, injected, overwritten } = injectSkeleton(templated.files);
   const problems = validateGeneratedStructure(files);
 

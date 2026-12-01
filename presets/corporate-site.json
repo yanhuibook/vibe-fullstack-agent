@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "corporate-site",
+  "name": "企业官网内容管理系统",
+  "resources": {
+    "profile": "profiles/corporate-site.json",
+    "skeleton_module": "src/skeleton.corporate.js",
+    "templates_dir": "src/templates-corporate",
+    "init_prompt": "init-prompt-corporate.md"
+  }
+}
