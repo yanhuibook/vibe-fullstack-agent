@@ -104,7 +104,7 @@ views/{Login,Layout,Dashboard,Products,Warnings,Settings,Logs}.vue
 | D1 | 表前缀 | **`yc_`** | 全部 6 张表 + `config/database.php`；查询代码不用改（TP 自动加前缀） |
 | D2 | 架构形态 | **单应用分层**（`app/controller`、`app/service`、`app/model`） | 不用 ThinkAdmin 式多应用物理隔离，降低初期成本；模块化靠目录约定实现 |
 | D3 | 权限模型 | **现在就建 RBAC 三表**：`yc_role`、`yc_rule`、`yc_admin_role` | 进表结构，越晚改代价越大；先建表与节点扫描，权限校验可后置 |
-| D4 | 是否接 MCP（Element Plus / ThinkPHP）生成代码 | **生成器链路暂不接**；联网后仅在验收/排障环节接 1 个本地项目型 MCP（首选 `ymwl/think8-mcp`）。省 token 靠 S5 模板化（实测可 −90%），不靠 MCP | 生成器 `src/*` 不引入外部依赖，保持离线可复现；详见 [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md) |
+| D4 | 是否接 MCP（Element Plus / ThinkPHP）生成代码 | **生成器链路暂不接**；联网后仅在验收/排障环节接 1 个本地项目型 MCP（首选 `ymwl/think8-mcp`）。省 token 靠 S5 模板化（实测可 −90%），不靠 MCP。**2026-12-01 部分实施**：验收/排障环节已接 `ymwl/think8-mcp` + 代码生成型 `es-plus`（各 18/19 工具），生成器 `src/*` 仍未接 | 生成器 `src/*` 不引入外部依赖，保持离线可复现；详见 [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md) 与 [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md) |
 | D5 | 是否引入本地小模型（MiniCPM5-1B Q4） | **主链路仍用 DeepSeek**；S5 完成后新增**离线降级档 T0**（需求→spec、日志归因、中文文案），校验不过自动回退远端。不用 1B 做整文件生成/长文档/多步编排 | 40K 输出 + 8K 窗口双超，物理不可行；S5 后 spec 形态才落进 1B 能力与窗口；本机多次断网，离线档是可用性问题；详见 [LOCAL-MODEL-评估-2026-11-28.md](LOCAL-MODEL-评估-2026-11-28.md) |
 
 ---

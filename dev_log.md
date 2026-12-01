@@ -838,3 +838,95 @@ v0.9（S5 完成归档）
 - 新增 `HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md`
 - 新增 `HANDOFF-S5-COMPLETE-2026-11-30.md`
 - 更新 `README.md`、`project_steps.md`、`PHPSTAN-SETUP-2026-11-30.md`
+
+---
+
+## 日期
+2026-12-01
+
+## 版本
+v0.9（MCP 落地：D4 部分实施）
+
+## 已完成工作
+
+### 第十九阶段：两个 MCP 的安装、验证与接入
+
+按 [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md) 决策 D4 的"联网后仅在验收/排障环节接 1 个项目型 MCP"执行，实际安装 **2 个** server（项目型 + 代码生成型），并把 es-plus 的前端依赖正式接入。**生成器 `src/*` 一行未改**——D4 的核心边界保持不变。
+
+#### 19.1 安装与配置
+
+| 项 | 落地结果 |
+|---|---|
+| `ymwl/think8-mcp` | `composer require ymwl/think8-mcp` 装入 `yun_cang`；`composer.json` 加 `^1.0`；服务提供者自动注册，仅 console 命令（`mcp:serve` 等 5 个），不影响 web |
+| `config/mcp.php` | 从包内模板复制到项目 `config/`；初版只开 12/18 工具，补齐 6 个（`log_summary`/`probe_http`/`explain_url`/`inspect_addon`/`db_backup`/`inspect_template`）并补 `probe` 段；`tools/list` 实测 18 个 |
+| `@es-plus/mcp-server` | `npm i -g @es-plus/mcp-server@1.5.0`；全局命令 `mcp-server-es-plus`（`C:\Program Files\nodejs\`）；19 个工具 |
+| `.codebuddy/mcp.json` | 两个 server 都是 stdio；`think8-mcp` 用绝对路径 PHP + `cwd: D:\software\yun_cang`，`es-plus` 用全局命令 + `cwd: ...\resources\admin` |
+| 前端依赖 | `@es-plus/vue3@1.9.0` + `@element-plus/icons-vue@2.3.2`；`main.js` 加 `import EsPlus` / 样式 / `app.use(EsPlus)` 三行，页面零改动。初装的 `@es-plus/cli@2.0.0` 当日即卸载（冗余且带入 2.x 的 `shared@2.0.0`），只剩同代的 `vue3@1.9.0` + `core@1.5.1` |
+
+#### 19.2 E1 验证（D4 定义的门槛：三问全对且 < 10 分钟）
+
+| 项 | 工具 | 结果 | 判定 |
+|---|---|---|---|
+| 路由表 | `get_routes` | 23 条，但 `Route::group('api/admin')` 内路由丢前缀（显示 `/me`，实际 `/api/admin/me`）；工具自带"group 未完整解析（静态正则）"警告 | ❌ |
+| `yc_products` 结构 | `get_database_schema` | 12 字段 + 4 索引、默认值、注释全对 | ✅ |
+| 最近错误日志 | `get_logs` / `get_last_error` | 正确报告 30.log 无 error；核对原文件 766 条全 `[sql]` | ✅ |
+
+耗时秒级。**严格按阈值未通过（2/3）**，但失败项是工具静态解析缺陷而非安装问题，且 `explain_url` / `run_php` / 直接看 `route/app.php` 均可规避；两项通过的能力恰好覆盖"查表结构 + 读日志"这两个最费人工的动作。决定：**接入，限定验收/排障，不进生成主链路**。
+
+#### 19.3 关键决策与踩坑
+
+1. **版本钉死 1.5.0**：`@es-plus/vue3@1.9.0` 依赖 `core ^1.5.0`（实装 1.5.1），而 MCP server 的 npm latest 是 2.0.0（依赖 `shared ^2.0.0` + `zod ^4.4.3`，major 变化），无 `peerDependencies` 声明。实测 1.5.0 与 2.0.0 都是 19 工具，钉 1.5.0 无功能损失。
+2. **全局安装而非 `npx -y`**：es-plus 官方 README 自述 npx 首次下载 30–90s，超过多数 MCP 客户端 10–30s 超时；全局命令实测 ~1.6s。
+3. **`cwd` 必须是顶层字段**：CodeBuddy 文档确认支持顶层 `cwd`（不支持 `options.cwd`）。工作区是 `D:\software` 而非 `yun_cang`，`${workspaceFolder}` 同样指错，所以写死绝对路径。
+4. **项目配置覆盖而非合并**：`config/mcp.php` 缺键即关闭工具——这是初版只有 12 个的根因。
+5. **PowerShell 管道 BOM**：直接发 stdio JSON-RPC 时首行被 UTF-8 BOM 污染报 `-32700`，垫一行 `{}` 可解（验证脚本已写进手册）。
+6. **`get_component_api` 只接受 es-plus 组件枚举**：`EsForm`/`EsTable`/`EsDialog`/`EsCrudPage`/`SvgIcon`/`useDialog`，传 `el-select` 会报 enum 错误。
+7. **`detect_project_target` 需显式传 `packageJson` 字符串**：它不自动读文件。
+8. **`main.js` 接入前 src 零引用**：装依赖不等于接入；不 `app.use(EsPlus)` 则 es-plus 生成的页面无法编译。
+
+#### 19.4 环境事实更新（推翻 11-28 的记录）
+
+11-28 评估时实测本机无外网（npm/packagist/context7 全 TLS 失败）。**2026-12-01 已恢复**：Composer 装包、npm registry 查询、全局 npm 安装均成功。D4 里"因无外网不能接"的前提已消失，但"生成器主链路不接"的结论仍成立（省 token 靠 S5，不靠 MCP）。
+
+## 测试
+
+- `php think list`：5 个 `mcp:*` 命令注册 ✅
+- `tools/list`：think8-mcp 18 个、es-plus 19 个 ✅
+- `mcp-server-es-plus --version`：1.5.0；全局命令启动 ~1.6s ✅
+- `php -l config/mcp.php`：无语法错误；`.codebuddy/mcp.json` JSON 合法 ✅
+- 按 CodeBuddy 方式（`php.exe` + `think mcp:serve` + `cwd`）模拟启动：正常返回应用信息 ✅
+- E1 三问：见 19.2（2/3，路由项有已知缺陷）✅
+- `npm run build`（es-plus 接入后）：通过，1507 modules，26.14s；主包 1.29MB 有 >500kB 警告（非错误）✅
+
+## 文档
+
+- 新增 **`MCP-使用手册-2026-12-01.md`**：两个 server 的安装/配置/18+19 工具全表/CodeBuddy 自然语言问法/stdio 直接调用示例/E1 实测/版本兼容决策/排障清单/状态速查
+- 更新 `MCP-评估-2026-11-28.md`：D4 状态从"未实施"改为"部分实施（验收/排障环节）"，E1 回填实测结果，补环境事实更新
+- 更新 `README.md`、`project_log.md`、`project_steps.md`：导航与进度勾选
+
+### 19.5 端到端实验：用户管理页（同日追加）
+
+两个 MCP 协作走完"内省 → 生成 → 落地 → 编译 → 路由"全链路：
+
+| 步 | 工具 | 结果 |
+|---|---|---|
+| 1–3 | `think8-mcp` `get_database_schema` ×3 + `execute_sql` | 10 张表；`yc_admins` 6 字段含 `password_hash`（不可暴露）；角色走 `yc_role`/`yc_admin_role` 关联表；实际数据 `1 songxian 超级管理员` |
+| 4–6 | `es-plus` `validate_intent` ×6 + `get_component_api(EsCrudPage)` + `generate_scene` | 意图连续 6 轮被拒→逐轮纠错→通过；拿到 schema 准确结构；产出 7060 字符（schema + wrapper SFC + preflight） |
+| 7–9 | 人工适配 + `npm run build` + HTTP 验证 | TS→JS、接项目 CSRF `request()`、配全局 httpRequest、挂路由/菜单；构建 1510 modules / 15.88s；`GET /admin/users` → HTTP 200 |
+
+**实测印证 D4 成本模型**：`validate_intent` 连续 6 轮纠错（字符串→对象、accepted keys、surface 对象→数组、dialog key/formtype、字段名 `formItems`），轮数放大明显；但这 6 轮避免了一次"生成出来编译不过"的返工——"文档准确性省返工"的实证。生成物落地必须人工适配三处（TS→JS、httpRequest 接项目 CSRF、返回格式 `{code,data:{list,total}}` → `{data,total}`），说明**当前还不是"开箱即用"**。
+
+**边界（已更新）**：`/api/admin/users` 后端同日已补齐（见手册 10.5）；浏览器内渲染与登录态+CSRF 端到端未人工确认；不据此改生成器（要固化进骨架需先模板化三处适配并重开 D4 评估）。
+
+### 19.6 归档
+
+- 新增 **[HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md)**：只读复盘，含最终基线、时间线、4 类坑（配置/版本/es-plus/PHPStan）、关键决策、完整文件清单、未闭环项与接手指引
+- 更新 `RUNBOOK-yun_cang.md`：新增第 8 节（MCP 安装/验证/问法）与第 9 节（用户管理功能/验证命令/安全约定），并修正历史错误的前端路径（`public\admin` → `resources\admin`）
+- 更新 `MCP-使用手册`、`README`、`project_log`、`project_steps`：归档链接与进度
+
+## 未闭环
+
+- CodeBuddy IDE 内实际重连两个 server 并提问（需用户在 IDE 内确认）
+- 浏览器内确认 `/admin/users` 页面渲染与全局 httpRequest 调用
+- `/api/admin/users` 后端 HTTP 层登录态 + CSRF 端到端测试（需用户提供真实密码，未硬编码凭据）
+- `get_routes` 的 group 前缀缺陷未修（属 vendor 包，可选：提 issue 或本地改用 `Route::getRules()`）

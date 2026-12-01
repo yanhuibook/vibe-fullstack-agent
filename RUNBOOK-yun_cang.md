@@ -443,8 +443,8 @@ composer stan     # 等价于 vendor\bin\phpstan analyse（level 7 / phpVersion 
 |---|---|
 | 项目结构体检 | `node scripts/validate-project.js D:\software\yun_cang`（在工具仓库根目录运行） |
 | 换端口启动 | `php think run --port 8080` |
-| 前端改动后重建 | `cd public\admin; npm run build; cd D:\software\yun_cang` |
-| 前端热更新开发 | `cd public\admin; npm run dev`（`vite` 已配 `/api` 代理到 `127.0.0.1:8000`） |
+| 前端改动后重建 | `cd resources\admin; npm run build; cd D:\software\yun_cang`（源码在 `resources/admin`，产物输出到 `public/admin/dist`） |
+| 前端热更新开发 | `cd resources\admin; npm run dev`（`vite` 已配 `/api` 代理到 `127.0.0.1:8000`） |
 | 清运行时缓存 | 删除 `runtime\` 目录下对应子目录 |
 | 查看表结构 | `mysql -u yun_cang_app -p yun_cang -e "SHOW TABLES;"`；看单表定义用 `-e "SHOW CREATE TABLE yc_settings;"`（表名带 `yc_` 前缀） |
 | 执行结构迁移 | `php think migrate`（应用 `database/migrations/*.sql`，已应用记录见 `database/migrations/applied.log`） |
@@ -452,3 +452,132 @@ composer stan     # 等价于 vendor\bin\phpstan analyse（level 7 / phpVersion 
 | 给角色授权 | `php think rule:grant <role-code> <node[,node…]\|all>` |
 | 后端静态检查 | `composer stan`（需先装 phpstan，见 6.10） |
 | 手工跑邮件/清理 | `php think low-stock:email` / `php think operation-log:cleanup` |
+
+---
+
+## 8. MCP 接入（2026-12-01，供 CodeBuddy 使用）
+
+两个 MCP 都是给 **CodeBuddy IDE 里的 AI** 用的，都不是项目运行时依赖，不产生 HTTP 路由。装完必须在 CodeBuddy MCP 面板**重连**才生效。
+
+### 8.1 连接配置
+
+文件：`D:\software\yun_cang\.codebuddy\mcp.json`
+
+```json
+{
+  "mcpServers": {
+    "think8-mcp": {
+      "command": "D:\\wamp64\\bin\\php\\php8.3.28\\php.exe",
+      "args": ["think", "mcp:serve"],
+      "type": "stdio",
+      "cwd": "D:\\software\\yun_cang",
+      "disabled": false
+    },
+    "es-plus": {
+      "command": "mcp-server-es-plus",
+      "args": [],
+      "type": "stdio",
+      "cwd": "D:\\software\\yun_cang\\resources\\admin",
+      "disabled": false
+    }
+  }
+}
+```
+
+`cwd` 必须写绝对路径：工作区在 `D:\software`，不写会以工作区根启动导致 `php think` 找不到入口。
+
+### 8.2 安装/重装命令
+
+```powershell
+# think8-mcp（项目内省，18 工具）
+cd D:\software\yun_cang
+composer require ymwl/think8-mcp
+& 'D:\wamp64\bin\php\php8.3.28\php.exe' think list | Select-String 'mcp'   # 应见 5 条 mcp:* 命令
+
+# 若 tools/list 不足 18 个：检查 config/mcp.php 的 tools 段，必须与包内 vendor/ymwl/think8-mcp/config/mcp.php 对齐
+
+# es-plus（CRUD 页面生成，19 工具）
+npm i -g @es-plus/mcp-server@1.5.0
+mcp-server-es-plus --version    # 1.5.0
+```
+
+### 8.3 验证 server 本身正常（绕开 IDE）
+
+PowerShell 管道会在首行写 UTF-8 BOM，必须垫 `'{}'`：
+
+```powershell
+cd D:\software\yun_cang
+$php = 'D:\wamp64\bin\php\php8.3.28\php.exe'
+$lines = @(
+  '{}',
+  '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+)
+($lines -join "`n") | & $php think mcp:serve 2>$null
+# 应返回 18 个工具
+```
+
+es-plus 把命令换成 `mcp-server-es-plus`、目录换成 `resources\admin`，应返回 19 个工具。
+
+### 8.4 典型问法（在 CodeBuddy 对话里）
+
+- think8-mcp：「看一下 `yc_products` 的表结构和索引」「最近一次错误是什么」「这个项目有哪些 `php think` 命令」
+- es-plus：「用 es-plus 生成一个商品状态下拉的 es-form 配置」「生成一个用户管理 CRUD 页面，字段有用户名/角色/创建时间」
+
+**重要边界**：`get_routes` 返回的路由**丢 `api/admin` 前缀**（工具自身警告"静态正则未完整解析"）。判断 URL 是否存在要用 `explain_url` 或 `run_php`，别只信 `get_routes`。
+
+完整工具表、问法、排障见 [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md)。
+
+---
+
+## 9. 用户管理功能（2026-12-01 新增）
+
+### 9.1 功能构成
+
+| 层 | 文件 | 说明 |
+|---|---|---|
+| 前端页面 | `resources/admin/src/views/users/index.vue` + `schema.js` | es-plus MCP 生成后适配为纯 JS；表格显示 ID/用户名/角色/创建时间，**不含密码哈希** |
+| 前端接入 | `src/main.js` / `src/router.js` / `src/layouts/AdminLayout.vue` | es-plus 全局注册 + httpRequest 适配器；路由 `/admin/users`；菜单"用户管理" |
+| 后端接口 | `app/controller/api/User.php` | `index/show/store/update/delete` 5 个接口 |
+| 服务层 | `app/service/UserService.php` | 列表聚合角色名（`GROUP_CONCAT`）、分页筛选、角色绑定 |
+| 校验层 | `app/validate/UserValidate.php` | 用户名唯一、密码新增必填 ≥10 位、角色 id 校验 |
+| 模型 | `app/model/Role.php` | 角色模型 |
+| 路由 | `route/app.php` | `api/admin` 鉴权组内 5 条 `/users` 路由 |
+
+接口路径：`/api/admin/users`（带 `api/admin` 前缀，`completeMatch()` 要求）。
+
+### 9.2 验证命令
+
+```powershell
+cd D:\software\yun_cang
+$php = 'D:\wamp64\bin\php\php8.3.28\php.exe'
+
+# 1) 语法 + 静态分析
+foreach ($f in @('app\model\Role.php','app\service\UserService.php','app\validate\UserValidate.php','app\controller\api\User.php','route\app.php')) { & $php -l $f }
+& $php vendor\bin\phpstan analyse app\model\Role.php app\service\UserService.php app\validate\UserValidate.php app\controller\api\User.php --no-progress --level=5
+# 期望：[OK] No errors
+
+# 2) 数据层验证（不碰真实数据，只 select）
+$code = '$r = (new \app\service\UserService())->paginate(["page"=>1,"page_size"=>10]); echo json_encode($r, JSON_UNESCAPED_UNICODE);'
+$args = @{ code=$code; max_lines=30 } | ConvertTo-Json -Compress
+$req = '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run_php","arguments":' + $args + '}}'
+(@('{}', $req) -join "`n") | & $php think mcp:serve 2>$null
+# 期望：total=1，含 username=songxian / roles=超级管理员，不含 password_hash
+
+# 3) 前端构建
+cd resources\admin; npm run build
+# 期望：✓ built，生成 users-*.js / users-*.css
+```
+
+### 9.3 安全约定（改动时必须保持）
+
+- 响应**永不含** `password_hash`（服务层不 select 该列，控制器 `unset`，模型 `hidden` 三层保障）
+- 密码只存 `password_hash()` 哈希，新增必填 ≥10 位，修改留空表示不改
+- 禁止删除当前登录用户，禁止删除最后一个管理员
+- 写操作在事务内完成（管理员表 + `yc_admin_role` 关联同成同败）
+- 错误码用 `ApiCode` 常量，不硬编码 HTTP 状态码当业务码
+
+### 9.4 已知边界
+
+- 页面里有一条黄色提示条（`es-demo-note`）写"后端未实现"——这是生成时加的，后端现已实现，可删但不影响功能。
+- 浏览器内登录态 + CSRF 端到端测试未做（需真实密码，未硬编码凭据）。登录后访问 `/admin/users` 看到 `songxian / 超级管理员` 即全通。
+- 完整复盘见 [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md)。

@@ -172,7 +172,9 @@ node scripts/validate-project.js ../yun_cang
 | [ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md) | **架构治理计划**：表前缀、基类体系、前端公共层、闸门、骨架化（S1/S2/S3/S5 已完成；S4 中 PHPStan 已通过，ESLint/stylelint/verify.ps1 待做） |
 | [HANDOFF-S2-2026-11-27.md](HANDOFF-S2-2026-11-27.md) | S2 交接与执行结果（开场白、任务拆解、环境限制、实测偏离） |
 | [HINDSIGHT-ARCHIVE-2026-11-27-S2.md](HINDSIGHT-ARCHIVE-2026-11-27-S2.md) | **S2 后端公共层**复盘（P1–P9 逐项、两处 TP8 版本坑、RBAC 缺表、验证证据） |
-| [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md) | **决策 D4**：要不要接 Element Plus / ThinkPHP 的 MCP 省 token（含实测分桶、成本公式、验证实验） |
+| [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md) | **决策 D4**：要不要接 Element Plus / ThinkPHP 的 MCP 省 token（含实测分桶、成本公式、验证实验；2026-12-01 回填 E1 实测与实施状态） |
+| [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md) | **已装的两个 MCP**（think8-mcp 18 工具 + es-plus 19 工具）安装/配置/自然语言问法/工具全表/stdio 直调示例/排障清单/用户管理端到端实验 |
+| [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md) | **2026-12-01 归档**：MCP 接入 + 用户管理全功能的最终基线、时间线、四类坑、决策依据、完整文件清单、接手人继续项 |
 | [LOCAL-MODEL-评估-2026-11-28.md](LOCAL-MODEL-评估-2026-11-28.md) | **决策 D5**：MiniCPM5-1B 这类端侧模型能干什么（8K 窗口算术、离线降级档、实验设计） |
 | [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md) | **外包交接**：6 张可独立执行的任务卡（含验收命令、禁止事项、回报模板） |
 | [PROMPTS-CODEBUDDY-2026-11-30.md](PROMPTS-CODEBUDDY-2026-11-30.md) | **可直接复制粘贴**的 prompt：通用开场 + 6 张卡自包含版本 + 异常跟进话术 |

@@ -10,6 +10,7 @@
 - 2026-11-28：评估「用 MCP（Element Plus / ThinkPHP）生成代码是否省 token」，实测生成产物 ~40K token 里 90% 可由骨架化+模板渲染替代，MCP 对单次生成净亏；定 **决策 D4**：生成器不接 MCP，联网后只在验收/排障接 1 个项目型 MCP。详见 [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md)。
 - 2026-11-28：评估 MiniCPM5-1B（端侧 1B，Q4 688MB）对本项目的价值：**8K 窗口 + 40K 输出**决定它不能替代生成主链路；但与 S5 模板化联动后，"需求→spec"可降到 1B + 离线可跑，且断网时工具不再完全瘫痪；定 **决策 D5**（主链路仍用 DeepSeek，S5 后加离线降级档 T0）。详见 [LOCAL-MODEL-评估-2026-11-28.md](LOCAL-MODEL-评估-2026-11-28.md)。
 - 2026-11-30：把可外包的简单任务拆成 6 张任务卡（README 校正、RUNBOOK 6.7、`Index.php` 模型化、S5 清单核对、探针归档、前端 enums 抽取）交给 CodeBuddy；主线判断类工作（S5 / S3 / PHPStan / D4-D5 实施）仍由本会话承担。详见 [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md)。
+- 2026-12-01：D4 部分实施——`yun_cang` 装入 `ymwl/think8-mcp`（18 工具，验收/排障）与全局 `@es-plus/mcp-server@1.5.0`（19 工具，CRUD 页面生成），CodeBuddy `.codebuddy/mcp.json` 配好两个 stdio server；前端 `@es-plus/vue3` 正式接入 `main.js`，`npm run build` 通过。E1 实测 2/3（路由项有 group 前缀缺陷，可用 `explain_url` 规避）。生成器 `src/*` 仍未接 MCP，D4 边界不变。当天还用两个 MCP 协作完成"用户管理"前后端全功能（4 个新 PHP 文件 + 2 个前端文件 + 5 条 API 路由），PHPStan level=5 全绿，数据层验证通过。完整归档见 [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md)。
 
 ## 现在请看
 

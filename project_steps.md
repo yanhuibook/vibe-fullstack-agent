@@ -1,8 +1,8 @@
 # 云仓项目落地验收清单
 
-**最后更新**：2026-11-30
+**最后更新**：2026-12-01
 **对应归档**：[HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md](HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md)（首次生成与 8 类故障）· [HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md](HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md)（S1 数据库治理 + 路由修复）· [HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md](HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md)（S5 完成复盘）
-**配套手册**：[RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md)（逐步命令、预期输出、报错对照表）
+**配套手册**：[RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md)（逐步命令、预期输出、报错对照表）· [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md)（两个 MCP 的安装/配置/用法/排障）
 **架构治理计划**：[ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md)（S1–S5 分阶段执行，**新会话从这里开始**）
 
 > ⚠️ 本文件只记录已完成事项与简单验收项。**架构级改造（表前缀、基类体系、前端公共层、闸门、骨架化）按架构治理计划 S1–S5 执行，进度勾选见文末「阶段 H」**，不在 A–G 阶段重复记录。
@@ -125,7 +125,12 @@
 
 ### P3 待决策（沿用）
 
-> **D4 已定（2026-11-28）**：生成器链路不接 MCP；省 token 靠 S5 模板化（实测可 −90%）；联网后只在验收/排障环节接 1 个本地项目型 MCP（首选 `ymwl/think8-mcp`）。完整评估与验证实验见 [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md)。
+> **D4 已定（2026-11-28）· 2026-12-01 部分实施**：生成器链路 `src/*` **仍不接 MCP**；省 token 靠 S5 模板化（实测可 −90%）。验收/排障环节已接 2 个：`ymwl/think8-mcp`（18 工具）与代码生成型 `@es-plus/mcp-server@1.5.0`（19 工具，前端已接入 `@es-plus/vue3`）。E1 实测 2/3（路由项有已知缺陷与规避手段）。完整评估见 [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md)，安装/配置/用法/排障见 [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md)。
+
+- [x] 装 `ymwl/think8-mcp` 并补齐 18 工具开关（2026-12-01）
+- [x] 装 `@es-plus/mcp-server@1.5.0`、前端接入 `@es-plus/vue3`、`npm run build` 通过（2026-12-01）
+- [ ] 在 CodeBuddy IDE 内重连两个 server 并各问一次（用户确认）
+- [ ] es-plus 端到端生成第一个页面并构建（待定时机）
 
 14. 是否补 `GET /api/public/stats` 独立公开统计接口
 15. `MailService` 选型（如 PHPMailer）并实现真实发送
