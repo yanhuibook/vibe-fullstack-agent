@@ -1,0 +1,228 @@
+# AI 生成代码纪律总纲
+
+**日期**：2026-12-01（汇总自 2026-11-27 至 12-01 的项目实践）
+**性质**：自包含、可执行。任何人（人 / CodeBuddy / 新会话）接手本项目，先读本文，再动手。
+**适用范围**：`D:\software\vibe-fullstack-agent`（生成器）与 `D:\software\yun_cang`（生成项目）。
+
+> 这不是"建议"，是从多次返工中固化下来的**硬约束**。违反任一条，成果可能作废或把项目拖回不可用状态。
+> 每条纪律后标注了【来源】，需要追根溯源时按链接读原文。
+
+---
+
+## 零、三句话版本
+
+1. **不重写、不扩面、不连试**：已有成果先保护，一次只做一件事，验收失败立刻停。
+2. **证据优先**：命令真跑了、输出真看了，才能说"通过"；`php -l` 过不等于类型对，编译过不等于能跑。
+3. **人做判断，AI 做执行**：核心契约、跨文件重构、决策取舍、已修过的缺陷一律人做；AI 只做边界清晰的机械任务。
+
+---
+
+## 一、最高层级：8 条禁止事项
+
+【来源：[ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md) §1.2】
+
+| # | 禁止 | 为什么 |
+|---|---|---|
+| 1 | **不要重新生成项目** | `yun_cang` 经 8 轮人工修复，`--init` 会全部丢失 |
+| 2 | **不要改动已修复的 8 处**（见原文 §2.1） | 有测试与校验保护，改回去等于回退 |
+| 3 | **不要引入 monorepo / 多 UI 框架适配层** | 参考 vben 只抄依赖方向，不抄工程复杂度 |
+| 4 | **不要引入 ThinkAdmin 插件生态** | 只抄权限模型与目录约定 |
+| 5 | **不要物理删除表** | 改表结构走 migration，保留数据 |
+| 6 | **不要在无备份时改表前缀** | 原文 §4.4 有备份步骤 |
+| 7 | **一个补丁只做一件事** | 便于回滚 |
+| 8 | **不要声称测试通过** | 必须实际执行验收命令并看输出 |
+
+---
+
+## 二、外包给 AI 的 4 条开场纪律 + 8 条硬边界
+
+【来源：[HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md) §0/§2，[PROMPTS-CODEBUDDY-2026-11-30.md](PROMPTS-CODEBUDDY-2026-11-30.md) P0】
+
+### 2.1 每次派活必须遵守的开场纪律
+
+1. **一次只贴一张任务卡**，不要一次贴全文，也不要贴 HANDOFF 全文——省额度，也避免 AI 自己发挥。
+2. **只改任务卡「可改文件」里列出的文件**，其它一律不碰。
+3. **不做重构、不顺手优化、不新增依赖、不 commit / 不 push**。
+4. **任何一步验收不通过就立刻停下**，说清楚卡在哪一步、报错原文是什么，**不要连着试三次**。
+5. 完成后严格按回报模板输出（改动文件、验收命令及输出、遇到的问题），不要贴大段代码。
+6. Human 复核：AI 回报后，**人必须自己跑一遍该卡的验收命令**确认，再给下一张卡。
+
+### 2.2 硬边界（违反即作废）
+
+| # | 禁止 |
+|---|---|
+| 1 | 动 `yun_cang/app/` 下 S2 公共层：`BaseController.php`、`common.php`、`provider.php`、`exception/`、`support/`、`model/`、`validate/`、`service/BaseService.php`、`service/PermissionService.php`、`middleware/AdminAuth.php` |
+| 2 | 动数据库结构、`database/migrations/`、`database/schema.sql`、`yc_*` 表数据 |
+| 3 | 动 `route/app.php`（路由分组 `completeMatch()` 是修过的缺陷） |
+| 4 | 动 `.backup/s1-smoke.ps1`、`.backup/route-smoke.ps1` 的断言逻辑（可跑不可改） |
+| 5 | 动 `.env` / `.env.example` 真实值；把 `.backup/` 内容提交或外传（含 root 密码） |
+| 6 | 擅自 `npm install` / `composer require`（11-27 时无外网；**2026-12-01 外网已恢复，但装依赖仍需人明确批准**） |
+| 7 | `git commit` / `git push` / `git checkout .` / `git reset` |
+| 8 | 重新生成项目（`node src/index.js --init` 之类），会覆盖 8 轮人工修复 |
+
+---
+
+## 三、什么能交给 AI，什么必须人做
+
+【来源：[HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md) §5，结合 2026-12-01 实践更新】
+
+### 3.1 可外包（边界清晰、机械、有验收命令）
+
+- 文档校正、目录结构核对、清单产出
+- 单个文件的机械替换（如 5 处 `Db::name` 换模型）
+- 探针归档、枚举抽取第一步
+- 按已给 schema 生成页面片段/CRUD 代码（**产出是文本，落地要人适配**）
+
+### 3.2 必须人做（8 类）
+
+| 任务 | 为什么风险高 |
+|---|---|
+| S5 骨架化（改 `src/skeleton.js` + 扩校验） | 生成器核心契约，改错让**下一个项目**整体崩，且无测试兜住 |
+| S3 前端页面内聚（拆 api.js、useTable/useForm、views 重构） | 跨十几文件，需理解前端三层依赖与 UI 约定 |
+| PHPStan 闸门（level 7） | 暴露一批类型问题，需判断哪些是框架误报 |
+| D4/D5 决策实施（modelRouter、MCP 接入） | 需结合评估文档与约束做取舍 |
+| `Warning`/`Log` 改模型查询 | 别名下 `__TABLE__.deleted_at` 拼法要实测，改错静默漏数据 |
+| 商品软删除方案 | 涉及唯一索引设计决策 |
+| `.backup/*.ps1` 迁到 `scripts/` 并改从 `.env` 读凭据 | 改坏等于失去回归网 |
+| 任何 S2 公共层、迁移、RBAC、路由改动 | 已有完整验收证据，重开只会引入漂移 |
+
+**决策口诀**：涉及**核心契约、跨文件理解、判断取舍、已修过的缺陷** → 人做；其余机械任务 → 可外包但必须人复核。
+
+---
+
+## 四、生成器（`vibe-fullstack-agent`）的纪律
+
+【来源：[README.md](README.md) 原型边界、[init-prompt.md](init-prompt.md)、[ARCHITECTURE-PLAN](ARCHITECTURE-PLAN-2026-11-27.md) §7】
+
+### 4.1 生成流程不可跳过
+
+1. 模型产出文件 → `validateGeneratedFiles()`
+2. `injectTemplates()` 渲染参数化文件（覆盖同路径）
+3. `injectSkeleton()` 注入固定骨架（覆盖同路径）
+4. `validateGeneratedStructure()` 通过后**才打印文件清单**
+5. 用户审阅计划与 diff，输入大写 `CREATE` 才写入（`APPLY` 用于普通 plan）
+
+### 4.2 安全红线
+
+- **凭据**：不把数据库 root 密码放进提示词、生成文件或版本库；用应用专用账号；`.env` 不提交，只生成 `.env.example` 占位
+- **不生成**真实 `.env`、数据库密码、API key、secret
+- **不生成**默认管理员凭据；首个管理员只能走一次性本地 CLI bootstrap（隐藏输入、`password_hash`、不打印不记录）
+- **不生成**自助注册页面/路由/API
+- **不生成**锁文件、`node_modules`、`vendor`、构建产物、二进制、自动执行的迁移、破坏性 SQL、shell 脚本、部署配置
+- **CLI 不执行命令、不连数据库**；`manual_steps` 只展示给用户，绝不自动执行
+- **公开页面只暴露聚合统计**，不显示用户姓名/头像/账户、不暴露商品行/SKU/精确库存；不提供返回商品记录或接受任意筛选的公开接口
+
+### 4.3 分层与约定
+
+- `views/` 只写模板与交互，**禁止直接 fetch**，必须经 `api.js`
+- 表单控件必须带 `class` 或 `width`，禁止散落 `style="width:"`
+- 表前缀配置必须为 `yc_`
+- 阶段依赖 **S1 → S2 → S3 → S4 → S5 严格按顺序**，每阶段结束跑验收，不通过不进下一阶段
+- 提示词不是安全边界；不要在没有文件系统隔离的环境运行不可信代码；原型不执行模型生成的 shell 命令
+
+---
+
+## 五、环境操作纪律（历史教训固化）
+
+【来源：[HANDOFF-CODEBUDDY](HANDOFF-CODEBUDDY-2026-11-30.md) §1/§3，[MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md) §8】
+
+| 场景 | 纪律 |
+|---|---|
+| Shell | 一律 `pwsh`，**不用 `powershell.exe`**（会把 UTF-8 脚本读成乱码并报语法错） |
+| 中文数据 | 禁止命令行文本往返改中文（会被写成 `???`）；用 UTF-8 `.sql` 文件导入 |
+| 冒烟脚本 | 不要把两个冒烟脚本串在一条命令里（会卡死） |
+| MySQL | 命令行**必须手写表前缀**（如 `yc_products`）；凭据由 `.env` 自加载，命令行不出现密码 |
+| MySQL 服务 | 验收前 `Get-Service wampmysqld64` 必须 Running；未起时先停并报告，**不要擅自启动服务** |
+| PowerShell 发 MCP JSON-RPC | 首行会被写 UTF-8 BOM 导致 `-32700`；在 JSON 数组最前垫 `'{}'` 吃掉 |
+| 改 MCP 配置后 | CodeBuddy 不会热加载，**必须重连**两个 server |
+| 前端路径 | 源码在 `resources/admin`，产物在 `public/admin/dist`；别在 `public/admin` 改源码 |
+
+---
+
+## 六、验收纪律（"证据链"要求）
+
+【来源：[ARCHITECTURE-PLAN](ARCHITECTURE-PLAN-2026-11-27.md) §1.3/§7，2026-12-01 实践】
+
+### 6.1 三层验证，缺一不可
+
+| 层 | 命令示例 | 能证明什么 | 不能证明什么 |
+|---|---|---|---|
+| 语法 | `php -l <files>` / `node --check` | 文件能被解析 | 类型正确、能跑 |
+| 静态分析 | `composer stan` / `phpstan analyse --level=5` | 类型与契约正确 | 运行时行为 |
+| 运行时 | `run_php` 调服务层 / `php think` 命令 / HTTP 冒烟 / `npm run build` | 真能跑、返回符合预期 | 浏览器渲染正确 |
+
+**2026-12-01 实证**：`php -l` 全过，PHPStan 仍抓出 5 个真实类型问题（基类协变、返回类型、参数个数、PHPDoc 可选键、stub 不存在的方法）。所以**语法通过 ≠ 可交付**。
+
+### 6.2 验收前自检（执行前必跑）
+
+```powershell
+cd D:\software\vibe-fullstack-agent
+node scripts/validate-project.js ..\yun_cang      # 结构校验
+cd D:\software\yun_cang; php think version        # v8.1.4
+```
+
+### 6.3 说"通过"的三要素
+
+1. 命令**实际执行**了（贴得出完整命令）
+2. 输出**实际看过**（贴得出关键输出行）
+3. 失败时**立刻停**（不连试三次、不自己换方案重试）
+
+---
+
+## 七、MCP 使用纪律（2026-12-01 新增）
+
+【来源：[MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md) D4，[MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md) §4/§10，[HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md) §5】
+
+1. **生成器主链路 `src/*` 不接 MCP**。省 token 靠 S5 骨架化（实测 −90%），MCP 不产出文件。D4 边界保持，除非触发复查条件（交互式生成 / 直接操作运行项目）并重开评估。
+2. **MCP 只在验收/排障环节用**，且按需启用；两个 server 的 schema 常驻约 3–5K token/Turn，别当常驻背景服务。
+3. **多轮收敛是常态**：`validate_intent` 实测连续 6 轮纠错才通过。不要指望一次成功，也不要因此放弃——它换来的是"生成出来能编译"。
+4. **生成物必须人工适配**：es-plus 产出是通用模板（TS + 全局 httpRequest 假设）。落地具体项目要处理三件事：TS→JS、接项目请求层（带 CSRF）、映射返回格式。
+5. **装依赖 ≠ 接入**：`main.js` 没 `app.use(EsPlus)` 则生成的页面跑不起来。
+6. **版本钉同代**：`@es-plus/vue3@1.9.0`（core 1.5.x）配 `@es-plus/mcp-server@1.5.0`；不要跟 npm latest 2.x 混用。冗余依赖（如 `@es-plus/cli`）及时卸载。
+7. **`get_routes` 不可信**：丢 `api/admin` 前缀（静态正则缺陷）。判断 URL 用 `explain_url` / `run_php` / 直接看 `route/app.php`。
+8. **不硬编码凭据**：HTTP 层登录态 + CSRF 端到端测试需真实密码，由用户提供，不写进脚本或文档。
+
+---
+
+## 八、变更前后检查清单（贴到每次任务卡末尾）
+
+### 动手前
+
+- [ ] 读完本文；确认任务在"可外包"范围
+- [ ] 确认工作目录：`vibe-fullstack-agent` vs `yun_cang` 不混
+- [ ] 确认 MySQL 服务状态（涉及数据库时）
+- [ ] 确认不触碰硬边界（§2.2）与 8 条禁止（§1）
+
+### 动手中
+
+- [ ] 一次只改一个文件/一件事
+- [ ] 不新增依赖（除非人明确批准）
+- [ ] 不 commit / push / reset
+- [ ] 中文数据不经过命令行文本往返
+
+### 交付前
+
+- [ ] 至少跑语法 + 静态分析 + 运行时三层验证
+- [ ] 贴出完整命令与关键输出
+- [ ] 失败就停，按模板报告，不连试三次
+- [ ] 写明"改了哪些文件""没改哪些文件""未闭环项"
+
+---
+
+## 九、相关文档索引
+
+| 文档 | 内容 |
+|---|---|
+| [ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md) | §1.2 禁止事项、§2.1 已修复 8 处、§7 分阶段验收 |
+| [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md) | §0 开场纪律、§2 硬边界、§5 不可外包清单、§6 回报模板 |
+| [PROMPTS-CODEBUDDY-2026-11-30.md](PROMPTS-CODEBUDDY-2026-11-30.md) | 可直接复制的 P0–P6 任务卡与异常话术 |
+| [README.md](README.md) | 原型边界、安全红线、CLI 交互约定 |
+| [init-prompt.md](init-prompt.md) | 生成模式的完整需求与不变量 |
+| [RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md) | 本机命令、预期输出、报错对照；§8 MCP、§9 用户管理 |
+| [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md) | MCP 安装/配置/用法/排障/端到端实验 |
+| [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md) | 12-01 归档：坑、决策、文件清单、接手项 |
+| [dev_log.md](dev_log.md) / [project_steps.md](project_steps.md) | 流水与进度 |
+
+---
+
+**一句话**：这份文件是"总纲"，细节追根溯源到上面的来源文档；冲突时以**来源文档原文**为准，并回头更新本总纲。

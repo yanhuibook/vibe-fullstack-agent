@@ -132,6 +132,7 @@
 - [x] es-plus 端到端生成"用户管理"页面并落地构建（2026-12-01，见归档）
 - [x] 补齐 `/api/admin/users` 后端 5 条 CRUD，PHPStan level=5 全绿（2026-12-01）
 - [x] 归档：Hindsight Archive + RUNBOOK 第 8/9 节 + 使用手册 10.5（2026-12-01）
+- [x] 纪律总纲 `AI-CODE-DISCIPLINE.md` + 最终交接 `HANDOFF-2026-12-01-FINAL.md`（2026-12-01）
 - [ ] 在 CodeBuddy IDE 内重连两个 server 并各问一次（用户确认）
 - [ ] 浏览器内确认 `/admin/users` 页面渲染与真实数据（用户确认）
 

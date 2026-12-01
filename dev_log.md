@@ -924,6 +924,33 @@ v0.9（MCP 落地：D4 部分实施）
 - 更新 `RUNBOOK-yun_cang.md`：新增第 8 节（MCP 安装/验证/问法）与第 9 节（用户管理功能/验证命令/安全约定），并修正历史错误的前端路径（`public\admin` → `resources\admin`）
 - 更新 `MCP-使用手册`、`README`、`project_log`、`project_steps`：归档链接与进度
 
+### 19.7 AI 生成代码纪律总纲
+
+- 新增 **[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)**：把分散在架构计划 §1.2、CodeBuddy 交接 §0/§2/§5、`init-prompt.md`、README 原型边界、环境教训、MCP 实践中的纪律汇总成一份自包含总纲
+- 九节结构：三句话版本 / 8 条禁止 / 外包纪律与硬边界 / 可外包 vs 必须人做决策清单 / 生成器纪律 / 环境教训 / 三层验收证据链 / MCP 纪律 / 变更检查清单 / 文档索引
+- 接入 `README.md` 文档导航首位与归档文档「阅读顺序表」首位
+
+### 19.8 最终归档与交接
+
+- 更新 `HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md`：补 3.3 节（傍晚归档与纪律固化）、顶部交接文档指引
+- 新增 **[HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md)**：最终交接文档，含新会话开场白、当前基线、已提交/未提交状态、验收命令、按优先级排列的未闭环项、文档索引
+- 更新 `README.md`、`project_log.md`、`project_steps.md`：交接文档链接
+
+### 19.9 新会话 Prompt
+
+- 新增 **[NEW-SESSION-PROMPT.md](NEW-SESSION-PROMPT.md)**：整段可复制的开场 Prompt，自包含背景、不要重做清单、环境纪律、P0/P1 边界、验收与 git 约束
+- 接入 `README.md` 文档导航首位与 `HANDOFF-2026-12-01-FINAL.md` 文档索引
+
+### 19.10 新模块生成 Prompt 模板
+
+- 新增 **[MODULE-GENERATION-PROMPTS.md](MODULE-GENERATION-PROMPTS.md)**：从用户管理实践提炼 4 套可复制模板（A 前端页 / B 前后端全功能 / C 只补后端 / D 只探查）+ 4 条铁律 + 3 个必带坑提醒 + 选择速查表
+- 接入 `README.md`、`HANDOFF-2026-12-01-FINAL.md` 文档索引
+
+### 19.11 知识沉淀规范（元文档）
+
+- 新增 **[KNOWLEDGE-SEDIMENTATION.md](KNOWLEDGE-SEDIMENTATION.md)**：把当天实际做法抽象成规范——七层沉淀体系（流水/进度/复盘/规则/操作/复用/接续）、沉淀动作链、四条原则（SSOT/历史快照不改/规则标来源/可复现）、有效性判断标准、收尾 Checklist、命名约定
+- 接入 `README.md`、`HANDOFF-2026-12-01-FINAL.md` 文档索引
+
 ## 未闭环
 
 - CodeBuddy IDE 内实际重连两个 server 并提问（需用户在 IDE 内确认）

@@ -172,6 +172,11 @@ node scripts/validate-project.js ../yun_cang
 | [ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md) | **架构治理计划**：表前缀、基类体系、前端公共层、闸门、骨架化（S1/S2/S3/S5 已完成；S4 中 PHPStan 已通过，ESLint/stylelint/verify.ps1 待做） |
 | [HANDOFF-S2-2026-11-27.md](HANDOFF-S2-2026-11-27.md) | S2 交接与执行结果（开场白、任务拆解、环境限制、实测偏离） |
 | [HINDSIGHT-ARCHIVE-2026-11-27-S2.md](HINDSIGHT-ARCHIVE-2026-11-27-S2.md) | **S2 后端公共层**复盘（P1–P9 逐项、两处 TP8 版本坑、RBAC 缺表、验证证据） |
+| [KNOWLEDGE-SEDIMENTATION.md](KNOWLEDGE-SEDIMENTATION.md) | **知识沉淀规范（元文档）**：七层体系、沉淀动作链、四条原则、收尾 Checklist、命名约定——规定怎么把经验变成资产 |
+| [NEW-SESSION-PROMPT.md](NEW-SESSION-PROMPT.md) | **新会话 Prompt**：整段复制即可开场，自包含背景与硬边界（换 AI/新会话第一件事） |
+| [MODULE-GENERATION-PROMPTS.md](MODULE-GENERATION-PROMPTS.md) | **新模块生成模板**：A 前端页 / B 前后端全功能 / C 只补后端 / D 只探查，四套可复制 Prompt + 三个必带坑提醒 |
+| [HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md) | **最终交接文档**（2026-12-01）：新会话/任何人接手先读——当前基线、验收命令、按优先级排列的未闭环项、文档索引 |
+| [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) | **AI 生成代码纪律总纲**：8 条禁止、外包纪律、硬边界、可外包/必须人做清单、环境教训、三层验收、MCP 纪律、变更检查清单（接手先读） |
 | [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md) | **决策 D4**：要不要接 Element Plus / ThinkPHP 的 MCP 省 token（含实测分桶、成本公式、验证实验；2026-12-01 回填 E1 实测与实施状态） |
 | [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md) | **已装的两个 MCP**（think8-mcp 18 工具 + es-plus 19 工具）安装/配置/自然语言问法/工具全表/stdio 直调示例/排障清单/用户管理端到端实验 |
 | [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md) | **2026-12-01 归档**：MCP 接入 + 用户管理全功能的最终基线、时间线、四类坑、决策依据、完整文件清单、接手人继续项 |

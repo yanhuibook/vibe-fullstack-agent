@@ -4,8 +4,11 @@
 
 本文是 2026-12-01 全天工作的**只读复盘归档**，供后续排障、升级、新会话、交接给任何人参考。它不是操作手册——动手前按下面顺序读：
 
+> **交接文档**：[HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md) 是当天收尾的最终交接，新会话/新接手人**先读它**，再按本文追细节。
+
 | 你想做什么 | 先读 |
 |---|---|
+| **接手任何任务前** | [HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md) → [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)（交接 + 纪律总纲：什么能做、什么不能做、怎么验收） |
 | 在 CodeBuddy 里用这两个 MCP | [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md)（安装/配置/工具全表/问法/排障） |
 | 在本机跑项目、建库、构建、排错 | [RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md)（命令、预期输出、报错对照） |
 | 了解为什么接 MCP、D4 决策边界 | [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md) + [ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md) |
@@ -53,6 +56,13 @@
 3. 人工适配落地：TS→JS、接项目 CSRF `request()`、返回格式映射、配全局 `httpRequest`、挂路由/菜单。
 4. `npm run build` 通过，`GET /admin/users` HTTP 200。
 5. 补齐后端：`UserService`/`UserValidate`/`User`/`Role` + 5 条路由，PHPStan 抓出并修复 5 个问题，最终全绿。
+
+### 3.3 傍晚：归档与纪律固化
+
+1. 创建本文（Hindsight Archive），更新 `RUNBOOK` 第 8/9 节、`dev_log` 19.6、`MCP-使用手册` 10.5、`README`/`project_log`/`project_steps` 的归档链接。
+2. 修正 RUNBOOK 历史错误路径（前端源码是 `resources/admin`，不是 `public/admin`）。
+3. 汇总分散在 5+ 份文档里的 AI 生成代码纪律，创建 **[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)** 总纲（9 节），接入 README 与归档的阅读顺序首位。
+4. 生成最终交接文档 **[HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md)**，供新会话/任何人直接开工。
 
 ## 四、踩过的坑与规避（按出现顺序）
 
