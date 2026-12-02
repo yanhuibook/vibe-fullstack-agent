@@ -121,15 +121,15 @@ node scripts/validate-project.js ..\yun_cang
 
 | # | 事项 | 怎么做 |
 |---|---|---|
-| 1 | CodeBuddy 重连两个 MCP 并各问一次 | MCP 面板重连；问「看一下 `yc_products` 表结构」和「生成一个状态下拉的 es-form 配置」 |
-| 2 | 浏览器逐页验收界面与交互 | 登录页登录、侧栏图标/面包屑、users/products 分页 sizes 切换与搜索、新建/编辑/删除、input focus 光环 |
+| ~~1~~ | ~~CodeBuddy 重连两个 MCP 并各问一次~~ ✅ **已完成（2026-12-02）** | 用户级 `mcp.json` 配置并重启 IDE；两问均用原生 MCP 工具验证通过（`yc_products` 表结构、状态下拉 es-form） |
+| ~~2~~ | ~~浏览器逐页验收界面与交互~~ ✅ **已完成（2026-12-02，用户确认全部通过）** | 登录页登录、侧栏图标/面包屑、users/products 分页 sizes 切换与搜索、新建/编辑/删除、input focus 光环；分页中文修复后浏览器复验通过 |
 
 ### P1 · 工程闸门（需授权/定义）
 
 | # | 事项 | 说明 |
 |---|---|---|
 | 3 | TypeScript 档①（观察态） | 装 `typescript`/`vue-tsc` + `tsconfig.json`（allowJs/checkJs:false）+ `typecheck` 脚本；0.5–1.5h，独立于 build 不阻断。**需用户授权装依赖** |
-| 4 | S4 闸门剩余 | `verify.ps1` 串起 php -l / PHPStan / build / 结构校验 / 契约校验 / 冒烟；是否另需 ESLint/stylelint 由用户定 |
+| ~~4~~ | ~~S4 闸门剩余~~ ✅ **已完成（2026-12-02）** | `D:\software\yun_cang\verify.ps1` 已落地：收集式串起 php -l / PHPStan / build / 结构校验 / 契约校验 / HTTP 冒烟；实测 6/6 PASS。用户确认 ESLint/stylelint **不纳入** |
 
 ### P2 · 其他（需定义需求）
 
