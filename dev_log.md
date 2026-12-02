@@ -1154,7 +1154,123 @@ v0.9（MCP 落地：D4 部分实施）
 - 结论：借鉴"统一页面壳 + 间距令牌化 + 分页智能化"，不照搬整套框架（会推翻契约与 96 条测试）。**仅调研，未改代码**。
 - 边界：未改 `yun_cang`、未执行开源仓库命令、未装依赖、未 commit/push。
 
-## 未闭环
+### 19.26 界面产品化第 1 步：布局地基落地（2026-12-02）
+
+- 授权：用户"放心改吧！我自己已经提交github了"（明确授权改 `yun_cang` 前端，有 Git 兜底）。
+- 目标：按 REFERENCE 五步建议第 1 步"打地基"，零破坏，不动现有页面行为。
+- 落地三项：
+  1. `src/styles/tokens.css` 加布局令牌 `--page-padding`/`--page-gap`/`--page-bg`，及 `.page-container`/`.page-header`/`.page-header__title`/`.page-header__desc`/`.page-header__actions`/`.page-search`/`.page-toolbar`/`.page-footer`。
+  2. 新建 `src/components/PageContainer.vue`：props `title`/`description`，slots `header`/`actions`/`search`/`toolbar`/默认/`footer`。
+  3. `FRONTEND-CONTRACT.md` 修正 §3.4（users 已迁回骨架）/§5（样式契约不再写死数量）/§6（待办状态），新增 §8 布局契约（列表页统一用 PageContainer、禁页面自写 `<h2>`、分区顺序固定）。
+- 验证：`node scripts/validate-contract.js <admin-src>` 扫描 26 文件 ✅ 退出码 0；`npm run build` 成功（17.96s，仅既有 chunk 体积警告）；lint 0 错误。
+- 下一步：第 2 步按契约逐页迁移到 PageContainer（`users → logs → warnings → products → settings → dashboard → Login`）。
+- 边界：本轮只加地基组件/样式/契约，未迁移任何现有页面、未碰后端、未装依赖、未 commit/push。
+
+### 19.27 界面产品化第 2 步：逐页迁移到 PageContainer（2026-12-02）
+
+- 授权：沿用"放心改吧，已提交 GitHub"授权（有 Git 兜底）。
+- 按契约 §8.4 清单迁移 6 个后台页面（Login 为独立登录卡片页，不套页面壳）：
+  1. `views/users/index.vue`：标题交给 `PageContainer` 的 `title`，去自写 `<h2>`；搜索栏 Only 查询、新建按钮归 `#toolbar`、表格默认插槽、分页归 `#footer`。
+  2. `views/logs/index.vue` / `views/warnings/index.vue`：标题交给壳，表格 + 分页归位。
+  3. `views/products/index.vue`：搜索栏（名称/分类/状态）归 `#search`、新建按钮归 `#toolbar`、表格与弹窗保留默认插槽、分页归 `#footer`。
+  4. `views/settings/index.vue`：非列表页，表单归默认插槽、保存/恢复按钮归 `#footer`。
+  5. `views/dashboard/index.vue`：KPI 卡片归默认插槽，标题交给壳。
+- 验证：`node scripts/validate-contract.js <admin-src>` 26 文件 ✅ 退出码 0；`npm run build` ✅（20.44s，仅既有 chunk 体积警告）；6 页 lint 0 错误。
+- 下一步：第 3 步增强 `PaginationBar`（每页条数切换、切 size 回第 1 页、总数变化防页码越界）。
+- 边界：只改模板结构与组件导入，未改任何业务逻辑/接口、未碰后端、未装依赖、未 commit/push。
+
+### 19.28 界面产品化第 3 步：分页增强（2026-12-02）
+
+- `useTable.js`：`pageSize` 改为 `ref`，新增 `setPageSize(size)`（设新 size 后回第 1 页重取）；`load()` 内按 `total/pageSize` 算最大页，目标页越界时自动回退到末页重取（总数变化防越界）。
+- `PaginationBar.vue`：`layout` 加 `sizes`，新增 `sizes` prop（默认 `[10,20,50]`）与 `size-change` 事件。
+- 4 个列表页（users/logs/warnings/products）接入 `@size-change="setPageSize"`，并把 `:page-size` 从硬编码改为 `useTable` 暴露的响应式 `pageSize`（products 经 `hook.js` 透传）。
+- 验证：契约校验 26 文件 ✅ 退出码 0；`npm run build` ✅（17.18s，仅既有 chunk 体积警告）；7 个改动 lint 0 错误。
+- 边界：未改后端分页实现（后端已支持 page/page_size）、未装依赖、未 commit/push。浏览器实测待用户确认。
+
+### 19.29 界面产品化第 4 步：后台框架与视觉打磨（2026-12-02）
+
+- 授权：用户"越来越好了。继续下一步吧"。
+- 路由单一数据源：`router.js` 子路由加 `meta.{title,icon}`（用已有依赖 `@element-plus/icons-vue` 的 Odometer/Goods/User/Warning/Setting/Document），`AdminLayout.vue` 从 `router.options.routes` 计算菜单并渲染面包屑，消除原先 Layout 手写菜单的双份定义（契约 §6 #3 闭环）。
+- `AdminLayout.vue` 重写：logo 品牌标识（YC + 云仓管理后台）、带图标菜单、顶栏面包屑 + 管理员 + 退出、内容区灰底；全部 inline style 移入 scoped style 并改用令牌。
+- `tokens.css` 补主题令牌：`--brand-color`/`--aside-*`/`--header-*`/`--content-bg`/`--card-*`/`--border-color`；`.page-container` 改为灰底上浮白卡片（圆角 + 阴影 + margin），搜索区加底部分隔线、页脚加顶部分隔线。
+- `PaginationBar.vue` 去掉自带 `stack-gap`（页脚已提供间距，避免双倍）。
+- `dashboard/index.vue`：KPI 卡片改为"标签在上、数字在下"，在售绿/预警红语义色，去掉硬编码 `#2563eb`。
+- `Login.vue`：品牌标识 + 副标题，卡片圆角阴影，颜色/间距令牌化。
+- 契约回写：§5 样式契约（三组令牌、禁硬编码、图标来源）、§6 #3 标完成、§8.5 后台框架契约（菜单数据源 + 令牌表 + 视觉层次）。
+- 验证：契约校验 26 文件 ✅ 退出码 0；`npm run build` ✅（18.11s，仅既有 chunk 体积警告）；6 个改动 lint 0 错误。
+- 边界：未改业务逻辑/接口、未装新依赖、未碰后端、未 commit/push。浏览器实测待用户确认。
+
+### 19.30 全局默认样式 reset（2026-12-02）
+
+- 用户提示："后台的界面有一些默认样式需要添加上，比如 body 要添加上 `margin:0`"。
+- 在 `src/styles/tokens.css` 顶部补全局 reset（唯一入口，`main.js` 已全局引入）：
+  - `*, *::before, *::after { box-sizing: border-box }`
+  - `html, body, #app { height: 100% }`
+  - `body { margin: 0; padding: 0; background: var(--content-bg) }`
+  - 排版（字体/字号/文字色）交给 Element Plus，不重复声明。
+- 契约回写：§5 样式契约新增"全局默认样式只在 tokens.css 声明"段落。
+- 验证：契约校验 26 文件 ✅ 退出码 0；`npm run build` ✅（16.75s）；lint 0 错误。
+- 边界：未改 `index.html`、未装依赖、未 commit/push。
+
+### 19.31 修复 favicon.ico 500（2026-12-02）
+
+- 现象：浏览器控制台 `http://localhost:8000/favicon.ico 500 (Internal Server Error)`。
+- 根因：`public/` 下从未产出 favicon 文件（生成器 `skeleton.js` 只在 `PUBLIC_ALLOWED` 白名单/校验正则里提到 `favicon.ico`，没有真正产出）；`public/router.php` 只对"已存在文件"直接返回，缺失文件转给 ThinkPHP，无匹配路由 → 500（异常页还把整页 HTML 当消息嵌套渲染）。运行日志无该请求记录，佐证未进控制器。
+- 三层修复：
+  1. **生成器源头**：`src/skeleton.js` 的 `SKELETON_CORE` 增加 `public/favicon.svg`（品牌 YC，纯文本避免二进制）与更健壮的 `router.php`（缺失的带扩展名静态资源返回 404，不转交框架）；`resources/admin/index.html` 骨架加 `<link rel="icon" type="image/svg+xml" href="/favicon.svg">`；`PUBLIC_ALLOWED` 加 `favicon.svg`。`src/skeleton.corporate.js` 校验正则放行 `favicon.(ico|svg)`。
+  2. **yun_cang 实例**：同步 `public/router.php`、`public/favicon.svg`、`resources/admin/index.html`；访客站 `view/index.html`/`help.html`/`contact.html` 也补 favicon link（生成器公共层不含访客站 HTML，只改实例）。
+  3. 契约 §5 补 favicon 规则（统一 SVG、所有 HTML 入口声明、禁默认 .ico 落框架）。
+- 验证（curl 实测）：
+  - `/favicon.svg` → 200 `image/svg+xml`
+  - `/favicon.ico` → 404（不再 500）
+  - `/missing.css` → 404（缺失静态资源通用修复）
+  - `/admin/login` → 200（SPA 入口未受影响）
+  - 生成器测试 96/96 通过；前端契约校验 26 文件通过；`npm run build` 成功（dist/index.html 已含 favicon 声明）。
+- 边界：未碰后端业务代码、未装依赖、未 commit/push。
+
+### 19.32 地基优先原则固化（2026-12-02）
+
+- 用户指示："项目要想做好，就得先把地基打好"。
+- 落地到 `AI-CODE-DISCIPLINE.md`：
+  - §0 从"三句话版本"升为"四句话版本"，新增第 1 条"地基优先：修问题先修根因与源头，不累积补丁"。
+  - §4.7 新增"根因优先 / 地基优先"：①先判断根因在哪一层（实例 vs 生成器/契约源头）②地基三件套（源头 + 实例 + 文档/契约/测试，少一层视为未完成）③地基清单（网络→分页取数→页面壳令牌→入口静态资源→机器校验→浏览器证据链）④判断口诀（地基没契约和校验兜底就先补）⑤验收标准（96/96 + 契约 0 + build + HTTP 冒烟 + 浏览器实测）。
+- 来源标注为用户明确指示，落地案例引用 §19.31（favicon 500 三层修复）。
+- 边界：只改纪律文档，未动代码。
+
+### 19.33 登录页布局重做 + 开源参考纪律（2026-12-02）
+
+- 用户指示："后台登录页面文件 Login.vue 的布局好好整整，也可以参考之前分析的开源项目，以后再有诸如此类的问题都去参考之前分析的开源项目，并将这条也写进纪律也相关的文档中"。
+- 源码取证：`Invoke-WebRequest` 直下 `cdn.jsdelivr.net/gh/youlaitech/vue3-element-admin@master/src/views/login/index.vue`（26,617 字符）；web_fetch 只能拿文本节点，改用直下原文才拿到 class/CSS。关键结构：`login-page > login-layout > login-brand(flex:0 0 65%) + login-card`；桌面左品牌渐变+网格+hero、右表单卡，1024px 改 column 并隐藏 hero，640px 缩 padding；表单 `size=large` + prefix-icon + 44px 按钮；页脚版权。
+- 落地 `yun_cang/resources/admin/src/views/Login.vue` 重写：左 60% 品牌区（渐变 + 32px 网格 + YC logo + Enterprise Ready + 文案 + 三个特性）、右表单卡（User/Lock 图标 + 44px 输入/按钮）、版权页脚、1024/640 响应式；登录逻辑（login API、CSRF、跳转）原样保留。
+- 三层同步：
+  - 纪律 `AI-CODE-DISCIPLINE.md` §4.8「界面问题先查开源参考」：先读 REFERENCE，没有的按取证方式补充并回写；借原则不照搬代码；更新证据链。
+  - 参考 `REFERENCE-2026-12-02-ADMIN-LAYOUT.md` §5：登录页源码证据、可借鉴表、不可照搬项。
+  - 契约 `FRONTEND-CONTRACT.md` §8.5 补登录页布局契约（分栏、图标、响应式、只用令牌）。
+- 验证：契约校验 26 文件 ✅ 退出码 0；`npm run build` ✅（21.26s）；lint 0 错误。
+- 边界：未改登录逻辑/接口、未装依赖（图标复用已有 `@element-plus/icons-vue`）、未 commit/push。浏览器实测待用户确认。
+
+### 19.34 输入控件 focus 样式 + 开源原文落盘（2026-12-02）
+
+- 用户指示："后台基础样式，关于 input 的默认样式有些也要改改，比如 input 的 focus 现在都是浏览器默认的；其他没想到的地方参考 vue3-element-admin；为了方便把爬取结果和分析记录到当前项目下，省得每次现爬"。
+- 取证：`Invoke-WebRequest` 直下 jsDelivr 原文（web_fetch 拿不到 CSS class）。发现 focus 样式在 `src/styles/element-plus-overrides.scss`：`inset box-shadow` 1px 描边 + focus 叠 3px 光环，不用浏览器 outline；reset 在 `reset.scss`（字体栈/抗锯齿/滚动条/a/ul/ol）；令牌在 `theme.scss`（`--radius-control:8px` 等）。
+- 原文落盘：`REFERENCE-vue3-element-admin-raw.scss`（8 个样式文件合并，约 1495 行）；分析文档 `REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md`（来源/映射表/使用规则）。
+- 落地 `tokens.css`：补 `--ctrl-radius`/`--idle-border`/`--hover-border`/`--focus-border`/`--focus-ring` 令牌；`.el-input__wrapper`/`.el-select__wrapper`/`.el-textarea__inner` 三态 box-shadow 覆盖；按钮 `:focus-visible` 保留光环；补 reset（字体栈/抗锯齿/滚动条/a/ul/ol）。
+- 三层同步：纪律 §4.8 改为"先读本地缓存，没有才爬且爬完必落盘+回写分析+回写契约"；契约 §5 补输入控件 focus 规则；README/知识沉淀索引加入两份新文档。
+- 验证：契约校验 26 文件 ✅ 退出码 0；`npm run build` ✅（18.24s）；lint 0 错误。
+- 边界：未改业务逻辑、未装依赖、未 commit/push。浏览器实测待用户确认。
+
+### 19.35 阶段归档 + 新交接主入口（2026-12-02）
+
+- 用户指示："先归档，更新日志，以及更新其他相关的 markdown 文件，并生成一份 markdown 的交接文件"。
+- 新增两份文档：
+  - `HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md`（复盘层）：12-02 时间线、6 条关键决策、7 个坑与根因、最终基线、未闭环项。
+  - `HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md`（接续层，**新主入口**）：开场白、当前基线、验收命令、文档索引、未闭环项（P0 用户侧 / P1 工程闸门 / P2 需求定义）、交接确认清单。
+- 更新其他 markdown：
+  - `HANDOFF-2026-12-01-PRESET-COMPLETE.md` 降为历史基线并指向新入口。
+  - `NEW-SESSION-PROMPT.md` 更新版本说明、必读清单、已完成事实（地基优先/本地参考/TS 规划）、下一步指向新 HANDOFF §5。
+  - `README.md` 文档导航切换主入口、加入阶段复盘。
+- 归档前实测基线：`node --test test/*.test.js` 96/96；契约校验 26 文件退出码 0；build 成功；HTTP 冒烟符合预期。
+- 边界：只改文档，未动代码、未 commit/push。
 
 ## 未闭环
 

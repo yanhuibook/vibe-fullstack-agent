@@ -146,12 +146,25 @@ return [
 
   'public/router.php': `<?php
 // PHP 内置服务器（php think run）路由脚本：
-// 已存在的静态文件直接返回，其余请求交给 ThinkPHP 入口 index.php。
-if (is_file($_SERVER['DOCUMENT_ROOT'] . $_SERVER['SCRIPT_NAME'])) {
+// 已存在的静态文件直接返回；缺失的静态资源返回 404（不交给框架产生 500）；
+// 其余请求交给 ThinkPHP 入口 index.php。
+$path = $_SERVER['DOCUMENT_ROOT'] . $_SERVER['SCRIPT_NAME'];
+if (is_file($path)) {
     return false;
+}
+// 带扩展名的请求视为静态资源，文件不存在就 404，避免落到路由层被当控制器解析。
+if (preg_match('/\\.[a-zA-Z0-9]+$/', $_SERVER['SCRIPT_NAME'])) {
+    http_response_code(404);
+    return true;
 }
 
 require __DIR__ . '/index.php';
+`,
+
+  'public/favicon.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#2563eb"/>
+  <text x="32" y="42" text-anchor="middle" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#fff">YC</text>
+</svg>
 `,
 
   'public/.htaccess': `<IfModule mod_rewrite.c>
@@ -169,6 +182,8 @@ require __DIR__ . '/index.php';
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="shortcut icon" href="/favicon.svg">
   <title>管理后台</title>
 </head>
 <body>
@@ -254,7 +269,8 @@ const PUBLIC_ALLOWED = [
   'public/router.php',
   'public/.htaccess',
   'public/robots.txt',
-  'public/favicon.ico'
+  'public/favicon.ico',
+  'public/favicon.svg'
 ];
 
 /** public/static/ 下允许出现的前端静态资源后缀。 */

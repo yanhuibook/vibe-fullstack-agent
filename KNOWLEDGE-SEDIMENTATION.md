@@ -18,7 +18,7 @@
 | **3. 复盘层** | 为什么这么定、踩了什么坑 | `HINDSIGHT-ARCHIVE-*.md`（只读复盘） | 阶段结束 |
 | **4. 规则层** | 以后不能/必须怎么做 | `AI-CODE-DISCIPLINE.md` | 发现可抽象的新教训时 |
 | **5. 操作层** | 具体怎么操作 | `RUNBOOK-yun_cang.md`、`MCP-使用手册-*.md` | 工具/环境变化时 |
-| **6. 复用层** | 下次直接复制 | `MODULE-GENERATION-PROMPTS.md`、`NEW-SESSION-PROMPT.md` | 同一模式出现两次以上 |
+| **6. 复用层** | 下次直接复制 / 先读不现爬 | `MODULE-GENERATION-PROMPTS.md`、`NEW-SESSION-PROMPT.md`、`REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md`、`REFERENCE-vue3-element-admin-raw.scss`（原文本地缓存） | 同一模式出现两次以上；界面/样式类问题先读参考缓存 |
 | **7. 接续层** | 换人/换会话怎么办 | `HANDOFF-*.md` | 阶段收尾 |
 
 **关键洞察**：只做第 1 层 = 流水账，等于没沉淀。达到第 7 层才叫"可交接"。

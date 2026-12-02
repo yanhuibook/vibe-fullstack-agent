@@ -98,7 +98,16 @@
 > 契约优先 ✅ 已完成（2026-12-02）：新增 [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md)（前端统一契约）+ `scripts/validate-contract.js`（7 条规则），纪律 §4.6 落地；`yun_cang` 扫描出 6 处存量违规（未授权不自行修）。下一步按契约写新代码，存量收敛另开卡。
 > TS 规划 ✅ 已归档、未执行（2026-12-02）：新增 [PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md](PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md)（三档：0.5–1.5h / 2–4h / 10–16h）。执行档①需用户授权改 `yun_cang`。
 > 存量契约违规收敛 ✅ 已完成（2026-12-02）：6 处违规归零，契约校验退出码 0、build 通过、96/96 全绿；users 页迁回契约骨架。浏览器实测待用户确认（见 dev_log §19.24）。
-> 界面布局调研 ✅ 已完成、未落地（2026-12-02）：新增 [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md)；借鉴 vue3-element-admin 的页面壳 + 令牌化 + 智能分页；下一步按五步建议落地（需授权改 yun_cang）。
+> 界面布局调研 ✅ 已完成（2026-12-02）：新增 [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md)；借鉴 vue3-element-admin 的页面壳 + 令牌化 + 智能分页。
+> 界面布局第 1 步 ✅ 已完成（2026-12-02）：布局令牌 + 新建 `PageContainer.vue`（6 插槽）+ `FRONTEND-CONTRACT.md` §8 布局契约；契约校验 26 文件通过、build 成功、lint 0 错。
+> 界面布局第 2 步 ✅ 已完成（2026-12-02）：6 个后台页（users/logs/warnings/products/settings/dashboard）迁移到 PageContainer，去自写 `<h2>`、分区归位；Login 为独立登录卡片页不套壳。契约校验 26 文件通过、build 成功、lint 0 错。
+> 界面布局第 3 步 ✅ 已完成（2026-12-02）：PaginationBar 支持 sizes 切换（回第 1 页），useTable 响应式 pageSize + 总数变化防越界，4 个列表页接入。契约校验 26 文件通过、build 成功、lint 0 错。浏览器实测待确认。
+> 界面布局第 4 步 ✅ 已完成（2026-12-02）：路由 meta 驱动菜单/面包屑（单一数据源闭环），AdminLayout 去 inline style + 图标菜单 + 顶栏，tokens.css 主题令牌 + 页面卡片化，dashboard/Login 令牌化。契约校验 26 文件通过、build 成功、lint 0 错。契约 §5/§6#3/§8.5 已回写。
+> favicon 500 修复 ✅ 已完成（2026-12-02）：生成器骨架补 `public/favicon.svg` + HTML 入口声明 + router.php 缺失静态资源返 404；yun_cang 实例同步（含访客站）。curl 实测 favicon.svg 200 / favicon.ico 404 / SPA 200，测试 96/96。详见 `dev_log.md` §19.31。
+> 地基优先原则 ✅ 已固化（2026-12-02）：`AI-CODE-DISCIPLINE.md` §0 四句话版本（地基优先为第一条）+ §4.7 根因优先/地基优先（三层修复、地基清单、验收标准）。`dev_log.md` §19.32。
+> 登录页重做 ✅ 已完成（2026-12-02）：按 vue3-element-admin 登录页源码证据重做 Login.vue（左品牌 60% + 右表单卡 + 图标输入 + 响应式 + 页脚），逻辑不变；纪律 §4.8、参考文档 §5、契约 §8.5 同步。契约校验/build/lint 全绿。浏览器实测待确认。详见 `dev_log.md` §19.33。
+> 输入 focus + 原文落盘 ✅ 已完成（2026-12-02）：按 vue3-element-admin 源码改 tokens.css 输入控件三态 box-shadow（去浏览器默认 outline）+ 基础 reset；爬取 8 个样式原文与分析落盘到项目（REFERENCE-vue3-element-admin-raw.scss / STYLE-ANALYSIS.md），纪律 §4.8 改为先读本地缓存。契约校验/build/lint 全绿。详见 `dev_log.md` §19.34。
+> 阶段归档 + 新交接 ✅ 已完成（2026-12-02）：新增 `HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md`（复盘）与 `HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md`（新主入口）；旧交接降历史基线，NEW-SESSION-PROMPT/README 切换指向。归档前实测 96/96 + 契约 0 + build 成功。`dev_log.md` §19.35。
 
 ### 外部执行（CodeBuddy，2026-11-30 起）— 全部完成
 

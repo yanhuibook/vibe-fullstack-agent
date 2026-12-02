@@ -39,7 +39,7 @@ export function validateGeneratedStructure(files) {
 
   // 后台源码不得进入 Web 根
   for (const file of files) {
-    if (file.path.startsWith('public/') && !/^public\/(index\.php|router\.php|\.htaccess|robots\.txt|favicon\.ico|admin\/dist\/|static\/)/.test(file.path)) {
+    if (file.path.startsWith('public/') && !/^public\/(index\.php|router\.php|\.htaccess|robots\.txt|favicon\.(ico|svg)|admin\/dist\/|static\/)/.test(file.path)) {
       problems.push(`后台源码不应放在 public/ 内：${file.path}`);
     }
   }

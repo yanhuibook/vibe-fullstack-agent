@@ -151,7 +151,7 @@ const { list, total, page, loading, load } = useTable(
 
 ### 3.4 禁止的写法
 
-- `<es-crud-page>` / `<es-table>` 自包含列表页（用户管理页是历史遗留，待迁移）
+- `<es-crud-page>` / `<es-table>` 自包含列表页（用户管理页已于 2026-12-02 迁回标准骨架）
 - 页面自带 `fetchData` 函数
 - 页面自己读 `res.data.list`
 - 自己写分页按钮或引入其他分页组件
@@ -170,9 +170,21 @@ const { list, total, page, loading, load } = useTable(
 
 ## 5. 样式契约
 
-- 只用 `src/styles/tokens.css` 提供的 3 个变量和 3 个类：`--ctrl-width`、`--stack-gap`、`--form-narrow-max`、`.ctrl`、`.stack-gap`、`.form-narrow`
-- 禁止散落 `style="width:...px"`
+**全局默认样式只在 `src/styles/tokens.css` 声明**（`main.js` 全局引入，禁止在页面 `index.html` 或组件里另写 reset）：
+- `body`：`margin: 0; padding: 0; background: var(--content-bg)`
+- `html, body, #app`：`height: 100%`（撑满视口，配合 `min-height:100vh` 的框架）
+- `*, *::before, *::after`：`box-sizing: border-box`
+- 排版（字体/字号/文字色）交给 Element Plus，不重复声明
+
+变量与类分三组：
+- 控件/表单：`--ctrl-width`、`--stack-gap`、`--form-narrow-max`（类 `.ctrl`/`.stack-gap`/`.form-narrow`）
+- 页面布局：`--page-padding`、`--page-gap`、`--page-bg`（§8 页面壳）
+- 主题/框架：`--brand-color`、`--aside-*`、`--header-*`、`--content-bg`、`--card-*`、`--border-color`（§8.5）
+- 禁止散落 `style="width:...px"`、`style="background:#..."` 等硬编码样式；颜色/间距/圆角一律用令牌
+- 图标只用 `@element-plus/icons-vue`（已在依赖），不引入新图标库
 - 公开站样式用骨架 `site.css` + profile 的 `visual_spec`（preset 包级选择，不进内核；当前决策不引入 Tailwind，见 `dev_log.md` §19.14）
+- **favicon**：统一用 `public/favicon.svg`（骨架产出，品牌 YC）；所有 HTML 入口（后台 `resources/admin/index.html`、访客站 `view/*.html`）声明 `<link rel="icon" type="image/svg+xml" href="/favicon.svg">`。禁止浏览器默认请求 `/favicon.ico` 落到框架产生 500（生成器 `router.php` 已让缺失静态资源返回 404）
+- **输入控件 focus**（借鉴 `REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md` §2）：`.el-input__wrapper`/`.el-select__wrapper`/`.el-textarea__inner` 用 `box-shadow` 内阴影描边（idle/hover/focus 三态令牌 `--idle-border`/`--hover-border`/`--focus-border` + `--focus-ring`），禁止浏览器默认 outline；按钮 `:focus-visible` 保留可见光环（可访问性）。字体栈/抗锯齿/滚动条/a/ul/ol 重置统一在 `tokens.css`，来源见本地原文缓存
 
 ---
 
@@ -180,11 +192,12 @@ const { list, total, page, loading, load } = useTable(
 
 | # | 事项 | 状态 |
 |---|---|---|
-| 1 | `useTable.js:13` 的 `pageSize` 未发给后端，修为 `fetcher({ page: p, page_size: pageSize })` | 待修 |
-| 2 | `users/index.vue` 迁移到标准列表页骨架（去 es-crud-page / fetchData / 裸 httpRequest） | 待修（浏览器已确认当前显示正常，但写法违规） |
-| 3 | `router.js` 与 `AdminLayout.vue` 菜单合为单一数据源 | 待设计 |
-| 4 | 搜索栏抽成公共组件（当前是每页手写） | 待设计 |
-| 5 | 契约校验脚本覆盖以上所有规则 | 本轮落地（`scripts/validate-contract.js`） |
+| 1 | `useTable.js` 的 `pageSize` 未发给后端 | ✅ 已完成（2026-12-02，`fetcher({page, page_size})`） |
+| 2 | `users/index.vue` 迁移到标准列表页骨架 | ✅ 已完成（2026-12-02，去 es-crud-page / fetchData / 裸 httpRequest） |
+| 3 | `router.js` 与 `AdminLayout.vue` 菜单合为单一数据源 | ✅ 已完成（2026-12-02，子路由 `meta.title/icon` 驱动菜单与面包屑，见 §8.5） |
+| 4 | 搜索栏抽成公共组件 | 部分完成——`PageContainer` 提供 `search` 插槽（§8），但各页仍是手写 el-form，待逐页迁移 |
+| 5 | 契约校验脚本覆盖以上所有规则 | ✅ 已落地（`scripts/validate-contract.js`），6 处存量违规已清零 |
+| 6 | 所有页面迁移到 `PageContainer` 统一页面壳 | ✅ 已完成（2026-12-02，6 个后台页已迁移；Login 为独立登录卡片页不套壳） |
 
 > 这些待办不是"契约空白"，是"契约已定义但代码未收敛"。生成新代码时按契约写，不要照抄这些历史页面的错误写法。
 
@@ -195,6 +208,89 @@ const { list, total, page, loading, load } = useTable(
 - 生成器侧：`scripts/validate-contract.js <目录>` 静态扫描，命中规则即报错
 - CodeBuddy 侧：`AI-CODE-DISCIPLINE.md` §4.6 把它列为硬规则，违反即作废重做
 - 发现存量违规：报告，不自行改（除非用户授权），不要"顺手修一下"扩大范围
+
+---
+
+## 8. 布局契约（2026-12-02 新增，界面从草稿到产品）
+
+**借鉴来源**：[REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md)（vue3-element-admin 页面壳/令牌化规范）。
+
+### 8.1 统一页面壳
+
+所有**列表页**必须用 `src/components/PageContainer.vue` 包裹，分区固定顺序：
+
+```
+PageContainer(title="页面标题" description="可选描述")
+  ├─ #header    （可选：自定义标题区；不传则用 title prop）
+  ├─ #actions   （可选：页头右侧操作区）
+  ├─ #search    （可选：搜索栏，手写 el-form inline）
+  ├─ #toolbar   （可选：工具栏，如"新增"按钮）
+  ├─ 默认插槽   （表格，必须是 el-table）
+  └─ #footer    （分页，必须是 PaginationBar）
+```
+
+**禁止**：
+- 页面自己写 `<h2>` / `<div class="header">` 等标题结构——标题统一由 `PageContainer` 的 `title` prop 渲染
+- 不用 `PageContainer` 就自己拼 `div + padding`
+- 分区顺序打乱（如分页在表格上面）
+
+### 8.2 布局令牌
+
+只用 `tokens.css` 里的布局令牌，页面不写死 padding/gap：
+
+| 令牌 | 用途 |
+|---|---|
+| `--page-padding` | 页面容器内边距 |
+| `--page-gap` | 页面分区间距 |
+| `--page-bg` | 页面容器背景 |
+| `--stack-gap` | 页脚与表格的间距 |
+
+对应类：`.page-container` / `.page-header` / `.page-search` / `.page-toolbar` / `.page-footer`
+
+### 8.3 分页契约（2026-12-02 已增强）
+
+`PaginationBar` 是唯一分页控件，契约：
+- `layout` 固定 `total, sizes, prev, pager, next`；`sizes` 默认 `[10,20,50]`
+- 每页条数用 `page-size` + `size-change`，切换后由 `useTable.setPageSize` 回第 1 页重取
+- 页码用 `page` + `change`，总数变化导致越界时 `useTable` 自动回退到末页
+- 列表页不得自己拼分页参数，统一从 `useTable` 暴露 `pageSize`/`setPageSize` 透传
+
+### 8.4 迁移清单（按此顺序，每页独立验收）
+
+| 顺序 | 页面 | 复杂度 | 状态 |
+|---|---|---|---|
+| 1 | `views/users/index.vue` | 低（刚重写过，结构最干净） | ✅ |
+| 2 | `views/logs/index.vue` | 低（无搜索栏） | ✅ |
+| 3 | `views/warnings/index.vue` | 低（无搜索栏） | ✅ |
+| 4 | `views/products/index.vue` | 中（有搜索栏 + 工具栏 + 弹窗） | ✅ |
+| 5 | `views/settings/index.vue` | 中（纯表单，非列表页，只套壳不套表格） | ✅ |
+| 6 | `views/dashboard/index.vue` | 中（KPI 卡片布局） | ✅ |
+| 7 | `views/Login.vue` | 低（独立登录卡片页，不套 PageContainer，仅视觉对齐） | 保持独立 |
+
+### 8.5 后台框架契约（2026-12-02 新增）
+
+**菜单/面包屑单一数据源**：子路由 `meta: { title, icon }` 是唯一来源，`AdminLayout.vue` 从 `router.options.routes` 读取生成菜单与面包屑，禁止在 Layout 里再手写菜单项或标题。图标只用 `@element-plus/icons-vue`。
+
+**框架令牌**（`tokens.css`，不得在组件里硬编码颜色/尺寸）：
+
+| 令牌 | 用途 |
+|---|---|
+| `--brand-color` | 品牌色（logo 标识、KPI 数字、登录标识） |
+| `--aside-width` / `--aside-bg` / `--aside-text` / `--aside-active` | 侧栏宽度与配色 |
+| `--header-bg` / `--header-height` | 顶栏背景与高度 |
+| `--content-bg` | 内容区底色（灰） |
+| `--card-bg` / `--card-radius` / `--card-shadow` | 页面壳卡片（白） |
+| `--border-color` | 分隔线 |
+
+**禁止**：`AdminLayout.vue` 用 inline style 写背景/宽高；页面自己写 `<h2>`（已由 §8.1 禁止）；卡片内再手写硬编码颜色。
+
+**视觉层次**：灰底 `--content-bg` 上浮白卡片 `.page-container`（§8.2），搜索区底部分隔线、页脚顶部分隔线由 tokens.css 统一提供，页面不再自己加间距。
+
+**登录页契约**（借鉴 `REFERENCE-2026-12-02-ADMIN-LAYOUT.md` §5，独立页面不套 PageContainer）：
+- 桌面左右分栏：左 `.login-brand`（品牌渐变 + 网格纹理 + 主文案/特性，`flex: 0 0 60%`），右 `.login-card` 居中承载表单；底部版权页脚。
+- 表单 `size="large"`，用户名/密码用 `User`/`Lock` prefix-icon，登录按钮 44px 满宽。
+- 响应式：`@media (max-width: 1024px)` 改上下堆叠并隐藏 hero；`640px` 缩内边距。
+- 颜色/圆角/阴影只用令牌；不引入主题切换、验证码、扫码登录等未定义功能。
 
 ---
 

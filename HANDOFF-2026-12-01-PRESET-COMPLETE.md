@@ -1,6 +1,6 @@
 # 交接：preset 架构改造完成 + 前端契约固化（2026-12-01/02）
 
-**适用**：**当前主入口**。P1–P4b preset 改造完成、用户管理表格修复闭环、前端统一契约固化（12-02）。本文自包含，读完即可开工。
+**适用**：**历史基线**（2026-12-02 起）。当前主入口已升级为 [HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md](HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md)（前端地基与界面产品化完成）。本文保留 P1–P4b 改造与 12-02 上午契约固化的原始记录。
 **性质**：接续层文档（七层沉淀体系）。回答"现在到哪了、还能做什么、怎么验收"。
 **复盘**：[HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md)（preset 改造）· [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md)（表格空白修复）
 **纪律**：[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)（动手前必读，含 §4.6 契约优先）
@@ -137,9 +137,16 @@ node src/index.js -- init <新目录> preset corporate-site
 | **契约校验脚本** | `scripts/validate-contract.js <admin-src-dir>`（退出码 0 才通过） |
 | **TS 渐进引入规划** | [PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md](PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md)（仅规划未执行；三档工作量 0.5–1.5h / 2–4h / 10–16h） |
 | **界面布局参考** | [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md)（vue3-element-admin 页面壳/令牌化规范；界面从草稿到产品的借鉴依据） |
+| **界面布局第 1 步** | `dev_log.md` §19.26（布局令牌 + `PageContainer.vue` + 契约 §8 已落地，验证通过） |
+| **界面布局第 2 步** | `dev_log.md` §19.27（6 个后台页迁移到 PageContainer，验证通过） |
+| **界面布局第 3 步** | `dev_log.md` §19.28（分页 sizes 切换 + 防越界，验证通过） |
+| **界面布局第 4 步** | `dev_log.md` §19.29（框架令牌化 + 菜单数据源 + 卡片化，验证通过） |
+| **favicon 500 修复** | `dev_log.md` §19.31（SVG favicon + router.php 缺失静态资源 404，生成器源头同步，96/96） |
+| **登录页重做 + 参考纪律** | `dev_log.md` §19.33（按 vue3-element-admin 源码重做 Login.vue；纪律 §4.8 + 参考 §5 + 契约 §8.5 同步） |
+| **输入 focus + 开源原文落盘** | `dev_log.md` §19.34（tokens.css 三态 box-shadow；`REFERENCE-vue3-element-admin-raw.scss` / `STYLE-ANALYSIS.md` 本地缓存；纪律 §4.8 先读本地） |
 | **知识怎么沉淀** | [KNOWLEDGE-SEDIMENTATION.md](KNOWLEDGE-SEDIMENTATION.md) |
 | **新会话开场** | [NEW-SESSION-PROMPT.md](NEW-SESSION-PROMPT.md) |
-| **逐条流水** | [dev_log.md](dev_log.md) §19.13–19.19 |
+| **逐条流水** | [dev_log.md](dev_log.md) §19.13–19.26 |
 | **进度勾选** | [project_steps.md](project_steps.md) |
 | **生成器用法** | [README.md](README.md) |
 | **前台 Tailwind 决策** | `dev_log.md` §19.14（暂不引入，作为 preset 包级选项） |
@@ -187,14 +194,24 @@ node src/index.js -- init <新目录> preset corporate-site
 | 12 | 档② 新代码强制 TS | 新模块用 `lang="ts"`，写进契约与纪律；补 `components.d.ts`/`env.d.ts`；2–4h |
 | 13 | 档③ 存量迁移 | 24 文件约 800 行，10–16h；先迁 `request.js`/`useTable.js` 解锁全链路 any；清零后 typecheck 升硬门禁 |
 
+### P5 · 界面产品化（2026-12-02 新增，第 1 步已完成）
+
+| # | 事项 | 说明 |
+|---|---|---|
+| ~~14~~ | ~~第 2 步：逐页迁移到 PageContainer~~ ✅ **已完成（2026-12-02）** | 6 个后台页按契约 §8 迁移（users/logs/warnings/products/settings/dashboard），去自写 `<h2>`、分区归位；Login 为独立登录卡片页不套壳。契约校验 26 文件通过、build 成功、lint 0 错。详见 `dev_log.md` §19.27 |
+| ~~15~~ | ~~第 3 步：增强 PaginationBar~~ ✅ **已完成（2026-12-02）** | sizes 切换（10/20/50）回第 1 页、`useTable` 响应式 pageSize + 总数变化防越界，4 个列表页接入。契约校验/build/lint 全绿；浏览器实测待用户确认。详见 `dev_log.md` §19.28 |
+| ~~16~~ | ~~第 4 步：视觉打磨~~ ✅ **已完成（2026-12-02）** | 路由 meta 驱动菜单/面包屑、AdminLayout 去 inline style + 图标、主题令牌 + 页面卡片化、dashboard/Login 令牌化；契约 §5/§6#3/§8.5 回写。契约校验/build/lint 全绿。详见 `dev_log.md` §19.29 |
+| 17 | 第 5 步：浏览器逐页验收 | 用户侧确认 7 个页面视觉 + 交互（分页 sizes、搜索、增删改），AI 无法代劳 |
+
 ---
 
 ## 七、交接确认清单（接手人逐项打勾）
 
 - [ ] 已读本文、`AI-CODE-DISCIPLINE.md` 与 `FRONTEND-CONTRACT.md`
 - [ ] 已确认 P1–P4b 已完成，不要重做；用户管理 P0 #2 已浏览器确认闭环
-- [ ] 已跑 §3 验收命令，18 文件 96/96 通过，并跑过契约校验（接受 6 处存量违规、不会新增）
+- [ ] 已跑 §3 验收命令，18 文件 96/96 通过，并跑过契约校验（存量违规已清零，退出码 0）
 - [ ] 明白"新增项目类型只加包、不改 `src/`"是架构判据，不是偷懒
+- [ ] 知道界面产品化第 1 步已落地（`PageContainer.vue` + 契约 §8），第 2 步逐页迁移见 P5
 - [ ] 明白**契约优先**：契约里有的照抄、没有的才写、写完回写契约；发现存量违规只报告不顺手修
 - [ ] 知道 §4 新增 preset 的 6 步操作与 3 个坑提醒
 - [ ] 明白 P0 仅剩 MCP 重连 1 项需用户确认，AI 无法代劳

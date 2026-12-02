@@ -98,6 +98,44 @@ div.page-container
 
 ---
 
+## 五、登录页布局（2026-12-02 补充，源码证据）
+
+**取证**：`cdn.jsdelivr.net/gh/youlaitech/vue3-element-admin@master/src/views/login/index.vue`（Invoke-WebRequest 下载原始 SFC，26,617 字符；web_fetch 只能拿到文本节点，不能还原 class，故改用直下原文）。
+
+**真实 DOM 分层**：
+
+```
+div.login-page
+  ├─ div.login-toolbar        （主题切换/语言，本项目不需要）
+  └─ div.login-layout         （flex:1）
+       ├─ div.login-brand     （flex:0 0 65%，品牌区）
+       │    ├─ .login-brand__header    logo + 名称 + 版本号
+       │    └─ .login-brand__hero      tag「Enterprise Ready」+ 主文案 + 三个特性
+       └─ div.login-card      （flex:1，右侧表单）
+            └─ .login-card__inner
+                 ├─ 标题「欢迎回来」+ 描述
+                 ├─ el-form size="large"：用户名/密码带 prefix-icon
+                 ├─ 登录按钮
+                 └─ 其他登录方式
+  └─ footer（版权）
+```
+
+**可借鉴的设计**（已落地到 `yun_cang` 的 `Login.vue`）：
+
+| 模式 | 开源做法 | 本项目落地 |
+|---|---|---|
+| 分栏 | 桌面左品牌 `flex:0 0 65%` + 右表单卡 | 左 60% + 右表单卡 |
+| 品牌区 | 浅色渐变 + 网格纹理（`::before` 1px 网格）+ 版本号 tag | 同思路，品牌色渐变 + 32px 网格 + `Enterprise Ready` |
+| 表单区 | `size="large"`、输入框 `:prefix-icon`、44px 高、按钮 44px | 同款图标（User/Lock）+ 44px 按钮 |
+| 响应式 | `@media (max-width:1024px)` 改 column、隐藏 hero；`640px` 缩 padding | 同断点，同样隐藏 hero |
+| 页脚 | 版权沉底 | 同 |
+
+**不可照搬**：主题切换器、语言选择、验证码、扫码/统一认证、演示账号、UnoCSS class（`i-svg:`）、`color-mix` 之外的 SCSS 变量体系（本项目用 `tokens.css` CSS 变量，不用 SCSS 变量）。
+
+**纪律**：以后界面类问题一律先查本文；本文没有的按上述取证方式补充并回写（见 `AI-CODE-DISCIPLINE.md` §4.8）。
+
+---
+
 ## 相关文档
 
 - [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) — 布局契约将写在这里

@@ -180,8 +180,12 @@ node scripts/validate-project.js ../yun_cang
 | [MODULE-GENERATION-PROMPTS.md](MODULE-GENERATION-PROMPTS.md) | **新模块生成模板**：A 前端页 / B 前后端全功能 / C 只补后端 / D 只探查，四套可复制 Prompt + 三个必带坑提醒 |
 | [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) | **前端统一契约（写前端代码前必读）**：网络出口、分页参数、列表页骨架、搜索栏、表单、样式令牌；契约里有的照抄不许自造，没有的才写新代码并回写契约 |
 | [PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md](PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md) | **渐进式引入 TypeScript 规划（未执行）**：现状基线、es-plus 类型风险、tsconfig 配置、三档工作量（0.5–1.5h / 2–4h / 10–16h） |
-| [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md) | **开源后台布局规范调研**：vue3-element-admin 的页面壳/分区/令牌化规范，界面"从草稿到产品"的借鉴依据 |
-| [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md) | **最新交接（preset 改造完成后）**：生成器已从"云仓专用"变为"内核 + 可插拔项目类型包"；接手先读——当前基线、验收命令、新增 preset 操作指南、未闭环项 |
+| [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md) | **开源后台布局规范调研**：vue3-element-admin 的页面壳/分区/令牌化/登录页规范，界面"从草稿到产品"的借鉴依据 |
+| [REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md](REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md) | **开源样式分析 + 本地原文索引**：输入控件 focus 三态、滚动条/a/ul 重置的映射；界面样式问题先读这里，不现爬 |
+| [REFERENCE-vue3-element-admin-raw.scss](REFERENCE-vue3-element-admin-raw.scss) | **vue3-element-admin 样式原文本地缓存**（8 个文件约 1495 行）：布局/样式类问题的证据来源 |
+| [HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md](HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md) | **最新交接（前端地基与界面产品化完成后）**：当前主入口；接手先读——基线、验收命令、文档索引、未闭环项 |
+| [HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md](HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md) | **12-02 阶段复盘**：决策/坑/证据链/最终基线（契约优先、界面产品化、favicon、地基纪律） |
+| [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md) | **历史基线（preset 改造完成后）**：生成器从"云仓专用"变为"内核 + 可插拔项目类型包"的原始交接 |
 | [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md) | **preset 架构改造复盘**：7 个决策、7 个坑、验证证据、从 71 到 96 条测试的演进 |
 | [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md) | **用户管理表格空白修复复盘**：es-plus 字段映射根因（rows/records vs data/total）、方案 A 修复、build 验证、待浏览器确认 |
 | [HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md) | **上午交接（历史基线）**：MCP 接入 + 用户管理 + 当时的未闭环项；preset 改造后的最新状态看上面的 PRESET-COMPLETE |
