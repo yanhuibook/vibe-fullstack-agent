@@ -94,6 +94,11 @@
 > P4a ✅ 已完成（2026-12-01）：`build-skeleton-public.js` 支持 `--preset`（清单 `skeleton_public` 段），默认模式零回归；全量 90/90 通过，人复核通过。
 > P4b 最小验证版 ✅ 已完成（2026-12-01）：新增 `corporate-site` preset 全套包（清单/profile/骨架模块/News 模板/提示词），内核仅 2 处 fallback 补齐；全量 96/96 通过；真实调用模型验证校验链路生效、未写盘。完整企业官网功能待用户按需定义。
 > 归档交接 ✅ 已完成（2026-12-01）：新增 [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md) 与 [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md)；七层文档同步。下一步见新 HANDOFF §6。
+> 用户管理表格修复 ✅ 已闭环（2026-12-02）：用户浏览器确认 `/admin/users` 显示 2 条数据；HANDOFF P0 #2 标完成。
+> 契约优先 ✅ 已完成（2026-12-02）：新增 [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md)（前端统一契约）+ `scripts/validate-contract.js`（7 条规则），纪律 §4.6 落地；`yun_cang` 扫描出 6 处存量违规（未授权不自行修）。下一步按契约写新代码，存量收敛另开卡。
+> TS 规划 ✅ 已归档、未执行（2026-12-02）：新增 [PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md](PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md)（三档：0.5–1.5h / 2–4h / 10–16h）。执行档①需用户授权改 `yun_cang`。
+> 存量契约违规收敛 ✅ 已完成（2026-12-02）：6 处违规归零，契约校验退出码 0、build 通过、96/96 全绿；users 页迁回契约骨架。浏览器实测待用户确认（见 dev_log §19.24）。
+> 界面布局调研 ✅ 已完成、未落地（2026-12-02）：新增 [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md)；借鉴 vue3-element-admin 的页面壳 + 令牌化 + 智能分页；下一步按五步建议落地（需授权改 yun_cang）。
 
 ### 外部执行（CodeBuddy，2026-11-30 起）— 全部完成
 

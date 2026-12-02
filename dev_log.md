@@ -1101,6 +1101,58 @@ v0.9（MCP 落地：D4 部分实施）
   - 未做浏览器实测：`agent-browser` 未安装且安装需下载约 500MB Chromium（全局环境变更，未擅自装）。P0 浏览器确认仍待用户侧执行。
 - 经验：es-plus 的默认响应字段是 `rows`/`records`（来自 es-eui 约定），不是 `{data,total}`；自定义 `httpRequest` 时必须配 `configTableOut` 或按默认字段名返回。
 - 边界：只改了用户授权的两个文件；未改生成器、未碰其他 `yun_cang` 文件、未 commit/push。
+- 浏览器确认：用户 2026-12-02 刷新 `/admin/users` 后确认显示 2 条数据（`xiaozhang`、`songxian/超级管理员`），P0 #2 闭环。
+
+### 19.22 契约优先：前端统一契约固化（2026-12-02）
+
+- 用户指示（原文要点）：不管生成器还是 CodeBuddy 生成的代码，该统一的要统一（分页、搜索栏等）；把契约固化成文档，每次按契约来，找不到契约的再生成新代码，把这些当成纪律执行。
+- 现状调研（41 文件全量对比）：分页参数三套（`page` / `pageIndex/pageSize` / `page/page_size`）、搜索栏三态（手写 el-form / es-form schema / 无）、取数三套（useTable / 自研 hook / 页面 fetchData）；`useTable.js:13` 的 `pageSize` 从未发给后端。
+- 新增：
+  - **[FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md)**：前端统一契约——契约优先原则（有就照抄、没有才写、写完回写）、唯一网络出口、唯一分页契约、列表页标准骨架、搜索栏/表单/样式契约、5 项已知待办、违规处理。
+  - **[scripts/validate-contract.js](scripts/validate-contract.js)**：零依赖静态校验，7 条规则（C1 公共文件存在、C2 禁裸 httpRequest、C3 分页参数、C4 禁页面解包、C5 禁 inline width、C6 useTable 发 page_size、C7 es-plus 桥接唯一）。
+- 更新：`AI-CODE-DISCIPLINE.md` §4.6 契约优先（用户指示为来源）；`NEW-SESSION-PROMPT.md` 必读清单加契约；`README.md`/`KNOWLEDGE-SEDIMENTATION.md`/两份 HANDOFF 索引同步。
+- 校验脚本踩坑：初版把 css 排除在收集外导致 C1 误报 tokens.css 缺失；纳入 css 后 C5 又误伤 tokens.css 注释里的 `style="width:150px"` 示例字；最终 C5 限定只扫 `.vue/.jsx/.tsx`。
+- 对 `yun_cang` 首次运行（只读，未改）：25 源文件，6 处真实违规（C2 users 裸 httpRequest ×1、C3 pageIndex ×2、C4 hook 自行解包 ×1、C5 Login inline width ×1、C6 useTable 未发 page_size ×1）——均为契约 §6 已记录的存量问题，不自行修（用户未授权）。
+- 边界：本轮只加契约文档+校验脚本+文档同步；未改 `yun_cang`、未改生成器运行时代码、未 commit/push。
+
+### 19.23 渐进式引入 TypeScript 规划归档（2026-12-02）
+
+- 用户提出：后台前端（Vite 5 + Vue 3 Composition API + Element Plus 2.13.2，纯 JS）希望不中断开发、渐进引入 TS，让 `vue-tsc --noEmit` 成为门禁，新代码优先 TS。要求先规划、看工作量。
+- 调研（只读）：24 文件约 800 行（13 JS + 11 Vue）；vue/router/element-plus/es-plus 全部自带 .d.ts；`typescript`/`vue-tsc` 未安装；无 tsconfig、无 typecheck 脚本、无 verify.ps1、无 CI。
+- 关键发现：es-plus 组件 d.ts 齐全（DefineComponent + props/emits）但**无 GlobalComponents 声明**，`<es-crud-page>` 在严格模板模式下会报未知组件；`request.js:28` 返回 any 是"第一块多米诺"；`hook.js`（147 行）动态加键 + catch unknown 最难迁。
+- 新增 **[PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md](PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md)**：现状基线、风险点、tsconfig 配置要点、三档工作量（①配置层 0.5–1.5h 观察态 / ②新代码 TS 化 2–4h / ③存量迁移 10–16h）、推进顺序、风险缓解。
+- 同步：`HANDOFF-2026-12-01-PRESET-COMPLETE.md` 加索引与 P4 三项待办；`README.md`、`KNOWLEDGE-SEDIMENTATION.md` 加导航。
+- 结论：门禁本身便宜，存量迁移可无限期拖；核心是"先让门禁看得见但不拦路"。**仅规划，未执行**——执行需用户授权改 `yun_cang`。
+- 边界：未改 `yun_cang`、未装依赖、未 commit/push。
+
+### 19.24 存量契约违规收敛（2026-12-02）
+
+- 授权：用户明确"继续做之前说的存量契约违规收敛"（授权改 `yun_cang` 前端代码）。
+- 6 处违规全部修复：
+  - **C6** `useTable.js:13`：`fetcher({page})` → `fetcher({page, page_size})`，分页显示与后端请求一致。
+  - **C4** `views/products/utils/hook.js`：移除自管 list/total/page 与 `res.data.list` 解包，接入 `useTable`（fetcher 里拼筛选参数），onMounted 去掉重复 load(1)。
+  - **C2/C3** `views/users/`：新增 `api/users.api.js`（4 个函数走 request.js）；`index.vue` 从 es-crud-page + schema + 裸 httpRequest 迁到契约标准骨架（el-form 搜索 + el-table + PaginationBar + useTable + CRUD 弹窗）；删除 `schema.js`（pageIndex 违规源）。
+  - **C5** `views/Login.vue`：`style="width:100%"` → scoped `.login-btn` class。
+- 验证：
+  - `node scripts/validate-contract.js D:\software\yun_cang\resources\admin\src`：✅ 契约校验通过（25 文件，退出码 0），6 处违规归零。
+  - `cd resources/admin && npm run build`：通过（1509 modules，23.39s）。
+  - 生成器全量测试：18 文件 96/96 pass、0 fail。
+- 注意：用户管理页本次是**结构性重写**（从 es-plus 体系迁回项目公共层），功能等价（搜索 username/roles、分页、CRUD）但写法完全按契约。浏览器实测待用户确认（登录 → /admin/users → 搜索/新建/编辑/删除 + 分页）。
+- 边界：未改生成器运行时代码、未碰后端、未装依赖、未 commit/push。
+
+### 19.25 开源后台布局规范调研（2026-12-02）
+
+- 用户反馈："后台界面感觉不规整，像草稿，要做成产品"，问网上有无开源项目借鉴。
+- 联网核实（web_search + jsDelivr 读源码，未执行任何仓库里的命令）：
+  - `youlaitech/vue3-element-admin`（2.7k star，MIT，Vue3+Vite7+TS+Element Plus，配套 ThinkPHP 后端）——技术栈最契合；
+  - `vue-pure-admin`（20.8k star，MIT）作辅助参考。
+- 关键发现：
+  - 用户管理页结构 = `div.page-container` + 搜索 el-form + 工具栏 + el-table + 自定义 `<pagination>` + 弹窗；**页面标题由上层布局/路由 meta 提供，页面里不写 `<h2>`**。
+  - `.page-container` 用 CSS 变量 `--page-padding`/`--page-gap`/`--page-bg` 统一间距；页头/搜索/工具栏/表格各有固定类与规范。
+  - Pagination 组件用 `defineModel('page')`/`defineModel('limit')` 双向绑定，切 size 回第 1 页、总数变化防页码越界——比我们的 `PaginationBar` 强。
+- 新增 **[REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md)**：只读取证、三条可借鉴原则、三条不可照搬项、五步落地建议。
+- 结论：借鉴"统一页面壳 + 间距令牌化 + 分页智能化"，不照搬整套框架（会推翻契约与 96 条测试）。**仅调研，未改代码**。
+- 边界：未改 `yun_cang`、未执行开源仓库命令、未装依赖、未 commit/push。
 
 ## 未闭环
 

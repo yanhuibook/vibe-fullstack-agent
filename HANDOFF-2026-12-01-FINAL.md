@@ -147,6 +147,7 @@ $lines = @('{}','{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}')
 | 架构决策 D4/D5 与分阶段计划 | [ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md) · [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md) · [LOCAL-MODEL-评估-2026-11-28.md](LOCAL-MODEL-评估-2026-11-28.md) |
 | 可外包任务卡与回报模板 | [HANDOFF-CODEBUDDY-2026-11-30.md](HANDOFF-CODEBUDDY-2026-11-30.md) · [PROMPTS-CODEBUDDY-2026-11-30.md](PROMPTS-CODEBUDDY-2026-11-30.md) |
 | **多项目类型（preset）改造** | [HANDOFF-PRESET-2026-12-01.md](HANDOFF-PRESET-2026-12-01.md)（内核 + 可插拔类型包；P1 最小改造任务卡，后续卡按序执行） |
+| **用户管理表格空白修复** | [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md)（es-plus 字段映射；代码已修复待浏览器确认） |
 | 进度与流水 | [project_steps.md](project_steps.md) · [project_log.md](project_log.md) · [dev_log.md](dev_log.md) |
 | 生成器用法与安全红线 | [README.md](README.md) · [init-prompt.md](init-prompt.md) |
 
@@ -159,7 +160,7 @@ $lines = @('{}','{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}')
 | # | 事项 | 怎么做 |
 |---|---|---|
 | 1 | CodeBuddy 重连两个 MCP 并各问一次 | MCP 面板重连；问「看一下 `yc_products` 表结构」和「生成一个状态下拉的 es-form 配置」；连不上按使用手册 §8 排障 |
-| 2 | 浏览器确认 `/admin/users` 渲染与真实数据 | 登录 → `/admin/users` → 看是否显示 `songxian/超级管理员`；F12 看 console |
+| ~~2~~ | ~~浏览器确认 `/admin/users` 渲染与真实数据~~ ✅ **已完成（2026-12-02）** | 用户刷新后确认显示 2 条数据（`xiaozhang`、`songxian/超级管理员`）。修复归档见 [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md)。 |
 
 ### P1 · 功能完备性
 
@@ -175,7 +176,7 @@ $lines = @('{}','{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}')
 |---|---|---|
 | 6 | S4 闸门剩余 | ESLint 边界规则（views 不得直接 import request）、stylelint（禁 inline `style="width:"`）、`verify.ps1` 串起 php -l / PHPStan / build / 结构校验 / 冒烟 |
 | 7 | `get_routes` group 前缀缺陷 | think8-mcp 静态正则丢 `api/admin` 前缀；可选提 issue 或本地改 vendor 用 `Route::getRules()` |
-| 8 | 移除用户管理页的 `es-demo-note` 提示条 | 可选，后端已实现，提示条已过期 |
+| ~~8~~ | ~~移除用户管理页的 `es-demo-note` 提示条~~ ✅ **已完成（2026-12-01）** | 修复表格空白时已删除提示条与样式（见 `dev_log.md` §19.21） |
 
 ### P3 · 需决策/需资源
 
@@ -184,11 +185,11 @@ $lines = @('{}','{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}')
 | 9 | 是否把 es-plus 固化进生成器 | 先模板化三处适配（TS→JS、httpRequest、返回格式），重开 D4 评估（复查条件①：agent 主导的交互式生成） |
 | 10 | D5 离线降级档 | 需拿到 MiniCPM5-1B 的 GGUF 后再谈；离线档 T0 定位不变 |
 
-### P4 · 多项目类型（2026-12-01 新增）
+### P4 · 多项目类型（2026-12-01 新增，当日已完成）
 
 | # | 事项 | 说明 |
 |---|---|---|
-| 11 | 执行 preset 改造 P1 卡 | 见 [HANDOFF-PRESET-2026-12-01.md](HANDOFF-PRESET-2026-12-01.md)：加 `resolvePreset()` + 修 `src/init.js:136` 二次硬编码 + 离线单测；默认行为零回归。P2–P4 按序另开卡，不合并 |
+| ~~11~~ | ~~执行 preset 改造 P1 卡~~ ✅ **P1–P4b 全部完成（2026-12-01）** | 生成器已从"云仓专用"变为"内核 + 可插拔项目类型包"，全量 96/96 通过。最新入口：[HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md)；逐卡记录：[HANDOFF-PRESET-2026-12-01.md](HANDOFF-PRESET-2026-12-01.md) |
 
 ---
 

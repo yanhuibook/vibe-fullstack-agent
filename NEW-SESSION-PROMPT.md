@@ -9,16 +9,19 @@
 ## 复制区（从下一行开始，到本文末尾的 ``` 之前）
 
 ````text
-先读以下三份文档，读完再动手：
+先读以下四份文档，读完再动手：
 1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-01-PRESET-COMPLETE.md（preset 改造完成后的最新交接，主入口）
-2. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（AI 生成代码纪律总纲，含 §4.4 preset 纪律）
-3. D:\software\vibe-fullstack-agent\HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md（preset 改造完整复盘）
+2. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（纪律总纲，含 §4.4 preset 纪律、§4.6 契约优先）
+3. D:\software\vibe-fullstack-agent\FRONTEND-CONTRACT.md（前端统一契约——写前端代码前必读，契约里有的照抄不许自造）
+4. D:\software\vibe-fullstack-agent\HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md（preset 改造完整复盘）
 
 确认以下事实，不要重做：
 - 2026-12-01 已完成：两个 MCP 接入（think8-mcp 18 工具、es-plus 19 工具）、用户管理前后端全功能、文档归档、纪律总纲、最终交接。
 - 2026-12-01 还完成：多项目类型（preset）架构改造 P1–P4b，生成器从"云仓专用"变为"内核 + 可插拔项目类型包"；新增 `corporate-site` 最小验证版；全量 18 文件 96/96 通过。
 - 不要重做 P1–P4b、不要重做 S5 骨架化/PHPStan/模板逐字节校验/真实 --init 写入/用户管理前后端。
 - 新增项目类型的架构判据：只加包（presets/ + profiles/ + 骨架模块 + 模板目录 + 提示词 + 测试），不改 src/ 内核。若发现必须改内核，先停下报告。
+- **契约优先（用户明确指示）**：写前端代码前先读 FRONTEND-CONTRACT.md，契约里有的照抄、不许自造第二套；契约里没有的才写新代码，写完必须回写契约。单一网络出口 request.js，分页只有 page/page_size + useTable + PaginationBar。
+- 用户管理表格空白已修复（es-plus 字段映射 configTableOut），用户已浏览器确认显示 2 条数据，P0 #2 闭环。
 - 前台暂不引入 Tailwind CSS（作为 preset 包级选项，见 dev_log §19.14）。
 
 当前环境：

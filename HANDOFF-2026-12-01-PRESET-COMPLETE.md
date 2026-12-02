@@ -1,9 +1,10 @@
-# 交接：多项目类型（preset）架构改造完成（2026-12-01）
+# 交接：preset 架构改造完成 + 前端契约固化（2026-12-01/02）
 
-**适用**：P1–P4b 全部完成后的接手入口。本文自包含，读完即可开工。
+**适用**：**当前主入口**。P1–P4b preset 改造完成、用户管理表格修复闭环、前端统一契约固化（12-02）。本文自包含，读完即可开工。
 **性质**：接续层文档（七层沉淀体系）。回答"现在到哪了、还能做什么、怎么验收"。
-**复盘**：[HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md)（为什么这么定、踩了什么坑、验证证据）
-**纪律**：[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)（动手前必读）
+**复盘**：[HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md)（preset 改造）· [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md)（表格空白修复）
+**纪律**：[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)（动手前必读，含 §4.6 契约优先）
+**契约**：[FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md)（**写前端代码前必读**）
 **上游交接**：[HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md)（12-01 上午基线；本文是它之后的增量）
 
 ---
@@ -11,13 +12,16 @@
 ## 一、新会话开场白（直接复制给 AI）
 
 ```text
-先读 D:\software\vibe-fullstack-agent\HANDOFF-2026-12-01-PRESET-COMPLETE.md
-和 AI-CODE-DISCIPLINE.md，确认 2026-12-01 的 preset 架构改造（P1–P4b）已完成，
-全量测试 18 文件 96/96 通过，企业官网最小验证版已跑通且真实调用模型验证了校验链路。
+先读 D:\software\vibe-fullstack-agent\HANDOFF-2026-12-01-PRESET-COMPLETE.md、
+AI-CODE-DISCIPLINE.md、FRONTEND-CONTRACT.md，确认：
+- 2026-12-01 的 preset 架构改造（P1–P4b）已完成，全量测试 18 文件 96/96 通过；
+- 用户管理表格空白已修复，我已浏览器确认显示 2 条数据（P0 #2 闭环）；
+- 2026-12-02 前端统一契约已固化（FRONTEND-CONTRACT.md + scripts/validate-contract.js），
+  契约优先是最高纪律：契约里有的照抄，没有的才写新代码，写完回写契约。
 
 不要重做 P1–P4b，不要重新生成 yun_cang，不要改 src/ 内核除非我明确指定。
+写任何前端代码前先查 FRONTEND-CONTRACT.md；发现存量违规报告给我，不自行"顺手修"。
 下一步只做本文「六、未闭环项」里的任务，每完成一项立即跑对应验收命令。
-动手前先读 AI-CODE-DISCIPLINE.md，遵守硬边界与三层验收。
 不要 git commit / push，是否提交由我决定。
 ```
 
@@ -74,6 +78,11 @@ node scripts/validate-project.js ..\yun_cang --preset warehouse-mysql84
 node scripts/build-skeleton-public.js --check
 node scripts/build-skeleton-public.js --preset warehouse-mysql84 --check
 # 期望：两条输出一致（历史 drift 相同）
+
+# 前端契约校验（改前端代码后必跑）
+node scripts/validate-contract.js D:\software\yun_cang\resources\admin\src
+# 期望：退出码 0（存量 6 处违规已于 2026-12-02 全部收敛，见 dev_log §19.24）。
+# 任何新增违规都不允许，必须用契约写法修复。
 ```
 
 > 不要用 `npm start -- --project . --demo`，本机 npm 报 `EUNKNOWNCONFIG`，直接用 `node src/index.js ...`。
@@ -123,13 +132,18 @@ node src/index.js -- init <新目录> preset corporate-site
 | **12-01 上午基线** | [HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md)（MCP/用户管理/P0-P3） |
 | **preset 改造复盘** | [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md)（决策/坑/证据） |
 | **preset 任务卡** | [HANDOFF-PRESET-2026-12-01.md](HANDOFF-PRESET-2026-12-01.md)（P1–P4b 逐卡） |
-| **动手前纪律** | [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) |
+| **动手前纪律** | [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)（§4.6 契约优先） |
+| **前端统一契约** | [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md)（写前端代码前必读，契约里有的照抄） |
+| **契约校验脚本** | `scripts/validate-contract.js <admin-src-dir>`（退出码 0 才通过） |
+| **TS 渐进引入规划** | [PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md](PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md)（仅规划未执行；三档工作量 0.5–1.5h / 2–4h / 10–16h） |
+| **界面布局参考** | [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md)（vue3-element-admin 页面壳/令牌化规范；界面从草稿到产品的借鉴依据） |
 | **知识怎么沉淀** | [KNOWLEDGE-SEDIMENTATION.md](KNOWLEDGE-SEDIMENTATION.md) |
 | **新会话开场** | [NEW-SESSION-PROMPT.md](NEW-SESSION-PROMPT.md) |
 | **逐条流水** | [dev_log.md](dev_log.md) §19.13–19.19 |
 | **进度勾选** | [project_steps.md](project_steps.md) |
 | **生成器用法** | [README.md](README.md) |
 | **前台 Tailwind 决策** | `dev_log.md` §19.14（暂不引入，作为 preset 包级选项） |
+| **用户管理表格空白修复** | [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md)（es-plus 字段映射根因与修复；待浏览器确认） |
 
 ---
 
@@ -140,7 +154,7 @@ node src/index.js -- init <新目录> preset corporate-site
 | # | 事项 | 怎么做 |
 |---|---|---|
 | 1 | CodeBuddy 重连两个 MCP 并各问一次 | MCP 面板重连；问「看一下 `yc_products` 表结构」和「生成一个状态下拉的 es-form 配置」 |
-| 2 | 浏览器确认 `/admin/users` 渲染与真实数据 | 登录 → `/admin/users` → 看是否显示 `songxian/超级管理员`；F12 看 console |
+| ~~2~~ | ~~浏览器确认 `/admin/users` 渲染与真实数据~~ ✅ **已完成（2026-12-02）** | 用户刷新后确认显示 2 条数据（`xiaozhang`、`songxian/超级管理员`）。修复归档见 [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md)。 |
 
 ### P1 · 企业官网补全（需用户定义需求）
 
@@ -150,30 +164,40 @@ node src/index.js -- init <新目录> preset corporate-site
 | 4 | 前台视觉方案落地 | 按 §19.14 决策，用骨架 `site.css` + `visual_spec`，不引入 Tailwind |
 | 5 | 用新 preset 真实生成一次并写盘 | 当前只验证了"校验拦截未写盘"；需完整生成 → 装依赖 → 建库 → 构建 → 浏览器验 |
 
-### P2 · 工程闸门（未变）
+### P2 · 工程闸门（12-02 收窄）
 
 | # | 事项 | 说明 |
 |---|---|---|
-| 6 | S4 闸门剩余 | ESLint 边界规则（views 不得直接 import request）、stylelint（禁 inline `style="width:"`）、`verify.ps1` |
-| 7 | `get_routes` group 前缀缺陷 | think8-mcp 静态正则丢 `api/admin` 前缀；可选提 issue 或本地改 vendor |
+| 6 | S4 闸门剩余（**范围收窄**） | `scripts/validate-contract.js` 已覆盖原 S4 的部分能力：C5=禁 inline width（原 stylelint 职责）、C2/C3/C4=请求与分页边界（原 ESLint 职责）。剩余：把这些规则接进 `verify.ps1` 串起 php -l / PHPStan / build / 结构校验 / 契约校验 / 冒烟；是否还需独立 ESLint/stylelint 由用户定 |
+| ~~7~~ | ~~存量契约违规收敛~~ ✅ **已完成（2026-12-02）** | 6 处违规全部修复：users 页迁回契约骨架（新增 `api/users.api.js`、删 `schema.js`）、`hook.js` 接入 useTable、`useTable` 发 page_size、Login 去 inline width。契约校验退出码 0、build 通过、96/96 全绿。详见 `dev_log.md` §19.24。**浏览器实测待用户确认** |
+| 8 | `get_routes` group 前缀缺陷 | think8-mcp 静态正则丢 `api/admin` 前缀；可选提 issue 或本地改 vendor |
 
 ### P3 · 其他（未变）
 
 | # | 事项 | 说明 |
 |---|---|---|
-| 8 | es-plus 是否固化进生成器 | 重开 D4 评估（当前结论：不进主链路） |
-| 9 | D5 离线降级档 | 需拿到 MiniCPM5-1B 的 GGUF 后再谈 |
+| 9 | es-plus 是否固化进生成器 | 重开 D4 评估（当前结论：不进主链路）。注意：契约优先已规定 es-plus 只能经 `main.js` 桥接，固化评估须以此为前提 |
+| 10 | D5 离线降级档 | 需拿到 MiniCPM5-1B 的 GGUF 后再谈 |
+
+### P4 · 前端 TypeScript 化（2026-12-02 新增规划，未执行）
+
+| # | 事项 | 说明 |
+|---|---|---|
+| 11 | 档① 最小门禁（观察态） | 见 [PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md](PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md) §6：装 `typescript`/`vue-tsc` + `tsconfig.json`（allowJs/checkJs:false）+ `typecheck` 脚本 + `verify.ps1`；**0.5–1.5h**，typecheck 独立于 build 不阻断开发。需用户授权改 `yun_cang` |
+| 12 | 档② 新代码强制 TS | 新模块用 `lang="ts"`，写进契约与纪律；补 `components.d.ts`/`env.d.ts`；2–4h |
+| 13 | 档③ 存量迁移 | 24 文件约 800 行，10–16h；先迁 `request.js`/`useTable.js` 解锁全链路 any；清零后 typecheck 升硬门禁 |
 
 ---
 
 ## 七、交接确认清单（接手人逐项打勾）
 
-- [ ] 已读本文与 `AI-CODE-DISCIPLINE.md`
-- [ ] 已确认 P1–P4b 已完成，不要重做
-- [ ] 已跑 §3 验收命令，18 文件 96/96 通过
+- [ ] 已读本文、`AI-CODE-DISCIPLINE.md` 与 `FRONTEND-CONTRACT.md`
+- [ ] 已确认 P1–P4b 已完成，不要重做；用户管理 P0 #2 已浏览器确认闭环
+- [ ] 已跑 §3 验收命令，18 文件 96/96 通过，并跑过契约校验（接受 6 处存量违规、不会新增）
 - [ ] 明白"新增项目类型只加包、不改 `src/`"是架构判据，不是偷懒
+- [ ] 明白**契约优先**：契约里有的照抄、没有的才写、写完回写契约；发现存量违规只报告不顺手修
 - [ ] 知道 §4 新增 preset 的 6 步操作与 3 个坑提醒
-- [ ] 明白 P0 两项需用户确认，AI 无法代劳
+- [ ] 明白 P0 仅剩 MCP 重连 1 项需用户确认，AI 无法代劳
 - [ ] 知道不自行 commit/push，是否提交由项目所有者决定
 
 ---

@@ -139,6 +139,18 @@
 2. 自定义 `httpRequest` 返回 `{data, total}` 时，必须在 `tableOptions` 配 `configTableOut: { total:'total', tableData:'data', pageSize:'pageSize', current:'pageIndex' }`，或按默认字段名返回。二者只做其一，不要同时改两处。
 3. 后端接口正常返回 ≠ 表格会显示。验收必须到浏览器实测，不能只验 API + build。
 
+### 4.6 契约优先（2026-12-02 新增，最高优先级）
+
+【来源：**用户明确指示**——"不管生成器生成的代码还是 CodeBuddy 要生成的代码，有些是该统一的……不要重复造轮子，最好把契约固化成文档，每次按契约来，找不到契约的再生成新代码，把写的这些当成纪律来执行"。落地：[FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md)，历史教训见 [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md)】
+
+1. **先查契约，再写代码**：任何前端代码（生成器模板 / CodeBuddy / MCP / 人工）动手前先读 `FRONTEND-CONTRACT.md`。契约里有的，**照抄，不许自造第二套**；契约里没有的，才准写新代码。
+2. **新代码必须回写契约**：写了契约没覆盖的新模式，完成后必须把该模式补进 `FRONTEND-CONTRACT.md` 和本节，否则视为未完成。
+3. **禁止并行实现**：同一功能（分页、搜索栏、请求封装、表格取数、样式令牌）不许存在两套写法。发现已有两套立即报告，不要再加第三套。
+4. **唯一网络出口**：所有请求走 `src/utils/request.js`；es-plus 只能经 `main.js` 的 `esPlusHttpRequest` 桥接；禁止页面 import 裸 `httpRequest` 或直连 `fetch`/`axios`。
+5. **唯一分页契约**：请求参数只有 `page` / `page_size`，响应解包只用 `useTable`，分页控件只用 `PaginationBar`。
+6. **机器校验**：每次前端改动后跑 `node scripts/validate-contract.js <admin-src-dir>`，退出码必须为 0（存量违规除外，须逐条说明理由）。
+7. **存量违规不自行修**：发现历史代码违反契约，报告给用户，不"顺手修一下"扩大范围（除非用户明确授权）。
+
 ---
 
 ## 五、环境操作纪律（历史教训固化）

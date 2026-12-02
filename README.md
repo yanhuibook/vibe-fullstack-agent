@@ -178,8 +178,12 @@ node scripts/validate-project.js ../yun_cang
 | [HANDOFF-PRESET-2026-12-01.md](HANDOFF-PRESET-2026-12-01.md) | **多项目类型（preset）改造交接**：从"云仓专用"到"内核 + 可插拔类型包"；P1 最小改造任务卡（含可改文件、验收命令、禁止事项、回报模板） |
 | [NEW-SESSION-PROMPT.md](NEW-SESSION-PROMPT.md) | **新会话 Prompt**：整段复制即可开场，自包含背景与硬边界（换 AI/新会话第一件事） |
 | [MODULE-GENERATION-PROMPTS.md](MODULE-GENERATION-PROMPTS.md) | **新模块生成模板**：A 前端页 / B 前后端全功能 / C 只补后端 / D 只探查，四套可复制 Prompt + 三个必带坑提醒 |
+| [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) | **前端统一契约（写前端代码前必读）**：网络出口、分页参数、列表页骨架、搜索栏、表单、样式令牌；契约里有的照抄不许自造，没有的才写新代码并回写契约 |
+| [PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md](PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md) | **渐进式引入 TypeScript 规划（未执行）**：现状基线、es-plus 类型风险、tsconfig 配置、三档工作量（0.5–1.5h / 2–4h / 10–16h） |
+| [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md) | **开源后台布局规范调研**：vue3-element-admin 的页面壳/分区/令牌化规范，界面"从草稿到产品"的借鉴依据 |
 | [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md) | **最新交接（preset 改造完成后）**：生成器已从"云仓专用"变为"内核 + 可插拔项目类型包"；接手先读——当前基线、验收命令、新增 preset 操作指南、未闭环项 |
 | [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md) | **preset 架构改造复盘**：7 个决策、7 个坑、验证证据、从 71 到 96 条测试的演进 |
+| [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md) | **用户管理表格空白修复复盘**：es-plus 字段映射根因（rows/records vs data/total）、方案 A 修复、build 验证、待浏览器确认 |
 | [HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md) | **上午交接（历史基线）**：MCP 接入 + 用户管理 + 当时的未闭环项；preset 改造后的最新状态看上面的 PRESET-COMPLETE |
 | [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) | **AI 生成代码纪律总纲**：8 条禁止、外包纪律、硬边界、可外包/必须人做清单、环境教训、三层验收、MCP 纪律、变更检查清单（接手先读） |
 | [MCP-评估-2026-11-28.md](MCP-评估-2026-11-28.md) | **决策 D4**：要不要接 Element Plus / ThinkPHP 的 MCP 省 token（含实测分桶、成本公式、验证实验；2026-12-01 回填 E1 实测与实施状态） |
