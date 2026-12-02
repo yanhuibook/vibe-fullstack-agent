@@ -1,0 +1,33 @@
+{
+  "targetDir": "app/validate",
+  "lineEnding": "\n",
+  "files": {
+    "NewsValidate.php": {
+      "template": "validate.tpl",
+      "vars": {
+        "uses": "",
+        "docblock": "/**\n * 新闻字段校验\n */",
+        "class": "NewsValidate",
+        "body": "    protected $rule = [\n        'title' => 'require|max:200',\n        'category_id' => 'number',\n        'status' => 'in:published,draft'\n    ];\n\n    protected $message = [\n        'title.require' => '标题不能为空',\n        'title.max' => '标题不能超过200字符'\n    ];"
+      }
+    },
+    "ProductValidate.php": {
+      "template": "validate.tpl",
+      "vars": {
+        "uses": "",
+        "docblock": "/**\n * 产品字段校验\n */",
+        "class": "ProductValidate",
+        "body": "    protected $rule = [\n        'name' => 'require|max:200',\n        'status' => 'in:on_sale,draft',\n        'featured' => 'number'\n    ];\n\n    protected $message = [\n        'name.require' => '产品名称不能为空'\n    ];"
+      }
+    },
+    "CaseValidate.php": {
+      "template": "validate.tpl",
+      "vars": {
+        "uses": "",
+        "docblock": "/**\n * 案例字段校验\n */",
+        "class": "CaseValidate",
+        "body": "    protected $rule = [\n        'title' => 'require|max:200',\n        'status' => 'in:published,draft',\n        'featured' => 'number'\n    ];\n\n    protected $message = [\n        'title.require' => '案例标题不能为空'\n    ];"
+      }
+    }
+  }
+}

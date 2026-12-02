@@ -4,7 +4,7 @@
     "id": "thinkphp-public-site-vue-admin-corporate-mysql84",
     "name": "企业官网内容管理系统",
     "status": "ready-for-generation",
-    "reference_summary": "最小验证版：公开首页 + 新闻列表 + 后台新闻管理，证明新增 preset 只加包、不改内核。"
+    "reference_summary": "完整版：公开首页/新闻/产品/案例/关于/联系 + 后台新闻(含分类)/产品/案例/设置管理；新增项目类型只加包不改内核，公开站样式用骨架 site.css + visual_spec。"
   },
   "stack": {
     "backend": {
@@ -26,12 +26,23 @@
   "architecture": {
     "public_site": {
       "renderer": "ThinkPHP server-rendered templates",
-      "routes": ["/", "/news", "/news/{id}"],
+      "routes": ["/", "/news", "/news/{id}", "/products", "/products/{id}", "/cases", "/cases/{id}", "/about", "/contact"],
       "content_rules": [
-        "The public homepage shows hero, company intro, core business cards, latest 3 news items, and contact info from settings.",
-        "Public pages render published news only; never expose drafts, admin data, or user-level data.",
-        "News list is read from MySQL on page render; do not hard-code demo news."
-      ]
+        "The public homepage shows hero, company intro, core business cards, latest 3 published news items, featured products/cases, and contact info from settings.",
+        "Public pages render published news, on-sale products and published cases only; never expose drafts, admin data, or user-level data.",
+        "News/case lists and product list are read from MySQL on page render; do not hard-code demo records.",
+        "News list and detail support filtering by category via yc_news_categories; category list is read from MySQL, not hard-coded.",
+        "About page renders company intro from settings; contact page reads contact_address/contact_phone/contact_email from settings and has no form submission or external delivery.",
+        "Public pages share public/static/site.css; colors and site name come from visual_spec, not per-page styles."
+      ],
+      "visual_spec": {
+        "primary_color": "#ffc800",
+        "text_color": "#212529",
+        "text_muted": "#6c757d",
+        "section_padding_y": "5rem",
+        "card_grid_min": "280px",
+        "site_name": "云仓企业官网"
+      }
     },
     "admin": {
       "renderer": "Vue 3 SPA",
@@ -65,11 +76,11 @@
     }
   },
   "data_model": {
-    "tables": ["yc_news", "yc_settings"],
+    "tables": ["yc_news", "yc_news_categories", "yc_products", "yc_cases", "yc_settings"],
     "news_fields": {
       "id": "BIGINT PRIMARY KEY AUTO_INCREMENT",
       "title": "VARCHAR(200) NOT NULL",
-      "category": "VARCHAR(50) NOT NULL",
+      "category_id": "BIGINT NOT NULL DEFAULT 0",
       "summary": "VARCHAR(500)",
       "content": "TEXT",
       "cover_image": "VARCHAR(255)",
@@ -78,18 +89,51 @@
       "created_at": "DATETIME",
       "updated_at": "DATETIME"
     },
+    "news_category_fields": {
+      "id": "BIGINT PRIMARY KEY AUTO_INCREMENT",
+      "name": "VARCHAR(100) NOT NULL",
+      "sort": "INT NOT NULL DEFAULT 0",
+      "created_at": "DATETIME",
+      "updated_at": "DATETIME"
+    },
+    "product_fields": {
+      "id": "BIGINT PRIMARY KEY AUTO_INCREMENT",
+      "name": "VARCHAR(200) NOT NULL",
+      "category": "VARCHAR(50)",
+      "summary": "VARCHAR(500)",
+      "content": "TEXT",
+      "cover_image": "VARCHAR(255)",
+      "status": "VARCHAR(20) NOT NULL DEFAULT 'on_sale'",
+      "featured": "TINYINT NOT NULL DEFAULT 0",
+      "published_at": "DATETIME",
+      "created_at": "DATETIME",
+      "updated_at": "DATETIME"
+    },
+    "case_fields": {
+      "id": "BIGINT PRIMARY KEY AUTO_INCREMENT",
+      "title": "VARCHAR(200) NOT NULL",
+      "client": "VARCHAR(100)",
+      "summary": "VARCHAR(500)",
+      "content": "TEXT",
+      "cover_image": "VARCHAR(255)",
+      "status": "VARCHAR(20) NOT NULL DEFAULT 'published'",
+      "featured": "TINYINT NOT NULL DEFAULT 0",
+      "published_at": "DATETIME",
+      "created_at": "DATETIME",
+      "updated_at": "DATETIME"
+    },
     "settings": {
-      "keys": ["site_name", "site_logo", "contact_address", "contact_phone", "contact_email", "seo_title", "seo_description"]
+      "keys": ["site_name", "site_logo", "contact_address", "contact_phone", "contact_email", "seo_title", "seo_description", "company_intro"]
     }
   },
   "modules": {
-    "public": ["home", "news_list", "news_detail"],
-    "admin": ["dashboard", "news"]
+    "public": ["home", "news_list", "news_detail", "product_list", "product_detail", "case_list", "case_detail", "about", "contact"],
+    "admin": ["dashboard", "news", "news_category", "product", "case"]
   },
   "security": {
     "no_default_admin": "true",
     "no_self_registration": "true",
     "no_real_env": "true",
-    "public_exposure": "published news content only; no admin data or drafts"
+    "public_exposure": "published news / on-sale products / published cases only; no admin data, drafts, or user-level data"
   }
 }

@@ -335,7 +335,7 @@ app/controller/api/Auth.php、app/middleware/AdminAuth.php、app/service/Operati
 
 ### 6.7 仍待验证 / 待决定
 
-1. **`/admin/<path>` 通配**：`route/app.php` 的 `pattern(['path' => '.*'])` 兜底 SPA 路由。已实测 `GET /admin/dashboard` 返回 200（通配生效），建议再在浏览器里对后台嵌套路由按一次 F5 确认。
+1. **`/admin/<path>` 通配**：`route/app.php` 的 `pattern(['path' => '.*'])` 兜底 SPA 路由。已实测 `GET /admin/dashboard` 返回 200；2026-12-02 用户已在浏览器逐页验收（含嵌套路由 F5），P0 #2 全部通过。
 2. **生成项目 README 与目录实际不符 → 已解决（2026-11-30）**：S2 建出了 `app/model/`、`app/validate/`（另有 `app/exception/`、`app/support/`），README 的目录结构已按实际逐条校正（CodeBuddy 任务卡 C1）；`template/` 始终未使用，公开站点模板在 `view/`。
 3. **`MailService` 未实现发送**：生成时未内置第三方 SMTP 库，需选定（如 PHPMailer）后在 `app/service/MailService.php` 补发送逻辑，仍从 `env` 读凭据。
 4. **未单独提供 `GET /api/public/stats`**：公开统计由 `app/controller/Index.php` 在模板渲染时实时聚合，已满足“不硬编码”要求；如需独立 JSON 接口需另加。
@@ -579,5 +579,20 @@ cd resources\admin; npm run build
 ### 9.4 已知边界
 
 - 页面里有一条黄色提示条（`es-demo-note`）写"后端未实现"——这是生成时加的，后端现已实现，可删但不影响功能。
-- 浏览器内登录态 + CSRF 端到端测试未做（需真实密码，未硬编码凭据）。登录后访问 `/admin/users` 看到 `songxian / 超级管理员` 即全通。
+- 浏览器已确认 `/admin/users` 显示 2 条数据（`xiaozhang`、`songxian / 超级管理员`）；但 HTTP 层登录态 + CSRF 端到端测试仍未做（需真实密码，未硬编码凭据）。
 - 完整复盘见 [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md)。
+
+## 10. S4 全量闸门 `verify.ps1`（2026-12-02）
+
+项目根 `D:\software\yun_cang\verify.ps1` 收集式串起六项闸门，全部跑完再汇总；任一 FAIL 退出码 1。
+
+```powershell
+cd D:\software\yun_cang
+pwsh -NoProfile -File .\verify.ps1
+```
+
+- 串联顺序：`php -l`（59 文件）→ PHPStan（level 7）→ `npm run build` → `validate-project.js` → `validate-contract.js`（含 C8）→ HTTP 冒烟。
+- HTTP 冒烟默认检查 `http://localhost:8000`：`/favicon.svg`=200、`/favicon.ico`=404、`/admin/login`=200；8000 未监听时标 SKIP，可用 `-SkipSmoke` / `-SmokeBaseUrl` 调整。
+- 实测 2026-12-02：6/6 PASS；未纳入 ESLint/stylelint（用户确认）。
+- 参数：`-ProjectRoot`、`-ToolRepo`、`-Php`、`-SmokeBaseUrl`、`-SkipSmoke`。
+

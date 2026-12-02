@@ -272,6 +272,35 @@ class LowStockEmail
   assert.ok(problems.some((p) => p.includes('$this->ask()')), problems.join('\n'));
 });
 
+test('不传 allowedCommands 时保留模型产出的合法命令（云仓零回归）', () => {
+  const files = baseFiles();
+  files.push({ path: 'app/command/LowStockEmail.php', content: '<?php // ok\n' });
+  const { files: merged, removed } = injectSkeleton(files);
+  assert.deepEqual(removed, []);
+  assert.ok(merged.some((file) => file.path === 'app/command/LowStockEmail.php'));
+});
+
+test('传入 allowedCommands 时剔除白名单外的模型多余命令', () => {
+  const files = baseFiles();
+  files.push({ path: 'app/command/CreateAdmin.php', content: '<?php $this->ask();\n' });
+  files.push({ path: 'app/command/Migrate.php', content: '<?php // model version\n' });
+  const allowed = ['app/command/AdminBootstrap.php', 'app/command/Migrate.php', 'app/command/RuleScan.php', 'app/command/RuleGrant.php'];
+  const { files: merged, removed } = injectSkeleton(files, { allowedCommands: allowed });
+  assert.deepEqual(removed, ['app/command/CreateAdmin.php']);
+  assert.ok(!merged.some((file) => file.path === 'app/command/CreateAdmin.php'));
+  assert.ok(merged.some((file) => file.path === 'app/command/Migrate.php'));
+});
+
+test('CLI 解构 injectSkeleton 返回值时包含 removed（防 removed is not defined 回退）', async () => {
+  const fs = await import('node:fs/promises');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const src = await fs.readFile(path.join(root, 'src/init.js'), 'utf8');
+  assert.match(src, /const \{ files, injected, overwritten, removed \} = injectSkeleton\(/);
+  assert.match(src, /if \(removed\.length\)/);
+});
+
 test('检出错误的 vite base 与入口路径', () => {
   const files = baseFiles();
   const vite = files.find((file) => file.path === 'resources/admin/vite.config.js');

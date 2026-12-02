@@ -31,6 +31,11 @@ test('rejects duplicate paths and missing env example', () => {
   assert.throws(() => validateGeneratedFiles([{ path: 'README.md', content: 'x' }, { path: 'composer.json', content: '{}' }]));
 });
 
+test('accepts favicon.svg produced by the model before skeleton injection', () => {
+  const svg = { path: 'public/favicon.svg', content: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' };
+  assert.equal(validateGeneratedFiles([...base, svg]).length, 4);
+});
+
 test('模板注入覆盖全部参数化文件', async () => {
   const appRoot = fileURLToPath(new URL('..', import.meta.url));
   const { files, injected, overwritten } = await injectTemplates(base, appRoot);

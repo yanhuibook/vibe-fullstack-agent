@@ -9,7 +9,7 @@ import { loadTemplates, renderTemplates } from './render.js';
 const MAX_FILES = 200;
 const MAX_FILE_BYTES = 80_000;
 const MAX_TOTAL_BYTES = 200_000_000;
-const ALLOWED_EXTS = new Set(['.php', '.json', '.js', '.mjs', '.cjs', '.vue', '.css', '.scss', '.html', '.md', '.sql', '.xml', '.yml', '.yaml', '.txt']);
+const ALLOWED_EXTS = new Set(['.php', '.json', '.js', '.mjs', '.cjs', '.vue', '.css', '.scss', '.html', '.md', '.sql', '.xml', '.yml', '.yaml', '.txt', '.svg']);
 const ALLOWED_BASENAMES = new Set(['.gitignore', '.env.example', '.htaccess', '.gitkeep', 'think']);
 const BLOCKED_PARTS = new Set(['.git', 'node_modules', 'vendor', 'dist', 'build', 'coverage']);
 
@@ -157,7 +157,7 @@ export async function generateProject({ targetInput, profile, profilePath, prese
   const injectSkeleton = skeletonModule?.injectSkeleton ?? defaultInjectSkeleton;
   const validateGeneratedStructure = skeletonModule?.validateGeneratedStructure ?? defaultValidateGeneratedStructure;
   const templated = await injectTemplates(modelFiles, appRoot, preset?.templatesDir);
-  const { files, injected, overwritten } = injectSkeleton(templated.files);
+  const { files, injected, overwritten, removed } = injectSkeleton(templated.files);
   const problems = validateGeneratedStructure(files);
 
   const manualSteps = Array.isArray(parsed.manual_steps) ? parsed.manual_steps.map(String) : [];
@@ -174,6 +174,7 @@ export async function generateProject({ targetInput, profile, profilePath, prese
     if (injected.length) console.log(`补齐：${injected.join('、')}`);
     if (overwritten.length) console.log(`以骨架为准覆盖：${overwritten.join('、')}`);
   }
+  if (removed.length) console.log(`\n=== 剔除模型多余产出 ===\n- ${removed.join('、')}`);
 
   if (problems.length) {
     console.log('\n=== 生成结果未通过结构校验 ===');

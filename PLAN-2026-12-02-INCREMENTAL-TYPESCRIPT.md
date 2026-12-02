@@ -6,7 +6,7 @@
 **触发**：用户提出——"当前后台前端是 Vite 5 + Vue 3（Composition API）+ Element Plus 2.13.2，纯 JavaScript，无 TS 配置。希望不中断现有开发、渐进式引入 TypeScript，让 `vue-tsc --noEmit` 成为类型检查门禁，后续新代码和新模块优先 TS。"
 **流水**：[dev_log.md](dev_log.md) §19.23
 **纪律**：[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)（§4.6 契约优先——TS 化也要守契约）
-**最新交接**：[HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md)
+**最新交接**：[HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md)
 
 > 本文只规划不执行。执行时按 §6 三档顺序推进，每档单独开卡、单独验收。
 
@@ -32,7 +32,7 @@
 | 工具链 | `typescript`、`vue-tsc` **均未安装** | `node_modules` 检查 |
 | tsconfig | 不存在 | 目录扫描 |
 | typecheck 脚本 | 不存在（`package.json` 只有 `dev`/`build`） | `package.json:6-9` |
-| verify.ps1 | 不存在（规划于 `ARCHITECTURE-PLAN-2026-11-27.md:349-354`，未闭环） | 全仓搜索 |
+| verify.ps1 | **已存在（2026-12-02）**：`D:\software\yun_cang\verify.ps1`，六闸门 6/6 PASS，尚未含 typecheck | 主交接 §五 P1 #4；本规划 §六 |
 | CI 配置 | 不存在 | `.github/workflows` 扫描 |
 | Vue | 3.5.46，自带类型 | `package.json types=dist/vue.d.ts` |
 | vue-router | 4.6.5，自带类型 | `types=dist/vue-router.d.mts` |
@@ -124,20 +124,20 @@
 
 | 档位 | 文件改动 | 工时 | 内容 |
 |---|---|---|---|
-| **① 配置层（最小门禁·观察态）** | 新增 `tsconfig.json` + `env.d.ts` + 改 `package.json`（加 `typecheck`）+ `npm i -D typescript vue-tsc` + 新建 `verify.ps1` = 3–4 文件 | **0.5–1.5h**（不含离线取包） | typecheck **独立于 build**，先观察不阻断 |
+| **① 配置层（最小门禁·观察态）** | 新增 `tsconfig.json` + `env.d.ts` + 改 `package.json`（加 `typecheck`）+ `npm i -D typescript vue-tsc` + 把 `typecheck` 接进**已存在的** `verify.ps1` = 3–4 文件 | **0.5–1.5h**（不含离线取包） | typecheck **独立于 build**，先观察不阻断；`verify.ps1` 六闸门已于 12-02 落地 |
 | **② 新代码 TS 化** | 存量 0 改动；新文件用 `lang="ts"`；补 1–2 个类型文件（`src/types/api.ts`、`components.d.ts`） | **2–4h** | 约定 + 首批踩坑（GlobalComponents、element-plus global 引用） |
 | **③ 存量迁移** | 24 文件全转，分三批：热点 5 个（`request`/`useTable`/`main`/`router`/`hook`）→ API 8 个 + `enums`/`schema` → 11 个 Vue | **10–16h** | 见 §3.2 热点表 |
 
 ### 推进顺序
 
-1. **档①**：装门禁但**观察态**——typecheck 独立、不进 build、verify.ps1 收集式不遇错即停
+1. **档①**：装门禁但**观察态**——typecheck 独立、不进 build；把 typecheck 加进**已存在**的 `verify.ps1`（收集式不遇错即停）
 2. **档②**：立规矩——新代码/新模块强制 TS，写进 `FRONTEND-CONTRACT.md` 和 `AI-CODE-DISCIPLINE.md`
 3. **档③**：按收益迁移存量——先 `request.js` + `useTable.js`（解锁全链路 any）→ `hook.js` → 路由与 Vue → 清零后把 typecheck 升级为硬门禁并进 build/CI
 
 ### 门禁接入点
 
 - `package.json` scripts：加 `"typecheck": "vue-tsc --noEmit"`（过渡期**不塞进 build**）
-- 项目根 `verify.ps1`：串 typecheck + build + 后端检查（php -l / PHPStan / `validate-project.js` / `validate-contract.js` / 冒烟）
+- 项目根 `verify.ps1`：**已存在**（六闸门 6/6 PASS）；档①只把 typecheck 加入串联列表（php -l / PHPStan / build / `validate-project.js` / `validate-contract.js` / 冒烟）
 - CI（可选）：新建 `.github/workflows/verify.yml`，先 `continue-on-error:true`，清零后转硬门禁
 - 过渡方案：verify.ps1 收集式（跑完所有检查再按 `$LASTEXITCODE` 退出），不遇错即停
 
@@ -165,5 +165,5 @@
 
 - [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) — TS 化必须继续遵守的前端契约
 - [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — §4.6 契约优先
-- [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md) — 最新交接（本规划待并入其未闭环项）
+- [HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md) — 当前主交接（本规划档①仍在其未闭环项）
 - [dev_log.md](dev_log.md) §19.23 — 本规划的流水记录

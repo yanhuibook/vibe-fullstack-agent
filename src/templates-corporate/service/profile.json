@@ -1,0 +1,24 @@
+{
+  "targetDir": "app/service",
+  "lineEnding": "\n",
+  "files": {
+    "AuthService.php": {
+      "template": "service.tpl",
+      "vars": {
+        "uses": "use app\\model\\Admin;",
+        "docblock": "/**\n * 后台认证：会话读写、密码校验、CSRF\n */",
+        "class": "AuthService",
+        "body": "    public static function login($data)\n    {\n        $admin = Admin::where('username', $data['username'] ?? '')->find();\n        if (!$admin || !password_verify((string) ($data['password'] ?? ''), $admin['password_hash'])) {\n            return ['code' => 1, 'message' => '用户名或密码错误'];\n        }\n        \\think\\facade\\Session::set('admin_id', $admin['id']);\n        \\think\\facade\\Session::set('csrf_token', bin2hex(random_bytes(16)));\n        return ['code' => 0, 'data' => ['csrf_token' => \\think\\facade\\Session::get('csrf_token')]];\n    }\n\n    public static function logout()\n    {\n        \\think\\facade\\Session::delete('admin_id');\n        return ['code' => 0, 'message' => 'ok'];\n    }\n\n    public static function me()\n    {\n        $id = (int) \\think\\facade\\Session::get('admin_id', 0);\n        $admin = $id ? Admin::find($id) : null;\n        if (!$admin) {\n            return ['code' => 1, 'message' => '未登录'];\n        }\n        return ['code' => 0, 'data' => ['id' => $admin['id'], 'username' => $admin['username']]];\n    }"
+      }
+    },
+    "SettingService.php": {
+      "template": "service.tpl",
+      "vars": {
+        "uses": "use app\\model\\Setting;",
+        "docblock": "/**\n * 站点设置：公开只读聚合视图，后台全量读写\n */",
+        "class": "SettingService",
+        "body": "    private static function all(): array\n    {\n        $rows = Setting::select();\n        $map = [];\n        foreach ($rows as $row) {\n            $map[$row['key']] = $row['value'];\n        }\n        return $map;\n    }\n\n    public static function allSettings(): array\n    {\n        return self::all();\n    }\n\n    public static function publicSettings(): array\n    {\n        $all = self::all();\n        $keys = ['site_name', 'site_logo', 'contact_address', 'contact_phone', 'contact_email', 'seo_title', 'seo_description', 'company_intro'];\n        $public = [];\n        foreach ($keys as $key) {\n            $public[$key] = $all[$key] ?? '';\n        }\n        return $public;\n    }\n\n    public static function saveAll($data): void\n    {\n        if (!is_array($data)) {\n            return;\n        }\n        foreach ($data as $key => $value) {\n            if (!is_string($key) || !is_scalar($value)) {\n                continue;\n            }\n            Setting::updateOrCreate(['key' => $key], ['value' => (string) $value]);\n        }\n    }"
+      }
+    }
+  }
+}

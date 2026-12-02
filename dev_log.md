@@ -1280,9 +1280,35 @@ v0.9（MCP 落地：D4 部分实施）
 - 同步：README 导航加入 `CODEBUDDY.md`；`NEW-SESSION-PROMPT.md` 说明两者分工。
 - 边界：只改文档，未动代码、未 commit/push。
 
+### 19.37 MCP 闭环、分页中文与 S4 全量闸门（2026-12-02）
+
+- MCP：用户改用户级 `C:\Users\Administrator\.codebuddy\mcp.json` 并重启 CodeBuddy；原生 MCP 工具调用 `think8-mcp/get_database_schema(yc_products)` 与 `es-plus/generate_form(status Select)` 一次答对。底层 stdio 直连（`{}` 垫 BOM）仅作排障取证，不是工具暴露的替代。
+- 分页中文：浏览器验收发现分页显示 `Total`。根因是 Element Plus 默认英文 locale，`layout="total,..."` 只是布局位名。本地三份参考 0 命中后按 §4.8 爬取 vue3-element-admin `App.vue`/`stores/app.ts` 与 Element Plus 官方 i18n，追加到 `REFERENCE-vue3-element-admin-raw.scss` 并在分析文档补 §4。
+- 三层修复：生成器 `src/skeleton.public.js` 的 main.js 模板 + 实例 `yun_cang/resources/admin/src/main.js` 均改为 `app.use(ElementPlus, { locale: zhCn })`；契约新增 §5.1/§8.3 补文案来源、§6 补完成项；纪律 §4.6 第 8 条；`scripts/validate-contract.js` 新增 C8；`test/skeleton-public.test.js` 补断言。未跑整表重生成，避免带入 `phpstan.neon`/`AdminLayout.vue` 两个无关 drift。
+- 浏览器复验：用户确认分页已显示中文，并把 P0 #2 其余项按“全部通过”记录；主交接 §五 P0 #1/#2 标记完成。
+- S4 闸门：用户指定 P1 #4，授权写 `yun_cang`，确认 ESLint/stylelint 不纳入。新建 `D:\software\yun_cang\verify.ps1`，收集式串起 php -l（59 文件）/ PHPStan（level 7）/ build / 结构校验 / 契约校验（26 文件含 C8）/ HTTP 冒烟；实测 6/6 PASS，退出码 0。8000 未监听时冒烟自动 SKIP。
+- 验收：`node --test test/*.test.js` 96/96；契约校验 26 文件退出码 0；`npm run build` 成功（1511 modules，仅既有 chunk >500kB 警告）；构建产物 `条/页` 命中 2 处；`pwsh -NoProfile -File D:\software\yun_cang\verify.ps1` 6/6 PASS；改动 lint 0 错误。
+- 边界：未 git commit/push/reset；未做 TS 档①（仍需授权装依赖）。
+
+- 2026-12-02（续）：企业官网 `corporate-site` preset 补全（用户定义需求：产品/案例/新闻分类 + 6 公开页 + 视觉参考先爬后落盘 + 包层补全后真实生成验证）。
+  - 参考：`REFERENCE-corporate-site-agency-raw.css`（Start Bootstrap Agency v7.0.12，jsDelivr 落盘，SHA256 `36E30DEDF27C9A8B...`）+ `REFERENCE-corporate-site-STYLE-ANALYSIS.md`（证据/推断分离）；契约 §5.2、纪律 §4.8 回写。
+  - 包层：`profiles/corporate-site.json`（5 表 + 9 公开页 + visual_spec）、`src/skeleton.corporate.js`（site.css 注入 + 校验）、`src/templates-corporate/model/profile.json`（4 模型）、`init-prompt-corporate.md`、`test/p4b-corporate.test.js`（10 项）。
+  - 地基缺口修复（用户明确授权改内核）：真实生成被 `src/init.js:12` 的 `ALLOWED_EXTS` 缺 `.svg` 拦截（模型产出 `public/favicon.svg` 在骨架注入前被拒）；白名单加 `.svg`，加 `test/init.test.js` 回归断言防回退。此为 12-02 favicon 三层修复遗漏的校验层。
+  - 7 模块模板固化（用户选"补全 7 模块消除模型自由发挥"）：`templates-corporate` 从只有 model 扩到 api/model/validate/controller/service/view/route 全覆盖；route 固化 `completeMatch` + 登录在组外，controller 覆盖公开站 6 页 + 后台 API 7 个，view 固化 router.js + 7 个后台视图（守契约 §8 PageContainer/useTable/PaginationBar）。测试加"7 模块注入 + 无占位符 + route 断言"。
+  - 地基缺口修复 2（用户授权改内核）：内核 `injectSkeleton` 加可选 `options.allowedCommands`，传入时剔除白名单外的 `app/command/*.php`（解决模型多产 `CreateAdmin.php` 调用 `$this->ask()`）；**不传时零回归**（云仓 `LowStockEmail`/`OperationLogCleanup` 保留）。企业官网包层传入骨架 4 命令白名单 + 注入 `config/console.php` 只注册骨架命令；`init.js` 增"剔除模型多余产出"日志；`test/skeleton.test.js` + `test/p4b-corporate.test.js` 加防回退断言。
+  - 三次真实生成均被结构校验拦截、未写盘：① `.svg` 类型拒绝（已修）② 模型 route 缺 `completeMatch`（已用模板固化）③ 模型多产 `CreateAdmin.php` 调用 `$this->ask()`（已用命令白名单剔除）。累计约 $0.048 模型费用。
+  - 验收（中间态）：专属 12/12；全量 105/105（96 → +4 preset → +1 svg → +1 七模块 → +3 命令白名单）。
+  - 真实生成与 build 收尾（用户逐项授权）：
+    - CLI 层 `removed` 解构遗漏导致 `removed is not defined`（我引入的 bug）：补 `const { ..., removed }` + `test/skeleton.test.js` 静态断言防回退 → 106/106。
+    - 结构校验第 5 次通过并打印文件清单；交互 `CREATE` 在非 TTY 环境两次 `readline was closed`（管道/文件 stdin 在模型长调用后 EOF）——非产物缺陷。改用临时验证脚本调 `generateProject` 传 mock `rl`（验证手段，用完即删）→ **写盘 125 文件到 `D:\software\corporate-site-full`**。
+    - `npm install` 54 包；首轮 build 失败：`PageContainer.vue` 不在骨架公共层（云仓是人工加的），且 tokens.css 缺布局令牌。按用户选"骨架包层注入 + 补已生成实例"：`skeleton.corporate.js` 照抄云仓注入 PageContainer + 完整令牌（品牌色用 visual_spec），从包层提取内容补到已生成实例（不重复调模型）；`test/p4b-corporate.test.js` 加断言 → 107/107。
+    - 重跑 build **成功（11.58s，仅既有 chunk >500kB 警告）**；契约校验 26 文件退出码 0。
+  - **最终验收**：`node --test test/*.test.js` **107/107 fail=0**；`node scripts/validate-contract.js ...\yun_cang\...\src` 26 文件退出码 0；企业官网 build 成功。
+  - 边界：未 git commit/push/reset；未碰 `yun_cang`；诊断日志 `gen-corporate-*.log`（6 份）留档；临时验证脚本已删。
+
 ## 未闭环
 
-- CodeBuddy IDE 内实际重连两个 server 并提问（需用户在 IDE 内确认）
-- 浏览器内确认 `/admin/users` 页面渲染与全局 httpRequest 调用
+- TypeScript 档①（装 `typescript`/`vue-tsc` + `tsconfig.json` + `typecheck`，需用户明确授权装依赖）
+- 企业官网建库与浏览器验收：`corporate-site-full` 已生成 125 文件 + npm install + build 成功；建库按用户选择跳过（真实凭据由用户按 README 自行执行），浏览器逐页验收由用户做
 - `/api/admin/users` 后端 HTTP 层登录态 + CSRF 端到端测试（需用户提供真实密码，未硬编码凭据）
 - `get_routes` 的 group 前缀缺陷未修（属 vendor 包，可选：提 issue 或本地改用 `Route::getRules()`）

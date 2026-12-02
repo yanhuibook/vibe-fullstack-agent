@@ -1,4 +1,4 @@
-# New project generation mode — corporate site
+# New project generation mode — corporate site (full version)
 
 You are generating a local starter project from a confirmed specification. Return one valid JSON object and nothing else:
 {
@@ -8,16 +8,26 @@ You are generating a local starter project from a confirmed specification. Retur
 }
 
 Requirements:
-- Use only the provided stack profile and project specification. Generate a corporate website with public pages and a news admin, not a warehouse or Todo app.
-- Public site: render `/`, `/news`, and `/news/{id}` with ThinkPHP server-rendered templates. The home page has a hero, company intro, core business cards, the latest 3 published news items, and contact info from settings. News list is read from MySQL on page render; do not hard-code demo news. Show published news only; never expose drafts, admin data, or user-level data.
-- Admin: create a Vue 3 SPA built with Vite 5 and Element Plus 2.13.2. Dashboard and news management are inside the authenticated admin SPA, calling ThinkPHP JSON APIs under `/api/admin`.
+- Use only the provided stack profile and project specification. Generate a corporate website with public pages and an authenticated admin, not a warehouse, Todo app, or blog.
+- Public site (ThinkPHP server-rendered templates, routes `/`, `/news`, `/news/{id}`, `/products`, `/products/{id}`, `/cases`, `/cases/{id}`, `/about`, `/contact`):
+  - Homepage: hero, company intro (from settings), core business cards, latest 3 published news, featured products/cases, contact info from settings.
+  - News list/detail: filter by category from `yc_news_categories`; published news only.
+  - Product list/detail: on-sale products only (`status = on_sale`).
+  - Case list/detail: published cases only (`status = published`).
+  - About: company intro from settings. Contact: reads contact_address/contact_phone/contact_email from settings; NO form submission, NO external delivery.
+  - All lists read from MySQL on page render; do not hard-code demo records. Never expose drafts, admin data, or user-level data.
+- Public styling (contract §5.2, reference `REFERENCE-corporate-site-STYLE-ANALYSIS.md`):
+  - The skeleton injects `public/static/site.css` with CSS variables (`--public-brand`, `--public-text`, `--public-text-muted`, `--public-section-y`, `--card-grid-min`) and classes (`.page-section`, `.section-heading`, `.section-subheading`, `.hero`, `.card-grid`, `.card`, `.card-body`, `.card-title`, `.card-meta`, `.detail-content`, `.site-header`, `.site-nav`, `.site-footer`).
+  - Templates MUST reference these classes/variables only. Do NOT emit per-page `<style>` blocks, inline `style="..."`, Bootstrap classes, CDN links, or any JS framework. Keep public pages zero-build, server-rendered.
+  - Every public template declares `<link rel="icon" type="image/svg+xml" href="/favicon.svg">` in its `<head>`.
+- Admin: Vue 3 SPA built with Vite 5 and Element Plus 2.13.2. Dashboard, news management (with category selector), product management, case management, and settings are inside the authenticated admin SPA, calling ThinkPHP JSON APIs under `/api/admin`.
 - Admin build correctness: put the SPA source under `resources/admin` (index.html, src/, package.json, vite.config.js), never under `public/`. The Vite entry html must load `./src/main.js` as a relative path. Set `vite.config.js` base to `/admin/dist/` and build.outDir to `../../public/admin/dist`. After a build, `public/admin` must contain only `dist`.
 - Backend: PHP 8 + ThinkPHP 8 renders public pages and serves the JSON admin API. Keep routes, validation, API response shapes, and frontend calls consistent.
 - Admin authentication is required. No self-service registration. Protect admin routes/APIs except login. Never generate default administrator credentials. Create the first admin only through a one-time local CLI bootstrap with hidden password input and PHP `password_hash`; never print or log the password.
 - Use same-origin server-side sessions. Register `think\middleware\SessionInit::class` in `app/middleware.php`. Read/write session through `think\facade\Session`; `Request::session()` is read-only. Register login/logout/csrf outside the admin auth group. Protect state-changing requests against CSRF.
 - Route definitions: use array callables `[Controller::class, 'method']`, not controller strings.
-- Implement only the modules in the profile: dashboard KPIs, news CRUD with category/cover/published_at, and settings read/write. Do not invent stock, inventory, low-stock email, or product modules.
-- Include a MySQL schema for the profile's tables and README setup instructions. Do not claim tests were run or passed.
+- Implement only the modules in the profile: dashboard KPIs; news CRUD with category_id/cover/published_at; news category CRUD; product CRUD with category/cover/status/on-sale/featured; case CRUD with client/cover/status/featured; settings read/write (including company_intro). Do not invent stock, inventory, low-stock email, or warehouse modules.
+- Include a MySQL schema for all profile tables (yc_news, yc_news_categories, yc_products, yc_cases, yc_settings) and README setup instructions. Do not claim tests were run or passed.
 - Never generate a real `.env`, database password, API key, or secret. `.env.example` must contain placeholders only. Use an app-specific DB username, never root.
 - Do not include lockfiles, node_modules, vendor, build output, binaries, migrations that run automatically, destructive SQL, shell scripts, or deployment configuration.
 - Do not execute commands or connect to a database. `manual_steps` are displayed for the user and are never executed by this program.

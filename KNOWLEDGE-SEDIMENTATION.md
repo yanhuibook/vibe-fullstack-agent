@@ -130,15 +130,15 @@
 ## 五、收尾 Checklist（每次阶段结束逐项打勾）
 
 ```markdown
-- [ ] 流水：dev_log 追加本阶段条目（含测试命令与结果）
-- [ ] 进度：project_steps 勾选已完成项，补新的未闭环项
-- [ ] 复盘：有坑/取舍则写 HINDSIGHT-ARCHIVE（基线、时间线、坑、决策、文件清单、未闭环）
-- [ ] 规则：坑能抽象则更新 AI-CODE-DISCIPLINE，并标【来源】
-- [ ] 操作：别人要用的步骤已写进 RUNBOOK / 使用手册
-- [ ] 复用：同类事两次以上已提炼成 Prompt 模板
-- [ ] 接续：HANDOFF 更新（开场白、基线、验收命令、未闭环按优先级）
-- [ ] 导航：README 文档表已加新文档链接
-- [ ] 自检：新文档被至少 2 份文档引用；所有本地链接有效；不与其他文档重复详写同一件事
+- [x] 流水：dev_log 追加本阶段条目（含测试命令与结果）
+- [x] 进度：project_steps 勾选已完成项，补新的未闭环项
+- [x] 复盘：有坑/取舍则写 HINDSIGHT-ARCHIVE（基线、时间线、坑、决策、文件清单、未闭环）
+- [x] 规则：坑能抽象则更新 AI-CODE-DISCIPLINE，并标【来源】
+- [x] 操作：别人要用的步骤已写进 RUNBOOK / 使用手册
+- [x] 复用：同类事两次以上已提炼成 Prompt 模板
+- [x] 接续：HANDOFF 更新（开场白、基线、验收命令、未闭环按优先级）
+- [x] 导航：README 文档表已加新文档链接
+- [x] 自检：新文档被至少 2 份文档引用；所有本地链接有效；不与其他文档重复详写同一件事
 ```
 
 ---
@@ -164,15 +164,15 @@
 
 | 文档 | 层级 |
 |---|---|
-| [dev_log.md](dev_log.md) / [project_log.md](project_log.md) | 流水层（dev_log §19.13–19.20 为 preset 改造逐条流水） |
+| [dev_log.md](dev_log.md) / [project_log.md](project_log.md) | 流水层（dev_log §19.13–19.37，含本阶段 MCP/P0/分页中文/S4 闸门） |
 | [project_steps.md](project_steps.md) | 进度层 |
-| [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md) / [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md) / [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md) | 复盘层（12-01 三份：MCP/用户管理、preset 架构改造、表格空白修复）；同目录还有 11-27/11-30 多份 |
-| [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) | 规则层（含 §4.4 preset 纪律、§4.6 契约优先） |
-| [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) | 规则层（前端统一契约——单一网络出口、分页参数、列表页骨架；用户指示"契约优先"的落地） |
-| [PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md](PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md) | 规划层（渐进式 TS 引入，三档工作量；仅规划未执行） |
-| [RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md) / [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md) | 操作层 |
+| [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md) / [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md) / [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md) / [HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md](HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md) / [HINDSIGHT-ARCHIVE-2026-12-02-MCP-LOCALE-VERIFY.md](HINDSIGHT-ARCHIVE-2026-12-02-MCP-LOCALE-VERIFY.md) | 复盘层（12-01 三份 + 12-02 两份：前端地基、MCP/分页中文/S4 闸门） |
+| [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) | 规则层（含 §4.4 preset 纪律、§4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考） |
+| [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) | 规则层（前端统一契约——单一网络出口、分页参数、列表页骨架、§5.1 中文 locale） |
+| [PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md](PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md) | 规划层（渐进式 TS 引入；仅规划未执行，`verify.ps1` 已先落地但不含 typecheck） |
+| [RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md) / [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md) | 操作层（含 `yun_cang/verify.ps1` 六闸门、MCP 用户级配置） |
 | [MODULE-GENERATION-PROMPTS.md](MODULE-GENERATION-PROMPTS.md) / [NEW-SESSION-PROMPT.md](NEW-SESSION-PROMPT.md) | 复用层 |
-| [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md) / [HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md) / [HANDOFF-PRESET-2026-12-01.md](HANDOFF-PRESET-2026-12-01.md) | 接续层（最新 preset 交接 / 上午基线 / preset 任务卡） |
+| [HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md) / [HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md](HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md) / [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md) | 接续层（当前主交接 / 前端地基历史基线 / preset 改造历史基线） |
 | [README.md](README.md) | 总导航 |
 
 ---

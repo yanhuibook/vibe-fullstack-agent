@@ -8,7 +8,7 @@
 
 ## 一、必读文档（按此顺序）
 
-1. [HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md](HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md) — **当前主入口交接**：基线、验收命令、未闭环项
+1. [HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md) — **当前主入口交接**：基线、验收命令、未闭环项
 2. [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — 纪律总纲：§4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考
 3. [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) — 前端统一契约：**写前端代码前必读**
 4. [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md) · [REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md](REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md) · [REFERENCE-vue3-element-admin-raw.scss](REFERENCE-vue3-element-admin-raw.scss) — 界面/样式问题**先读本地参考**，本地没有才爬
@@ -57,4 +57,4 @@ cd D:\software\yun_cang\resources\admin; npm run build               # 期望成
 - 2026-12-01 preset P1–P4b 完成，96/96；用户管理 P0 #2 浏览器确认闭环。
 - 2026-12-02 前端地基完成：契约 + 6 处违规归零 + 界面产品化四步 + favicon 三层修复 + 输入 focus + 开源参考本地缓存。
 - TypeScript **仅规划未执行**（`PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md`），执行档①需用户授权装依赖。
-- 未闭环见主交接 §5；P0 用户侧（MCP 重连 + 浏览器逐页验收），P1 工程闸门（TS 档①、verify.ps1），P2 需求定义（企业官网 preset）。
+- 当前状态：P0 #1/#2 全部闭环，P1 #4 `verify.ps1` 已落地并 6/6 PASS；未闭环见新主交接 §五：P1 #3 TS 档①（需授权装依赖）、P2 #5/#6（需定义需求）。

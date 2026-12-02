@@ -1,0 +1,32 @@
+
+Vibe 全栈开发助手原型 0.8
+项目目录：D:\software\vibe-fullstack-agent
+技术栈档案：PHP ThinkPHP + Vue 全栈
+安全说明：新项目文件仅在预览后输入 CREATE 才写入；不会连接数据库或运行命令。
+
+新项目目录：D:\software\corporate-site-full
+生成范围：企业官网内容管理系统
+数据库凭据不会传给模型；不会连接数据库或运行命令。
+
+正在生成文件清单和项目文件……
+
+=== 本次模型用量与费用估算 ===
+模型用量：输入 3,133，输出 27,714，合计 30,847 tokens。
+输入缓存：命中 2,944，未命中 189 tokens。
+估算费用（DeepSeek 官方单价）：非高峰 $0.016666；高峰 $0.033331。实际账单可能因缓存、计费时段及价格调整而不同。
+
+=== 方案 ===
+生成企业官网内容管理系统（ThinkPHP 8 + Vue 3 管理后台 + MySQL 8.4）。公开站包含首页、新闻列表/详情（按分类筛选）、产品列表/详情、案例列表/详情、关于、联系页面，全部服务端渲染并共享 public/static/site.css。后台为 Vite 5 + Element Plus 2.13.2 SPA，提供仪表盘、新闻（含分类）、产品、案例、设置管理，通过 /api/admin JSON API 操作，使用同源会话认证与 CSRF 保护。包含 MySQL 建表脚本、.env.example 占位符、README 与一次性 CLI 管理员创建命令。
+
+=== 模板渲染注入 ===
+补齐：resources/admin/src/api/auth.api.js、resources/admin/src/api/dashboard.api.js、resources/admin/src/api/news.api.js、resources/admin/src/api/category.api.js、resources/admin/src/api/product.api.js、resources/admin/src/api/case.api.js、resources/admin/src/api/settings.api.js、app/model/News.php、app/model/NewsCategory.php、app/model/Product.php、app/model/CaseStudy.php、app/model/Admin.php、app/model/Setting.php、app/validate/NewsValidate.php、app/validate/ProductValidate.php、app/validate/CaseValidate.php、app/controller/Index.php、app/controller/News.php、app/controller/Product.php、app/controller/CaseController.php、app/controller/About.php、app/controller/Contact.php、app/controller/api/Auth.php、app/controller/api/Dashboard.php、app/controller/api/News.php、app/controller/api/NewsCategory.php、app/controller/api/Product.php、app/controller/api/CaseController.php、app/controller/api/Settings.php、app/service/AuthService.php、app/service/SettingService.php、resources/admin/src/views/dashboard/index.vue、resources/admin/src/views/news/index.vue、resources/admin/src/views/categories/index.vue、resources/admin/src/views/products/index.vue、resources/admin/src/views/cases/index.vue、resources/admin/src/views/settings/index.vue
+以模板为准覆盖：resources/admin/src/router.js、route/app.php
+
+=== 固定骨架注入 ===
+补齐：think、.gitignore、config/cache.php、config/log.php、config/route.php、config/cookie.php、config/lang.php、app/BaseController.php、app/provider.php、app/exception/ApiException.php、app/exception/Handler.php、app/support/ApiCode.php、app/support/RuleNode.php、app/model/BaseModel.php、app/validate/BaseValidate.php、app/service/BaseService.php、app/service/PermissionService.php、app/service/OperationLogger.php、app/command/AdminBootstrap.php、app/command/Migrate.php、app/command/RuleScan.php、app/command/RuleGrant.php、app/controller/AdminEntry.php、phpstan.neon、resources/admin/src/layouts/AdminLayout.vue、resources/admin/src/utils/request.js、resources/admin/src/styles/tokens.css、resources/admin/src/composables/useTable.js、resources/admin/src/components/PaginationBar.vue
+以骨架为准覆盖：config/view.php、config/database.php、app/middleware.php、public/router.php、public/favicon.svg、public/.htaccess、resources/admin/index.html、resources/admin/vite.config.js、resources/admin/package.json、app/common.php、app/middleware/AdminAuth.php、config/app.php、config/session.php、public/index.php、resources/admin/src/main.js、public/static/site.css
+
+=== 生成结果未通过结构校验 ===
+- app/command/CreateAdmin.php 调用了不存在的 $this->ask()
+
+已中止，目标目录未写入任何文件。请调整规格或更换模型后重试。

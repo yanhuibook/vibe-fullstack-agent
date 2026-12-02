@@ -1,0 +1,7 @@
+{
+  "targetDir": "route",
+  "lineEnding": "\n",
+  "files": {
+    "app.php": { "template": "route.tpl", "vars": {} }
+  }
+}

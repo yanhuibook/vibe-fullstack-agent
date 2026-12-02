@@ -184,8 +184,10 @@ node scripts/validate-project.js ../yun_cang
 | [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md) | **开源后台布局规范调研**：vue3-element-admin 的页面壳/分区/令牌化/登录页规范，界面"从草稿到产品"的借鉴依据 |
 | [REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md](REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md) | **开源样式分析 + 本地原文索引**：输入控件 focus 三态、滚动条/a/ul 重置的映射；界面样式问题先读这里，不现爬 |
 | [REFERENCE-vue3-element-admin-raw.scss](REFERENCE-vue3-element-admin-raw.scss) | **vue3-element-admin 样式原文本地缓存**（8 个文件约 1495 行）：布局/样式类问题的证据来源 |
-| [HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md](HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md) | **最新交接（前端地基与界面产品化完成后）**：当前主入口；接手先读——基线、验收命令、文档索引、未闭环项 |
-| [HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md](HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md) | **12-02 阶段复盘**：决策/坑/证据链/最终基线（契约优先、界面产品化、favicon、地基纪律） |
+| [HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md) | **当前主交接（MCP/P0 闭环、分页中文、S4 全量闸门）**：接手先读——基线、验收命令、文档索引、未闭环项 |
+| [HINDSIGHT-ARCHIVE-2026-12-02-MCP-LOCALE-VERIFY.md](HINDSIGHT-ARCHIVE-2026-12-02-MCP-LOCALE-VERIFY.md) | **本阶段复盘**：MCP 闭环、分页中文、verify.ps1 的决策/坑/证据链 |
+| [HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md](HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md) | **历史基线（前端地基与界面产品化完成后）**：上一阶段主交接 |
+| [HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md](HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md) | **12-02 前端阶段复盘**：契约优先、界面产品化、favicon、地基纪律 |
 | [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md) | **历史基线（preset 改造完成后）**：生成器从"云仓专用"变为"内核 + 可插拔项目类型包"的原始交接 |
 | [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md) | **preset 架构改造复盘**：7 个决策、7 个坑、验证证据、从 71 到 96 条测试的演进 |
 | [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md) | **用户管理表格空白修复复盘**：es-plus 字段映射根因（rows/records vs data/total）、方案 A 修复、build 验证、待浏览器确认 |

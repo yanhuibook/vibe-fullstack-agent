@@ -282,11 +282,28 @@ const PUBLIC_STATIC_EXTS = new Set([
 
 /**
  * 把骨架文件合并进模型产出的文件列表。同路径以骨架为准（覆盖），缺失则补齐。
+ *
  * @param {Array<{path: string, content: string}>} files
- * @returns {{files: Array<{path: string, content: string}>, injected: string[], overwritten: string[]}}
+ * @param {{allowedCommands?: string[]}} [options] 传入 allowedCommands 时，剔除模型多产的、
+ *   不在白名单内的 app/command/*.php（企业官网等 preset 用；云仓不传以保持 LowStockEmail 等合法命令）
+ * @returns {{files: Array<{path: string, content: string}>, injected: string[], overwritten: string[], removed: string[]}}
  */
-export function injectSkeleton(files) {
-  const map = new Map(files.map((file) => [file.path, file]));
+export function injectSkeleton(files, options = {}) {
+  let source = files;
+  const removed = [];
+
+  if (Array.isArray(options.allowedCommands)) {
+    const allowed = new Set(options.allowedCommands);
+    source = files.filter((file) => {
+      if (/^app\/command\/[^/]+\.php$/.test(file.path) && !allowed.has(file.path)) {
+        removed.push(file.path);
+        return false;
+      }
+      return true;
+    });
+  }
+
+  const map = new Map(source.map((file) => [file.path, file]));
   const injected = [];
   const overwritten = [];
 
@@ -301,7 +318,7 @@ export function injectSkeleton(files) {
   }
 
   const merged = [...map.values()].sort((a, b) => a.path.localeCompare(b.path));
-  return { files: merged, injected, overwritten };
+  return { files: merged, injected, overwritten, removed };
 }
 
 function isUnderPublicAllowed(filePath) {

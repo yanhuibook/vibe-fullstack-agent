@@ -171,6 +171,7 @@
 2. **本地没有才爬，爬完必落盘**：确需新内容时，按 `REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md` 的取证方式（`Invoke-WebRequest` 直下 jsDelivr 原文，web_fetch 拿不到 CSS class）补充，**追加**到 `REFERENCE-vue3-element-admin-raw.scss` 并带 `===== FILE: ... =====` 分隔，同时在分析文档补证据，记录 URL/分支/日期。不许凭感觉自创。
 3. **借原则不照搬代码**：只借鉴布局模式与样式模式（分区、令牌、响应式断点、focus 光环等交互细节），不引入整套框架/依赖/SCSS 变量体系/UnoCSS/Pinia，不推翻契约与测试。
 4. **更新证据链 + 回写契约**：新参考必须区分"源码证据"与"推断"；落地后同步 `FRONTEND-CONTRACT.md` 对应章节（§5 样式、§8 布局）才算完成。
+5. **公开站参考（2026-12-02 新增）**：企业官网这类公开站前台的界面/样式问题，先读 `REFERENCE-corporate-site-STYLE-ANALYSIS.md` + `REFERENCE-corporate-site-agency-raw.css`（Start Bootstrap Agency v7.0.12，已落盘）；命中即按映射落地到骨架 `site.css` + `visual_spec`（契约 §5.2），不现爬、不引 Bootstrap。
 
 ---
 

@@ -4,9 +4,44 @@
   "files": {
     "News.php": {
       "vars": {
-        "docblock": "/**\n * 新闻（yc_news）\n */",
+        "docblock": "/**\n * 新闻（yc_news），按分类关联 yc_news_categories\n */",
         "class": "News",
-        "body": "    protected $name = 'news';\n\n    protected $type = [\n        'id' => 'integer',\n    ];\n\n    /** 只查已发布新闻，草稿不进公开页 */\n    public static function published()\n    {\n        return self::where('status', 'published')->order('published_at', 'desc');\n    }"
+        "body": "    protected $name = 'news';\n\n    protected $type = [\n        'id' => 'integer',\n        'category_id' => 'integer'\n    ];\n\n    /** 只查已发布新闻，草稿不进公开页 */\n    public static function published()\n    {\n        return self::where('status', 'published')->order('published_at', 'desc');\n    }\n\n    /** 按分类筛选已发布新闻 */\n    public static function publishedByCategory($categoryId)\n    {\n        $query = self::where('status', 'published');\n        if ($categoryId) {\n            $query->where('category_id', $categoryId);\n        }\n        return $query->order('published_at', 'desc');\n    }"
+      }
+    },
+    "NewsCategory.php": {
+      "vars": {
+        "docblock": "/**\n * 新闻分类（yc_news_categories）\n */",
+        "class": "NewsCategory",
+        "body": "    protected $name = 'news_categories';\n\n    protected $type = [\n        'id' => 'integer',\n        'sort' => 'integer'\n    ];\n\n    /** 分类按 sort 升序展示 */\n    public static function ordered()\n    {\n        return self::order('sort', 'asc')->order('id', 'asc');\n    }"
+      }
+    },
+    "Product.php": {
+      "vars": {
+        "docblock": "/**\n * 产品（yc_products）\n */",
+        "class": "Product",
+        "body": "    protected $name = 'products';\n\n    protected $type = [\n        'id' => 'integer',\n        'featured' => 'integer'\n    ];\n\n    /** 只查上架产品，草稿不进公开页 */\n    public static function onSale()\n    {\n        return self::where('status', 'on_sale')->order('published_at', 'desc');\n    }\n\n    /** 首页精选产品 */\n    public static function featured()\n    {\n        return self::where('status', 'on_sale')->where('featured', 1)->order('published_at', 'desc');\n    }"
+      }
+    },
+    "CaseStudy.php": {
+      "vars": {
+        "docblock": "/**\n * 客户案例（yc_cases）\n */",
+        "class": "CaseStudy",
+        "body": "    protected $name = 'cases';\n\n    protected $type = [\n        'id' => 'integer',\n        'featured' => 'integer'\n    ];\n\n    /** 只查已发布案例，草稿不进公开页 */\n    public static function published()\n    {\n        return self::where('status', 'published')->order('published_at', 'desc');\n    }\n\n    /** 首页精选案例 */\n    public static function featured()\n    {\n        return self::where('status', 'published')->where('featured', 1)->order('published_at', 'desc');\n    }"
+      }
+    },
+    "Admin.php": {
+      "vars": {
+        "docblock": "/**\n * 管理员（yc_admins）\n */",
+        "class": "Admin",
+        "body": "    protected $name = 'admins';\n\n    protected $type = [\n        'id' => 'integer'\n    ];"
+      }
+    },
+    "Setting.php": {
+      "vars": {
+        "docblock": "/**\n * 站点设置（yc_settings），key/value 结构\n */",
+        "class": "Setting",
+        "body": "    protected $name = 'settings';\n\n    protected $type = [\n        'id' => 'integer'\n    ];"
       }
     }
   }

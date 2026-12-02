@@ -193,6 +193,17 @@ const { list, total, page, loading, load } = useTable(
 - `layout="total, sizes, prev, pager, next"` 中的 `total`/`sizes` 是**布局位名**，不是显示文案；分页显示 `Total` 的根因是 Element Plus 默认英文，文案统一由本节 locale 提供。
 - 来源：`REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md` §4（vue3-element-admin `App.vue`/`stores/app.ts` + Element Plus 官方 i18n，2026-12-02 已落盘）。
 
+### 5.2 公开站视觉契约（2026-12-02 新增，企业官网 preset）
+
+- **来源**：[REFERENCE-corporate-site-STYLE-ANALYSIS.md](REFERENCE-corporate-site-STYLE-ANALYSIS.md)（Start Bootstrap Agency v7.0.12，原文落盘 `REFERENCE-corporate-site-agency-raw.css`，2026-12-02）。只借布局/令牌/断点模式，禁止照抄 Bootstrap class、CDN、JS。
+- **唯一样式出口**：公开站样式只在 preset 骨架 `public/static/site.css`（非内核 `src/`），由 profile 的 `visual_spec` 注入品牌变量；页面模板只引用类名，禁止逐页写 `<style>` 或 inline `style`。
+- **令牌**：`--public-brand`（来自 `visual_spec.primary_color`）、`--public-text`、`--public-text-muted`、`--public-section-y`、`--card-grid-min`。值由 `visual_spec` 提供，模板不硬编码色值。
+- **分区**：公开页统一 `.page-section`（纵向留白 `--public-section-y`） + `.section-heading`/`.section-subheading` 两段标题；首页 hero 单独放大。
+- **卡片网格**：产品/案例列表用 `.card-grid`（`grid-template-columns: repeat(auto-fill, minmax(var(--card-grid-min), 1fr))`）；详情为独立 server-rendered 页，不用 JS 弹窗。
+- **响应式**：`@media (max-width: 768px)` 网格单列、导航折叠；不引入额外断点层。
+- **favicon**：公开页模板同样声明 `<link rel="icon" href="/favicon.svg">`（沿用 §5 favicon 契约）。
+- **新增模式回写**：以后公开站出现新的样式模式（表单、页脚多栏等），先补本节与参考文档再写代码（§4.6.2）。
+
 ---
 
 ## 6. 已知待办（契约尚未覆盖/尚未收敛的部分）
@@ -308,4 +319,4 @@ PageContainer(title="页面标题" description="可选描述")
 - [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — §4.6 契约优先纪律
 - [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md) — 违反契约的真实案例
 - [NEW-SESSION-PROMPT.md](NEW-SESSION-PROMPT.md) — 新会话必须先读契约
-- [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md) — 最新交接
+- [HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md) — 当前主交接

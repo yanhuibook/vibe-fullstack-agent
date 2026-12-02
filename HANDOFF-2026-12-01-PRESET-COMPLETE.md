@@ -1,6 +1,6 @@
 # 交接：preset 架构改造完成 + 前端契约固化（2026-12-01/02）
 
-**适用**：**历史基线**（2026-12-02 起）。当前主入口已升级为 [HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md](HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md)（前端地基与界面产品化完成）。本文保留 P1–P4b 改造与 12-02 上午契约固化的原始记录。
+**适用**：**历史基线**（2026-12-02 起）。当前主入口已升级为 [HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md)（MCP/P0 闭环、分页中文、S4 全量闸门）。本文保留 P1–P4b 改造与 12-02 上午契约固化的原始记录。
 **性质**：接续层文档（七层沉淀体系）。回答"现在到哪了、还能做什么、怎么验收"。
 **复盘**：[HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md)（preset 改造）· [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md)（表格空白修复）
 **纪律**：[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)（动手前必读，含 §4.6 契约优先）

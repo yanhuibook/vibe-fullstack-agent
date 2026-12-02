@@ -1,0 +1,62 @@
+{
+  "targetDir": "resources/admin/src",
+  "lineEnding": "\n",
+  "files": {
+    "router.js": {
+      "template": "router.tpl",
+      "vars": {
+        "imports": "import { me } from './api/auth.api';\nimport { setCsrfToken } from './utils/request';",
+        "routes": "  { path: '/admin/login', component: () => import('./views/Login.vue'), meta: { public: true } },\n  {\n    path: '/admin',\n    component: () => import('./layouts/AdminLayout.vue'),\n    children: [\n      { path: '', redirect: '/admin/dashboard' },\n      { path: 'dashboard', component: () => import('./views/dashboard/index.vue'), meta: { title: '仪表盘', icon: 'DataBoard' } },\n      { path: 'news', component: () => import('./views/news/index.vue'), meta: { title: '新闻管理', icon: 'Document' } },\n      { path: 'categories', component: () => import('./views/categories/index.vue'), meta: { title: '新闻分类', icon: 'Files' } },\n      { path: 'products', component: () => import('./views/products/index.vue'), meta: { title: '产品管理', icon: 'Box' } },\n      { path: 'cases', component: () => import('./views/cases/index.vue'), meta: { title: '案例管理', icon: 'Picture' } },\n      { path: 'settings', component: () => import('./views/settings/index.vue'), meta: { title: '站点设置', icon: 'Setting' } }\n    ]\n  }",
+        "guard": "  if (to.meta.public) return true;\n  try {\n    const res = await me();\n    setCsrfToken(res.data.csrf_token);\n    return true;\n  } catch (e) {\n    return '/admin/login';\n  }"
+      }
+    },
+    "views/dashboard/index.vue": {
+      "template": "view.tpl",
+      "vars": {
+        "markup": "  <PageContainer title=\"仪表盘\" description=\"站点内容概览\">\n    <div class=\"card-grid\">\n      <div class=\"card\"><div class=\"card-body\"><div class=\"card-title\">新闻</div><div v-if=\"stats\" class=\"card-meta\">{{ stats.news }}</div></div></div>\n      <div class=\"card\"><div class=\"card-body\"><div class=\"card-title\">产品</div><div v-if=\"stats\" class=\"card-meta\">{{ stats.products }}</div></div></div>\n      <div class=\"card\"><div class=\"card-body\"><div class=\"card-title\">案例</div><div v-if=\"stats\" class=\"card-meta\">{{ stats.cases }}</div></div></div>\n    </div>\n  </PageContainer>",
+        "imports": "import { ref, onMounted } from 'vue';\nimport PageContainer from '../../components/PageContainer.vue';\nimport { dashboard } from '../../api/dashboard.api';",
+        "setup": "const stats = ref(null);\nonMounted(async () => {\n  const res = await dashboard();\n  stats.value = res.data;\n});"
+      }
+    },
+    "views/news/index.vue": {
+      "template": "view.tpl",
+      "vars": {
+        "markup": "  <PageContainer title=\"新闻管理\" description=\"管理已发布与草稿新闻\">\n    <template #search>\n      <el-form inline :model=\"filters\" @submit.prevent=\"load(1)\">\n        <el-form-item><el-input v-model=\"filters.keyword\" placeholder=\"按标题搜索\" clearable class=\"ctrl\" /></el-form-item>\n        <el-form-item><el-button type=\"primary\" @click=\"load(1)\">查询</el-button></el-form-item>\n      </el-form>\n    </template>\n    <el-table :data=\"list\" v-loading=\"loading\" border>\n      <el-table-column prop=\"id\" label=\"ID\" width=\"80\" />\n      <el-table-column prop=\"title\" label=\"标题\" />\n      <el-table-column prop=\"status\" label=\"状态\" width=\"120\" />\n      <el-table-column prop=\"published_at\" label=\"发布时间\" width=\"180\" />\n    </el-table>\n    <template #footer>\n      <PaginationBar :total=\"total\" :page=\"page\" :page-size=\"pageSize\" @change=\"load\" />\n    </template>\n  </PageContainer>",
+        "imports": "import { reactive } from 'vue';\nimport PageContainer from '../../components/PageContainer.vue';\nimport PaginationBar from '../../components/PaginationBar.vue';\nimport { useTable } from '../../composables/useTable';\nimport { listNews } from '../../api/news.api';",
+        "setup": "const filters = reactive({ keyword: '' });\nconst { list, total, page, pageSize, loading, load } = useTable((params) => listNews({ ...params, ...filters }), 10);"
+      }
+    },
+    "views/categories/index.vue": {
+      "template": "view.tpl",
+      "vars": {
+        "markup": "  <PageContainer title=\"新闻分类\" description=\"管理新闻分类\">\n    <el-table :data=\"list\" v-loading=\"loading\" border>\n      <el-table-column prop=\"id\" label=\"ID\" width=\"80\" />\n      <el-table-column prop=\"name\" label=\"分类名称\" />\n      <el-table-column prop=\"sort\" label=\"排序\" width=\"100\" />\n    </el-table>\n  </PageContainer>",
+        "imports": "import { ref, onMounted } from 'vue';\nimport PageContainer from '../../components/PageContainer.vue';\nimport { listCategories } from '../../api/category.api';",
+        "setup": "const list = ref([]);\nconst loading = ref(false);\nonMounted(async () => {\n  loading.value = true;\n  try {\n    const res = await listCategories();\n    list.value = res.data;\n  } finally {\n    loading.value = false;\n  }\n});"
+      }
+    },
+    "views/products/index.vue": {
+      "template": "view.tpl",
+      "vars": {
+        "markup": "  <PageContainer title=\"产品管理\" description=\"管理上架产品\">\n    <el-table :data=\"list\" v-loading=\"loading\" border>\n      <el-table-column prop=\"id\" label=\"ID\" width=\"80\" />\n      <el-table-column prop=\"name\" label=\"产品名称\" />\n      <el-table-column prop=\"category\" label=\"分类\" />\n      <el-table-column prop=\"status\" label=\"状态\" width=\"120\" />\n    </el-table>\n    <template #footer>\n      <PaginationBar :total=\"total\" :page=\"page\" :page-size=\"pageSize\" @change=\"load\" />\n    </template>\n  </PageContainer>",
+        "imports": "import PageContainer from '../../components/PageContainer.vue';\nimport PaginationBar from '../../components/PaginationBar.vue';\nimport { useTable } from '../../composables/useTable';\nimport { listProducts } from '../../api/product.api';",
+        "setup": "const { list, total, page, pageSize, loading, load } = useTable((params) => listProducts(params), 10);"
+      }
+    },
+    "views/cases/index.vue": {
+      "template": "view.tpl",
+      "vars": {
+        "markup": "  <PageContainer title=\"案例管理\" description=\"管理客户案例\">\n    <el-table :data=\"list\" v-loading=\"loading\" border>\n      <el-table-column prop=\"id\" label=\"ID\" width=\"80\" />\n      <el-table-column prop=\"title\" label=\"案例标题\" />\n      <el-table-column prop=\"client\" label=\"客户\" />\n      <el-table-column prop=\"status\" label=\"状态\" width=\"120\" />\n    </el-table>\n    <template #footer>\n      <PaginationBar :total=\"total\" :page=\"page\" :page-size=\"pageSize\" @change=\"load\" />\n    </template>\n  </PageContainer>",
+        "imports": "import PageContainer from '../../components/PageContainer.vue';\nimport PaginationBar from '../../components/PaginationBar.vue';\nimport { useTable } from '../../composables/useTable';\nimport { listCases } from '../../api/case.api';",
+        "setup": "const { list, total, page, pageSize, loading, load } = useTable((params) => listCases(params), 10);"
+      }
+    },
+    "views/settings/index.vue": {
+      "template": "view.tpl",
+      "vars": {
+        "markup": "  <PageContainer title=\"站点设置\" description=\"编辑站点信息与联系方式\">\n    <el-form :model=\"form\" label-width=\"140px\" class=\"form-narrow\" @submit.prevent=\"save\">\n      <el-form-item label=\"站点名称\"><el-input v-model=\"form.site_name\" class=\"ctrl\" /></el-form-item>\n      <el-form-item label=\"公司简介\"><el-input v-model=\"form.company_intro\" type=\"textarea\" class=\"ctrl\" /></el-form-item>\n      <el-form-item label=\"联系地址\"><el-input v-model=\"form.contact_address\" class=\"ctrl\" /></el-form-item>\n      <el-form-item label=\"联系电话\"><el-input v-model=\"form.contact_phone\" class=\"ctrl\" /></el-form-item>\n      <el-form-item label=\"联系邮箱\"><el-input v-model=\"form.contact_email\" class=\"ctrl\" /></el-form-item>\n      <el-form-item><el-button type=\"primary\" @click=\"save\">保存</el-button></el-form-item>\n    </el-form>\n  </PageContainer>",
+        "imports": "import { reactive, onMounted } from 'vue';\nimport { ElMessage } from 'element-plus';\nimport PageContainer from '../../components/PageContainer.vue';\nimport { getSettings, saveSettings } from '../../api/settings.api';",
+        "setup": "const form = reactive({});\nonMounted(async () => {\n  const res = await getSettings();\n  Object.assign(form, res.data);\n});\nasync function save() {\n  await saveSettings(form);\n  ElMessage.success('已保存');\n}"
+      }
+    }
+  }
+}

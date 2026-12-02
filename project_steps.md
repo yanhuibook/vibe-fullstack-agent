@@ -174,5 +174,6 @@
 ### P5 架构治理主线（按计划顺序）
 
 23. **S3 前端公共层**：`utils/request.js`、`api/*.api.js`、`constants/enums.js`、`styles/tokens.css`、`components/`、`composables/`、`layouts/`、`views/<模块>/` 内聚（顺带根治 UI 第 8 类问题）
-24. **S4 闸门**：ESLint 边界规则 + stylelint + `php-cs-fixer` + `verify.ps1`（把 php -l / PHPStan / 前端 lint+build / 结构校验 / 冒烟串成一条命令）
+24. **S4 闸门**：✅ 2026-12-02 完成 `verify.ps1`（php -l / PHPStan / build / 结构校验 / 契约校验 / HTTP 冒烟，6/6 PASS）；用户确认 ESLint/stylelint/php-cs-fixer 不纳入
 25. **S5 骨架化**：把 S1–S4 成果写进 `src/skeleton.js`（S2 新增的 20+ 文件见 [HINDSIGHT-ARCHIVE-2026-11-27-S2.md](HINDSIGHT-ARCHIVE-2026-11-27-S2.md) 第十二节的清单），并扩展 `validateGeneratedStructure()` —— 2026-11-30 已完成，见阶段 H
+26. **MCP/P0 与分页中文（2026-12-02）**：P0 #1 两问原生 MCP 工具通过；P0 #2 用户确认浏览器全部通过；分页英文→中文按三层修复落地（契约 §5.1 + C8 + 生成器/实例 + 参考落盘），用户复验通过

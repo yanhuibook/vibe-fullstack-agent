@@ -1,0 +1,60 @@
+{
+  "targetDir": "resources/admin/src/api",
+  "lineEnding": "\n",
+  "files": {
+    "auth.api.js": {
+      "endpoints": [
+        "export function login(data) { return request('post', '/api/admin/login', data); }",
+        "export function logout() { return request('post', '/api/admin/logout'); }",
+        "export function me() { return request('get', '/api/admin/me'); }",
+        "export function csrf() { return request('get', '/api/admin/csrf'); }"
+      ]
+    },
+    "dashboard.api.js": {
+      "endpoints": [
+        "export function dashboard() { return request('get', '/api/admin/dashboard'); }"
+      ]
+    },
+    "news.api.js": {
+      "endpoints": [
+        "export function listNews(params) { return request('get', '/api/admin/news', params); }",
+        "export function getNews(id) { return request('get', `/api/admin/news/${id}`); }",
+        "export function createNews(data) { return request('post', '/api/admin/news', data); }",
+        "export function updateNews(id, data) { return request('put', `/api/admin/news/${id}`, data); }",
+        "export function deleteNews(id) { return request('delete', `/api/admin/news/${id}`); }"
+      ]
+    },
+    "category.api.js": {
+      "endpoints": [
+        "export function listCategories() { return request('get', '/api/admin/news-categories'); }",
+        "export function createCategory(data) { return request('post', '/api/admin/news-categories', data); }",
+        "export function updateCategory(id, data) { return request('put', `/api/admin/news-categories/${id}`, data); }",
+        "export function deleteCategory(id) { return request('delete', `/api/admin/news-categories/${id}`); }"
+      ]
+    },
+    "product.api.js": {
+      "endpoints": [
+        "export function listProducts(params) { return request('get', '/api/admin/products', params); }",
+        "export function getProduct(id) { return request('get', `/api/admin/products/${id}`); }",
+        "export function createProduct(data) { return request('post', '/api/admin/products', data); }",
+        "export function updateProduct(id, data) { return request('put', `/api/admin/products/${id}`, data); }",
+        "export function deleteProduct(id) { return request('delete', `/api/admin/products/${id}`); }"
+      ]
+    },
+    "case.api.js": {
+      "endpoints": [
+        "export function listCases(params) { return request('get', '/api/admin/cases', params); }",
+        "export function getCase(id) { return request('get', `/api/admin/cases/${id}`); }",
+        "export function createCase(data) { return request('post', '/api/admin/cases', data); }",
+        "export function updateCase(id, data) { return request('put', `/api/admin/cases/${id}`, data); }",
+        "export function deleteCase(id) { return request('delete', `/api/admin/cases/${id}`); }"
+      ]
+    },
+    "settings.api.js": {
+      "endpoints": [
+        "export function getSettings() { return request('get', '/api/admin/settings'); }",
+        "export function saveSettings(data) { return request('post', '/api/admin/settings', data); }"
+      ]
+    }
+  }
+}

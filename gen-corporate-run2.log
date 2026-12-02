@@ -1,0 +1,32 @@
+
+Vibe 全栈开发助手原型 0.8
+项目目录：D:\software\vibe-fullstack-agent
+技术栈档案：PHP ThinkPHP + Vue 全栈
+安全说明：新项目文件仅在预览后输入 CREATE 才写入；不会连接数据库或运行命令。
+
+新项目目录：D:\software\corporate-site-full
+生成范围：企业官网内容管理系统
+数据库凭据不会传给模型；不会连接数据库或运行命令。
+
+正在生成文件清单和项目文件……
+
+=== 本次模型用量与费用估算 ===
+模型用量：输入 3,133，输出 25,722，合计 28,855 tokens。
+输入缓存：命中 2,944，未命中 189 tokens。
+估算费用（DeepSeek 官方单价）：非高峰 $0.015470；高峰 $0.030941。实际账单可能因缓存、计费时段及价格调整而不同。
+
+=== 方案 ===
+企业官网内容管理系统（完整版）脚手架：ThinkPHP 8 服务端渲染公开站（首页/新闻/产品/案例/关于/联系），Vue 3 + Vite 5 + Element Plus 2.13.2 后台 SPA（仪表盘/新闻/新闻分类/产品/案例/设置），MySQL 8.4 表结构，同源会话认证与 CSRF 保护，首次管理员通过本地 CLI 引导创建。
+
+=== 模板渲染注入 ===
+补齐：app/model/CaseStudy.php
+以模板为准覆盖：app/model/News.php、app/model/NewsCategory.php、app/model/Product.php
+
+=== 固定骨架注入 ===
+补齐：think、.gitignore、config/cache.php、config/log.php、config/route.php、config/cookie.php、config/lang.php、public/router.php、public/.htaccess、app/BaseController.php、app/common.php、app/provider.php、app/exception/ApiException.php、app/exception/Handler.php、app/support/ApiCode.php、app/support/RuleNode.php、app/model/BaseModel.php、app/validate/BaseValidate.php、app/service/BaseService.php、app/service/PermissionService.php、app/service/OperationLogger.php、app/command/AdminBootstrap.php、app/command/Migrate.php、app/command/RuleScan.php、app/command/RuleGrant.php、app/controller/AdminEntry.php、public/index.php、phpstan.neon、resources/admin/src/layouts/AdminLayout.vue、resources/admin/src/utils/request.js、resources/admin/src/styles/tokens.css、resources/admin/src/composables/useTable.js、resources/admin/src/components/PaginationBar.vue
+以骨架为准覆盖：config/view.php、config/database.php、app/middleware.php、public/favicon.svg、resources/admin/index.html、resources/admin/vite.config.js、resources/admin/package.json、app/middleware/AdminAuth.php、config/app.php、config/session.php、resources/admin/src/App.vue、resources/admin/src/main.js、public/static/site.css
+
+=== 生成结果未通过结构校验 ===
+- api/admin 分组缺少 ->completeMatch()
+
+已中止，目标目录未写入任何文件。请调整规格或更换模型后重试。

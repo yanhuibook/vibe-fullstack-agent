@@ -1,6 +1,6 @@
 # 交接：前端地基与界面产品化完成（2026-12-02）
 
-**适用**：**当前主入口**（取代 `HANDOFF-2026-12-01-PRESET-COMPLETE.md`，后者降为历史基线）。读完本文即可开工。
+**适用**：**历史基线**（2026-12-02 后续）。当前主入口已升级为 [HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md)（MCP/P0 闭环、分页中文、S4 全量闸门）。本文保留前端地基与界面产品化阶段的原始记录。
 **性质**：接续层文档。回答"现在到哪了、还能做什么、怎么验收"。
 **复盘**：[HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md](HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md)（决策/坑/证据）
 **纪律**：[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)（动手前必读，重点 §4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考）
@@ -98,7 +98,7 @@ node scripts/validate-project.js ..\yun_cang
 
 | 用途 | 文档 |
 |---|---|
-| **当前主入口** | 本文 `HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md` |
+| **当前主入口** | [HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md)（本文降为历史基线） |
 | **阶段复盘** | [HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md](HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md) |
 | **历史基线（12-01 上午）** | [HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md) |
 | **历史基线（12-01 preset 完成）** | [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md) |

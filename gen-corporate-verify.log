@@ -1,0 +1,170 @@
+
+新项目目录：D:\software\corporate-site-full
+生成范围：企业官网内容管理系统
+数据库凭据不会传给模型；不会连接数据库或运行命令。
+
+正在生成文件清单和项目文件……
+
+=== 本次模型用量与费用估算 ===
+模型用量：输入 3,133，输出 26,728，合计 29,861 tokens。
+输入缓存：命中 2,944，未命中 189 tokens。
+估算费用（DeepSeek 官方单价）：非高峰 $0.016074；高峰 $0.032148。实际账单可能因缓存、计费时段及价格调整而不同。
+
+=== 方案 ===
+生成企业官网内容管理系统（corporate-site-full）：ThinkPHP 8 服务端渲染公开站（首页/新闻/产品/案例/关于/联系），Vue 3 + Vite 5 + Element Plus 2.13.2 后台 SPA（仪表盘/新闻/新闻分类/产品/案例/设置），MySQL 8.4 数据表，同源会话认证与 CSRF 保护，无默认管理员，通过本地 CLI 一次性创建管理员。
+
+=== 模板渲染注入 ===
+补齐：resources/admin/src/api/auth.api.js、resources/admin/src/api/dashboard.api.js、resources/admin/src/api/news.api.js、resources/admin/src/api/category.api.js、resources/admin/src/api/product.api.js、resources/admin/src/api/case.api.js、resources/admin/src/api/settings.api.js、app/model/CaseStudy.php、app/validate/NewsValidate.php、app/validate/ProductValidate.php、app/validate/CaseValidate.php、app/controller/Index.php、app/controller/News.php、app/controller/Product.php、app/controller/About.php、app/controller/Contact.php、app/controller/api/Auth.php、app/controller/api/Dashboard.php、app/controller/api/News.php、app/controller/api/NewsCategory.php、app/controller/api/Product.php、app/controller/api/CaseController.php、app/controller/api/Settings.php、app/service/AuthService.php、app/service/SettingService.php、resources/admin/src/views/dashboard/index.vue、resources/admin/src/views/news/index.vue、resources/admin/src/views/categories/index.vue、resources/admin/src/views/products/index.vue、resources/admin/src/views/cases/index.vue、resources/admin/src/views/settings/index.vue
+以模板为准覆盖：app/model/News.php、app/model/NewsCategory.php、app/model/Product.php、app/model/Admin.php、app/model/Setting.php、app/controller/CaseController.php、resources/admin/src/router.js、route/app.php
+
+=== 固定骨架注入 ===
+补齐：think、.gitignore、config/cache.php、config/log.php、config/route.php、config/cookie.php、config/lang.php、public/router.php、public/.htaccess、app/BaseController.php、app/common.php、app/provider.php、app/exception/ApiException.php、app/exception/Handler.php、app/support/ApiCode.php、app/support/RuleNode.php、app/model/BaseModel.php、app/validate/BaseValidate.php、app/service/BaseService.php、app/service/PermissionService.php、app/service/OperationLogger.php、app/command/AdminBootstrap.php、app/command/Migrate.php、app/command/RuleScan.php、app/command/RuleGrant.php、app/controller/AdminEntry.php、config/app.php、phpstan.neon、resources/admin/src/layouts/AdminLayout.vue、resources/admin/src/utils/request.js、resources/admin/src/styles/tokens.css、resources/admin/src/composables/useTable.js、resources/admin/src/components/PaginationBar.vue
+以骨架为准覆盖：config/view.php、config/database.php、app/middleware.php、public/favicon.svg、resources/admin/index.html、resources/admin/vite.config.js、resources/admin/package.json、app/middleware/AdminAuth.php、config/session.php、public/index.php、resources/admin/src/main.js、public/static/site.css、config/console.php
+
+=== 剔除模型多余产出 ===
+- app/command/CreateAdmin.php
+
+结构校验通过（骨架完整、路由与会话接线、后台构建路径、源码不在 Web 根内）。
+
+=== 将创建的文件 ===
+- .env.example
+- .gitignore
+- app/BaseController.php
+- app/command/AdminBootstrap.php
+- app/command/Migrate.php
+- app/command/RuleGrant.php
+- app/command/RuleScan.php
+- app/common.php
+- app/controller/About.php
+- app/controller/admin/AuthController.php
+- app/controller/admin/CaseController.php
+- app/controller/admin/DashboardController.php
+- app/controller/admin/NewsCategoryController.php
+- app/controller/admin/NewsController.php
+- app/controller/admin/ProductController.php
+- app/controller/admin/SettingController.php
+- app/controller/AdminEntry.php
+- app/controller/api/Auth.php
+- app/controller/api/CaseController.php
+- app/controller/api/Dashboard.php
+- app/controller/api/News.php
+- app/controller/api/NewsCategory.php
+- app/controller/api/Product.php
+- app/controller/api/Settings.php
+- app/controller/CaseController.php
+- app/controller/Contact.php
+- app/controller/Home.php
+- app/controller/Index.php
+- app/controller/News.php
+- app/controller/NewsController.php
+- app/controller/PageController.php
+- app/controller/Product.php
+- app/controller/ProductController.php
+- app/exception/ApiException.php
+- app/exception/Handler.php
+- app/middleware.php
+- app/middleware/AdminAuth.php
+- app/middleware/Csrf.php
+- app/model/Admin.php
+- app/model/BaseModel.php
+- app/model/CaseModel.php
+- app/model/CaseStudy.php
+- app/model/News.php
+- app/model/NewsCategory.php
+- app/model/Product.php
+- app/model/Setting.php
+- app/provider.php
+- app/service/AuthService.php
+- app/service/BaseService.php
+- app/service/OperationLogger.php
+- app/service/PermissionService.php
+- app/service/SettingService.php
+- app/support/ApiCode.php
+- app/support/RuleNode.php
+- app/validate/BaseValidate.php
+- app/validate/CaseValidate.php
+- app/validate/NewsValidate.php
+- app/validate/ProductValidate.php
+- composer.json
+- config/app.php
+- config/cache.php
+- config/console.php
+- config/cookie.php
+- config/database.php
+- config/lang.php
+- config/log.php
+- config/route.php
+- config/session.php
+- config/view.php
+- database/schema.sql
+- phpstan.neon
+- public/.htaccess
+- public/favicon.svg
+- public/index.php
+- public/router.php
+- public/static/site.css
+- README.md
+- resources/admin/index.html
+- resources/admin/package.json
+- resources/admin/src/api.js
+- resources/admin/src/api/auth.api.js
+- resources/admin/src/api/case.api.js
+- resources/admin/src/api/category.api.js
+- resources/admin/src/api/dashboard.api.js
+- resources/admin/src/api/news.api.js
+- resources/admin/src/api/product.api.js
+- resources/admin/src/api/settings.api.js
+- resources/admin/src/App.vue
+- resources/admin/src/components/PaginationBar.vue
+- resources/admin/src/composables/useTable.js
+- resources/admin/src/layouts/AdminLayout.vue
+- resources/admin/src/main.js
+- resources/admin/src/router.js
+- resources/admin/src/styles/tokens.css
+- resources/admin/src/utils/request.js
+- resources/admin/src/views/CaseForm.vue
+- resources/admin/src/views/CaseList.vue
+- resources/admin/src/views/cases/index.vue
+- resources/admin/src/views/categories/index.vue
+- resources/admin/src/views/CategoryList.vue
+- resources/admin/src/views/Dashboard.vue
+- resources/admin/src/views/dashboard/index.vue
+- resources/admin/src/views/Layout.vue
+- resources/admin/src/views/Login.vue
+- resources/admin/src/views/news/index.vue
+- resources/admin/src/views/NewsForm.vue
+- resources/admin/src/views/NewsList.vue
+- resources/admin/src/views/ProductForm.vue
+- resources/admin/src/views/ProductList.vue
+- resources/admin/src/views/products/index.vue
+- resources/admin/src/views/Settings.vue
+- resources/admin/src/views/settings/index.vue
+- resources/admin/vite.config.js
+- route/app.php
+- think
+- view/case/detail.html
+- view/case/index.html
+- view/home/index.html
+- view/layout/public.html
+- view/news/detail.html
+- view/news/index.html
+- view/page/about.html
+- view/page/contact.html
+- view/product/detail.html
+- view/product/index.html
+
+=== 模型建议的后续步骤（不会执行）===
+- 安装 PHP 8 与 Composer，在项目根目录执行 composer install 安装 ThinkPHP 8 依赖。
+- 创建 MySQL 数据库 corporate_site 与应用用户 corporate_app，并授予该库权限。
+- 执行 mysql -u corporate_app -p corporate_site < database/schema.sql 导入表结构。
+- 复制 .env.example 为 .env，填写本地数据库密码；不要提交 .env。
+- 进入 resources/admin，执行 npm install 与 npm run build，确认输出到 public/admin/dist。
+- 执行 php think admin:create，按提示输入用户名和隐藏密码，创建首个管理员。
+- 执行 php think run 启动本地服务，访问 / 查看公开站，访问 /admin/ 进入后台登录。
+
+检查文件清单后，输入大写 CREATE 才会在目标目录写入新文件；其他输入均取消。
+
+已创建 125 个文件：D:\software\corporate-site-full
+下一步请在 VS Code 检查 README 和 diff；按 README 指引手动安装依赖、设置本地 .env，再连接数据库。
+
+[verify] 目标目录条目数：13
