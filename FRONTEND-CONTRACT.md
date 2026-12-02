@@ -186,6 +186,13 @@ const { list, total, page, loading, load } = useTable(
 - **favicon**：统一用 `public/favicon.svg`（骨架产出，品牌 YC）；所有 HTML 入口（后台 `resources/admin/index.html`、访客站 `view/*.html`）声明 `<link rel="icon" type="image/svg+xml" href="/favicon.svg">`。禁止浏览器默认请求 `/favicon.ico` 落到框架产生 500（生成器 `router.php` 已让缺失静态资源返回 404）
 - **输入控件 focus**（借鉴 `REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md` §2）：`.el-input__wrapper`/`.el-select__wrapper`/`.el-textarea__inner` 用 `box-shadow` 内阴影描边（idle/hover/focus 三态令牌 `--idle-border`/`--hover-border`/`--focus-border` + `--focus-ring`），禁止浏览器默认 outline；按钮 `:focus-visible` 保留可见光环（可访问性）。字体栈/抗锯齿/滚动条/a/ul/ol 重置统一在 `tokens.css`，来源见本地原文缓存
 
+### 5.1 Element Plus 中文 locale 唯一入口（2026-12-02 新增）
+
+- 唯一入口：`src/main.js` 的 `app.use(ElementPlus, { locale: zhCn })`，`zhCn` 从 `element-plus/es/locale/lang/zh-cn` 导入。
+- 禁止在 `App.vue` 或页面里再写 `<el-config-provider>` 或第二套 locale；同一功能只允许一套写法（§4.6.3）。
+- `layout="total, sizes, prev, pager, next"` 中的 `total`/`sizes` 是**布局位名**，不是显示文案；分页显示 `Total` 的根因是 Element Plus 默认英文，文案统一由本节 locale 提供。
+- 来源：`REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md` §4（vue3-element-admin `App.vue`/`stores/app.ts` + Element Plus 官方 i18n，2026-12-02 已落盘）。
+
 ---
 
 ## 6. 已知待办（契约尚未覆盖/尚未收敛的部分）
@@ -198,6 +205,7 @@ const { list, total, page, loading, load } = useTable(
 | 4 | 搜索栏抽成公共组件 | 部分完成——`PageContainer` 提供 `search` 插槽（§8），但各页仍是手写 el-form，待逐页迁移 |
 | 5 | 契约校验脚本覆盖以上所有规则 | ✅ 已落地（`scripts/validate-contract.js`），6 处存量违规已清零 |
 | 6 | 所有页面迁移到 `PageContainer` 统一页面壳 | ✅ 已完成（2026-12-02，6 个后台页已迁移；Login 为独立登录卡片页不套壳） |
+| 7 | Element Plus 中文 locale 唯一入口（§5.1） | ✅ 已完成（2026-12-02，`main.js` + 生成器模板 + C8 校验） |
 
 > 这些待办不是"契约空白"，是"契约已定义但代码未收敛"。生成新代码时按契约写，不要照抄这些历史页面的错误写法。
 
@@ -254,6 +262,7 @@ PageContainer(title="页面标题" description="可选描述")
 - 每页条数用 `page-size` + `size-change`，切换后由 `useTable.setPageSize` 回第 1 页重取
 - 页码用 `page` + `change`，总数变化导致越界时 `useTable` 自动回退到末页
 - 列表页不得自己拼分页参数，统一从 `useTable` 暴露 `pageSize`/`setPageSize` 透传
+- 分页文案（`Total`/`条/页`）由 §5.1 的中文 locale 统一提供，禁止在 `PaginationBar` 内写死文案或另配 locale
 
 ### 8.4 迁移清单（按此顺序，每页独立验收）
 

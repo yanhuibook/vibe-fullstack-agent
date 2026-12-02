@@ -1272,6 +1272,14 @@ v0.9（MCP 落地：D4 部分实施）
 - 归档前实测基线：`node --test test/*.test.js` 96/96；契约校验 26 文件退出码 0；build 成功；HTTP 冒烟符合预期。
 - 边界：只改文档，未动代码、未 commit/push。
 
+### 19.36 新增 CODEBUDDY.md 自动加载入口（2026-12-02）
+
+- 用户问："这个项目是不是也应该有自己的 AGENT.md 文件？"
+- 查证（CodeBuddy 官方文档 Overview）：CodeBuddy 支持的是 `CODEBUDDY.md` 与 `.codebuddy/rules/`，**不是** `AGENT.md` / `AGENTS.md`。
+- 判断：需求真实（6 份必读文档散落），但按契约优先不复制 `NEW-SESSION-PROMPT.md` 内容——新建 `CODEBUDDY.md` 作为**自动加载入口**，只做指路（主交接/纪律/契约/本地参考）+ 六条最高优先级纪律摘要 + 硬边界 + 验收命令 + 当前状态速记。人工复制版与机器自动版职责分离，不重复维护。
+- 同步：README 导航加入 `CODEBUDDY.md`；`NEW-SESSION-PROMPT.md` 说明两者分工。
+- 边界：只改文档，未动代码、未 commit/push。
+
 ## 未闭环
 
 - CodeBuddy IDE 内实际重连两个 server 并提问（需用户在 IDE 内确认）

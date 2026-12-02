@@ -116,6 +116,21 @@ if (main) {
   if (!injected) problems.push('C7 main.js 的 EsPlus 注入未包含 httpRequest；es-plus 请求会缺 CSRF');
 }
 
+// ── C8 Element Plus 中文 locale 唯一入口 ────────────────────────
+if (main) {
+  if (!/import\s+zhCn\s+from\s+['"]element-plus\/es\/locale\/lang\/zh-cn['"]/.test(main.text)) {
+    problems.push('C8 main.js 未导入 Element Plus 中文 locale（契约 §5.1）');
+  }
+  if (!/app\.use\(\s*ElementPlus\s*,\s*\{[^}]*locale\s*:\s*zhCn\s*\}/s.test(main.text)) {
+    problems.push('C8 main.js 未通过 app.use(ElementPlus, { locale: zhCn }) 注入中文 locale（契约 §5.1）');
+  }
+  for (const { file, text } of sources) {
+    if (/<el-config-provider\b/i.test(text)) {
+      problems.push(`C8 ${rel(file)} 出现 el-config-provider 第二套 locale；唯一入口是 main.js（契约 §5.1）`);
+    }
+  }
+}
+
 // ── 输出 ────────────────────────────────────────────────────────
 console.log(`契约扫描：${files.length} 个源文件（${root}）`);
 if (problems.length === 0) {

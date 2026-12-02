@@ -493,7 +493,7 @@ html.color-weak {
   --el-segmented-item-selected-disabled-bg-color: var(--el-color-primary-light-8);
 }
 
-// 骨架占位条是 16px 小盒：base 8px 会被钳成胶囊，丢失“文本行”隐喻；
+// 骨架占位条是 16px 小盒：base 8px 会被钳成胶囊，丢失"文本行"隐喻；
 // circle/image 变体保留自身语义（圆头像占位 / 直角图占位）
 .el-skeleton__item:not(.el-skeleton__circle):not(.el-skeleton__image) {
   border-radius: var(--el-border-radius-small);
@@ -1492,4 +1492,32 @@ $sidebar-logo-text-color: var(--sidebar-logo-text-color);
 // 3. 布局与页面层
 @use "./layout";
 @use "./page";
+
+===== FILE: src/App.vue (vue3-element-admin) =====
+// 来源：https://cdn.jsdelivr.net/gh/youlaitech/vue3-element-admin@master/src/App.vue
+// 分支：master  取证日期：2026-12-02
+<template>
+  <el-config-provider :locale="locale" :size="size">
+    <router-view />
+  </el-config-provider>
+</template>
+<script setup lang="ts">
+const locale = computed(() => appStore.locale);
+const size = computed(() => appStore.size as ComponentSize);
+</script>
+
+===== FILE: src/stores/app.ts (vue3-element-admin) =====
+// 来源：https://cdn.jsdelivr.net/gh/youlaitech/vue3-element-admin@master/src/stores/app.ts
+// 分支：master  取证日期：2026-12-02
+import zhCn from "element-plus/es/locale/lang/zh-cn";
+import en from "element-plus/es/locale/lang/en";
+const locale = computed(() => (language?.value === "en" ? en : zhCn));
+
+===== FILE: docs/guide/i18n (Element Plus 官方) =====
+// 来源：https://element-plus.org/en-US/guide/i18n
+// 取证日期：2026-12-02
+import ElementPlus from 'element-plus'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
+app.use(ElementPlus, { locale: zhCn })
+
 

@@ -108,6 +108,7 @@
 > 登录页重做 ✅ 已完成（2026-12-02）：按 vue3-element-admin 登录页源码证据重做 Login.vue（左品牌 60% + 右表单卡 + 图标输入 + 响应式 + 页脚），逻辑不变；纪律 §4.8、参考文档 §5、契约 §8.5 同步。契约校验/build/lint 全绿。浏览器实测待确认。详见 `dev_log.md` §19.33。
 > 输入 focus + 原文落盘 ✅ 已完成（2026-12-02）：按 vue3-element-admin 源码改 tokens.css 输入控件三态 box-shadow（去浏览器默认 outline）+ 基础 reset；爬取 8 个样式原文与分析落盘到项目（REFERENCE-vue3-element-admin-raw.scss / STYLE-ANALYSIS.md），纪律 §4.8 改为先读本地缓存。契约校验/build/lint 全绿。详见 `dev_log.md` §19.34。
 > 阶段归档 + 新交接 ✅ 已完成（2026-12-02）：新增 `HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md`（复盘）与 `HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md`（新主入口）；旧交接降历史基线，NEW-SESSION-PROMPT/README 切换指向。归档前实测 96/96 + 契约 0 + build 成功。`dev_log.md` §19.35。
+> CODEBUDDY.md ✅ 已完成（2026-12-02）：查证官方用 `CODEBUDDY.md`/`.codebuddy/rules/` 非 AGENT.md；新增自动加载入口（指路+纪律摘要+边界+验收），与 NEW-SESSION-PROMPT 人工复制版职责分离。`dev_log.md` §19.36。
 
 ### 外部执行（CodeBuddy，2026-11-30 起）— 全部完成
 

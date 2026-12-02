@@ -1,7 +1,7 @@
 # 新会话 Prompt（直接复制）
 
 **用途**：开新会话/换 AI 接手时，把下面整段复制过去。内容自包含，不需要对方先知道项目背景。
-**配套**：复制后对方会先读三份文档，细节都在那里；本文只管"开场说什么"。
+**配套**：CodeBuddy 项目会自动加载 [CODEBUDDY.md](CODEBUDDY.md)（指路 + 纪律摘要）；本文是人工复制版开场白，两者职责不同、不互相复制内容。
 **更新**：2026-12-02（与 `HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md` 同步——前端地基与界面产品化完成后的新入口）
 
 ---
@@ -52,11 +52,11 @@ P1 起由我（用户）指定再做，不要自行开始（含 TS 档①装依�
 1. 开新会话后，把上面"复制区"里的 `text` 代码块**整段**发出去（不含外层 ```` 标记）。
 2. 等对方读完三份文档并回报确认后，再指定 HANDOFF 文档里的具体任务；**不要一次给多个任务**。
 3. 如果对方回报"已确认"但明显没读文档（比如问"要不要接 MCP"这种已经决策过的问题），直接把对应文档段落贴给它，不要让它重新评估。
-4. 本 Prompt 与 `HANDOFF-2026-12-01-PRESET-COMPLETE.md` 保持同步；交接内容变化时同时更新两者。
+4. 本 Prompt 与 `HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md` 保持同步；交接内容变化时同时更新两者。
 
 ## 相关文档
 
-- [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md) — preset 改造完成后的最新交接（本 Prompt 的主入口）
-- [HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md) — 12-01 上午基线（MCP/用户管理）
-- [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — 纪律总纲（含 §4.4 preset 纪律）
-- [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md) — preset 改造复盘
+- [HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md](HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md) — 当前主入口（本 Prompt 同步对象）
+- [HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md](HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md) — 本阶段复盘
+- [CODEBUDDY.md](CODEBUDDY.md) — CodeBuddy 自动加载入口（指路 + 纪律摘要）
+- [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md) — 历史基线（preset 改造完成）

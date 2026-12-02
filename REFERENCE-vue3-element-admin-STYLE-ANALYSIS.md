@@ -67,6 +67,24 @@
 
 ---
 
+## 四、Element Plus 中文 locale（2026-12-02 新增）
+
+本地三份参考原先 0 命中；按 §4.8 现爬并落盘到 `REFERENCE-vue3-element-admin-raw.scss`（带 `===== FILE: ... =====` 分隔、URL/分支/日期）。
+
+**源码证据**（不是推断）：
+
+| 来源 | 原文 | 说明 |
+|---|---|---|
+| vue3-element-admin `src/App.vue` | `<el-config-provider :locale="locale" :size="size">` | 根组件用 ConfigProvider 下发 Element Plus 语言 |
+| vue3-element-admin `src/stores/app.ts` | `import zhCn from "element-plus/es/locale/lang/zh-cn"`；`const locale = computed(() => (language?.value === "en" ? en : zhCn))` | 默认语言为 Element Plus 中文包 |
+| Element Plus 官方 i18n | `app.use(ElementPlus, { locale: zhCn })` | 全局注册的等价写法 |
+
+**关键结论**：`layout="total, sizes, prev, pager, next"` 里的 `total` 是布局位名，不是显示文案；分页显示 `Total` 的根因是 Element Plus 默认英文，必须由 locale 统一注入。
+
+**本项目落地（不照搬）**：只取“全局注入中文 locale”这一条，按本项目契约用 `main.js` 的 `app.use(ElementPlus, { locale: zhCn })` 作唯一入口；**不引入** vue3-element-admin 的 `el-config-provider` + 多语言 store，避免第二套写法。详见 `FRONTEND-CONTRACT.md` §5.1。
+
+---
+
 ## 相关文档
 
 - [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md) — 布局/登录页分析

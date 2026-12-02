@@ -1,0 +1,60 @@
+# CodeBuddy 项目规则（自动加载入口）
+
+**适用**：`D:\software\vibe-fullstack-agent`（生成器）与 `D:\software\yun_cang`（生成项目）。
+**性质**：CodeBuddy 项目级入口。本文件只做"指路 + 最高优先级摘要"，权威细节在被引用的文档里，**不复制、不另立一套**（契约优先）。
+**官方约定**：CodeBuddy 使用 `CODEBUDDY.md` 与 `.codebuddy/rules/` 约束 AI，不是 `AGENT.md`。
+
+---
+
+## 一、必读文档（按此顺序）
+
+1. [HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md](HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md) — **当前主入口交接**：基线、验收命令、未闭环项
+2. [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — 纪律总纲：§4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考
+3. [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) — 前端统一契约：**写前端代码前必读**
+4. [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md) · [REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md](REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md) · [REFERENCE-vue3-element-admin-raw.scss](REFERENCE-vue3-element-admin-raw.scss) — 界面/样式问题**先读本地参考**，本地没有才爬
+
+人工复制版开场白见 [NEW-SESSION-PROMPT.md](NEW-SESSION-PROMPT.md)。
+
+---
+
+## 二、最高优先级纪律（摘要）
+
+1. **地基优先**：修问题先修生成器/契约源头 + 当前实例 + 文档/契约/测试三层，少一层视为未完成。
+2. **契约优先**：前端契约里有的照抄，没有的才写新代码，写完回写契约；同一功能禁止并行实现。
+3. **界面先读本地参考**：先读三份本地参考，命中直接落地，不现爬；本地没有才爬，爬完必落盘、补分析、回写契约。
+4. **不重写、不扩面、不连试**：已有成果先保护，一次只做一件事，验收失败立刻停。
+5. **证据优先**：命令真跑了、输出真看了才能说"通过"；语法过 ≠ 可交付。
+6. **人做判断，AI 做执行**：核心契约、跨文件重构、决策取舍一律人做。
+
+---
+
+## 三、硬边界（违反即作废）
+
+- **不重新生成 `yun_cang`**（`node src/index.js --init`），会覆盖 8 轮人工修复。
+- 不改 `yun_cang/app/` 下 S2 公共层、数据库结构、`route/app.php`、`.env`。
+- 不擅自 `npm install` / `composer require`（装依赖需人明确批准）。
+- 不 `git commit` / `push` / `reset` / `checkout .`，是否提交由用户决定。
+- 写 `yun_cang`（工作区外）需用户额外授权。
+- Shell 一律 `pwsh`，不用 `powershell.exe`。
+
+---
+
+## 四、验收命令（改完必跑）
+
+```powershell
+cd D:\software\vibe-fullstack-agent
+node --test test/*.test.js                                            # 期望 96/96
+node scripts/validate-contract.js D:\software\yun_cang\resources\admin\src  # 期望退出码 0
+cd D:\software\yun_cang\resources\admin; npm run build               # 期望成功
+```
+
+当前基线（2026-12-02 收尾实测）：96/96 通过、契约 26 文件退出码 0、build 成功、HTTP 冒烟 `/favicon.svg`=200 `/favicon.ico`=404 `/admin/login`=200。
+
+---
+
+## 五、当前状态速记
+
+- 2026-12-01 preset P1–P4b 完成，96/96；用户管理 P0 #2 浏览器确认闭环。
+- 2026-12-02 前端地基完成：契约 + 6 处违规归零 + 界面产品化四步 + favicon 三层修复 + 输入 focus + 开源参考本地缓存。
+- TypeScript **仅规划未执行**（`PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md`），执行档①需用户授权装依赖。
+- 未闭环见主交接 §5；P0 用户侧（MCP 重连 + 浏览器逐页验收），P1 工程闸门（TS 档①、verify.ps1），P2 需求定义（企业官网 preset）。

@@ -171,6 +171,7 @@ node scripts/validate-project.js ../yun_cang
 
 | 文档 | 用途 |
 |---|---|
+| [CODEBUDDY.md](CODEBUDDY.md) | **CodeBuddy 自动加载入口**：必读文档指路 + 最高优先级纪律摘要 + 硬边界 + 验收命令；不复制权威文档，避免重复维护 |
 | [ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md) | **架构治理计划**：表前缀、基类体系、前端公共层、闸门、骨架化（S1/S2/S3/S5 已完成；S4 中 PHPStan 已通过，ESLint/stylelint/verify.ps1 待做） |
 | [HANDOFF-S2-2026-11-27.md](HANDOFF-S2-2026-11-27.md) | S2 交接与执行结果（开场白、任务拆解、环境限制、实测偏离） |
 | [HINDSIGHT-ARCHIVE-2026-11-27-S2.md](HINDSIGHT-ARCHIVE-2026-11-27-S2.md) | **S2 后端公共层**复盘（P1–P9 逐项、两处 TP8 版本坑、RBAC 缺表、验证证据） |

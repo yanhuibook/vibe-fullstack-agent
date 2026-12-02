@@ -52,6 +52,7 @@ test('公共层内容与参考项目一致（防手工改动）', () => {
   assert.match(SKELETON_PUBLIC['app/middleware/AdminAuth.php'], /RuleNode::isExempt/);
   assert.match(SKELETON_PUBLIC['resources/admin/src/utils/request.js'], /X-CSRF-Token/);
   assert.match(SKELETON_PUBLIC['resources/admin/src/styles/tokens.css'], /--ctrl-width/);
+  assert.match(SKELETON_PUBLIC['resources/admin/src/main.js'], /locale\s*:\s*zhCn/);
 });
 
 test('骨架不含 config/console.php（引用了项目特有命令）', () => {

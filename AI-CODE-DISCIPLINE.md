@@ -151,6 +151,7 @@
 5. **唯一分页契约**：请求参数只有 `page` / `page_size`，响应解包只用 `useTable`，分页控件只用 `PaginationBar`。
 6. **机器校验**：每次前端改动后跑 `node scripts/validate-contract.js <admin-src-dir>`，退出码必须为 0（存量违规除外，须逐条说明理由）。
 7. **存量违规不自行修**：发现历史代码违反契约，报告给用户，不"顺手修一下"扩大范围（除非用户明确授权）。
+8. **唯一中文 locale 入口**：Element Plus 组件文案统一由 `src/main.js` 的 `app.use(ElementPlus, { locale: zhCn })` 注入；禁止在 `App.vue`/页面里再写 `<el-config-provider>` 第二套。详见 `FRONTEND-CONTRACT.md` §5.1。
 
 ### 4.7 根因优先 / 地基优先（2026-12-02 新增）
 
@@ -166,7 +167,7 @@
 
 【来源：**用户明确指示**——"以后再有诸如此类的问题都去参考之前分析的开源项目，并将这条写进纪律和相关文档"。参考：[REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md)，登录页案例：[dev_log.md](dev_log.md) §19.33】
 
-1. **先读本地，再动手**：任何界面/布局/样式类问题（登录页、列表页、表单、分页、菜单、输入控件 focus、响应式等），先读本地三份资料——`REFERENCE-2026-12-02-ADMIN-LAYOUT.md`（布局/登录页分析）、`REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md`（样式分析映射）、`REFERENCE-vue3-element-admin-raw.scss`（爬取的原文缓存，约 1495 行）。**能命中就直接按映射落地，禁止每次现爬。**
+1. **先读本地，再动手**：任何界面/布局/样式类问题（登录页、列表页、表单、分页、菜单、输入控件 focus、响应式等），先读本地三份资料——`REFERENCE-2026-12-02-ADMIN-LAYOUT.md`（布局/登录页分析）、`REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md`（样式分析映射）、`REFERENCE-vue3-element-admin-raw.scss`（爬取的原文缓存，约 1495 行）。**能命中就直接按映射落地，禁止每次现爬。** 2026-12-02 新增的 Element Plus 中文 locale 证据见 `REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md` §4。
 2. **本地没有才爬，爬完必落盘**：确需新内容时，按 `REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md` 的取证方式（`Invoke-WebRequest` 直下 jsDelivr 原文，web_fetch 拿不到 CSS class）补充，**追加**到 `REFERENCE-vue3-element-admin-raw.scss` 并带 `===== FILE: ... =====` 分隔，同时在分析文档补证据，记录 URL/分支/日期。不许凭感觉自创。
 3. **借原则不照搬代码**：只借鉴布局模式与样式模式（分区、令牌、响应式断点、focus 光环等交互细节），不引入整套框架/依赖/SCSS 变量体系/UnoCSS/Pinia，不推翻契约与测试。
 4. **更新证据链 + 回写契约**：新参考必须区分"源码证据"与"推断"；落地后同步 `FRONTEND-CONTRACT.md` 对应章节（§5 样式、§8 布局）才算完成。
