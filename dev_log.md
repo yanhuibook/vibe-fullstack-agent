@@ -1552,3 +1552,12 @@ v0.9（MCP 落地：D4 部分实施）
 - UI 收口：新闻/产品封面图操作区改为左侧预览、右侧独立操作卡片；按钮与只读 URL 输入分层排列，避免拥挤错位；文件选择器增加行勾选标记、图片边框高亮和整行背景，点击图片或行即可明确选中；新闻/产品状态字段从下拉框改为单选框，仍复用 `statusOptions()` 中文枚举；仪表盘改为 `.card-grid` + `.stat-card` 统计卡片，使用真实图标与 Element Plus 色彩令牌；实例、骨架、契约与测试同步。
 - 验收：`php -l` 新增/修改 PHP 文件通过；`npm run build` 成功（产出 `dashboard-*.css/js`、`files-*.js/css`、`FilePicker-*.js/css`）；契约校验 37 文件通过；`node --test test/*.test.js` **124/124 fail=0**；`node scripts/build-skeleton-public.js --check` 29 条逐字节一致；lint 0。数据库迁移未代执行，需运行 `cd D:\software\corporate-site-full; php think migrate` 建 `yc_files` 后使用上传功能。
 - 边界：未问权限、未改 `yun_cang` 业务代码，未 git commit/push/reset。
+
+### 19.64 三栏目提升为所有项目强制基线（2026-12-03）
+
+- 用户决策：以后所有新建项目都必须有“新闻分类”“新闻管理”两个栏目，且必须带“文件管理”；不再作为企业官网 preset 的专属能力。
+- 落地方式：新增内核骨架 `src/skeleton.content.js`，把三栏目的控制器、验证器、服务、模型、迁移、API、Vue 页面、文件选择器、富文本编辑器和 request FormData 支持注入所有项目；`src/skeleton.js` 合并该骨架并把三栏目关键文件加入 `REQUIRED_FILES`。路由/菜单不整文件覆盖 preset：默认模板补三栏目条目，校验器强制所有项目路由与菜单必须出现 `news-categories`、`news`、`files`，preset 只能增强覆盖。
+- 覆盖关系：默认 `warehouse-mysql84` 项目自动生成三栏目；`corporate-site` preset 仍可用同名文件覆盖为已验收的更丰富实现，三栏目不会被删除。
+- 文档同步：`init-prompt.md`、warehouse profile、`FRONTEND-CONTRACT.md` §8.5、`AI-CODE-DISCIPLINE.md` §4.12、`CODEBUDDY.md`、`NEW-SESSION-PROMPT.md`、`HANDOFF-2026-12-03-RUNTIME-CLOSED.md` 均改为“所有项目强制三栏目”。
+- 验收：`node --test test/*.test.js` **125/125 fail=0**（新增“所有项目强制注入三栏目”专项）；`node --check src/skeleton.content.js`、`node --check src/skeleton.js` 通过；`node scripts/build-skeleton-public.js --check` 29 条逐字节一致；lint 0。
+- 边界：未改 `yun_cang` 业务代码，未 git commit/push/reset。

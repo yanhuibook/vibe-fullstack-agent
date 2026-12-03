@@ -20,8 +20,19 @@ Route::post('api/admin/login', [Auth::class, 'login']);
 
 Route::group('api/admin', function () {
     Route::get('me', [Auth::class, 'me']);
+    Route::get('news-categories', [Auth::class, 'me']);
+    Route::get('news', [Auth::class, 'me']);
+    Route::get('files', [Auth::class, 'me']);
 })->middleware([AdminAuth::class])->completeMatch();
 `
+    },
+    {
+      path: 'resources/admin/src/router.js',
+      content: `export default { routes: [
+  { path: 'news-categories' },
+  { path: 'news' },
+  { path: 'files' }
+] };\n`
     },
     {
       path: 'app/middleware.php',
@@ -239,7 +250,7 @@ class Log
 
 test('检出把 $request->session() 当写入使用', () => {
   const files = baseFiles();
-  files[3].content = `<?php
+  files.find((file) => file.path === 'app/controller/api/Auth.php').content = `<?php
 namespace app\\controller\\api;
 
 use think\\Request;
@@ -338,4 +349,46 @@ test('Vue 插值不被误判为模板占位符', () => {
 
   const problems = validateGeneratedStructure(injectSkeleton(files).files);
   assert.ok(!problems.some((p) => p.includes('未渲染的模板占位符')), problems.join('\n'));
+});
+
+test('所有项目强制注入新闻分类、新闻管理和文件管理', async () => {
+  const fs = await import('node:fs/promises');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = fileURLToPath(new URL('..', import.meta.url));
+
+  for (const rel of [
+    'app/controller/api/NewsCategory.php',
+    'app/controller/api/News.php',
+    'app/controller/api/File.php',
+    'app/service/FileService.php',
+    'database/migrations/003_content_modules.sql',
+    'resources/admin/src/api/news-category.api.js',
+    'resources/admin/src/api/news.api.js',
+    'resources/admin/src/api/file.api.js',
+    'resources/admin/src/components/FilePicker.vue',
+    'resources/admin/src/views/news-categories/index.vue',
+    'resources/admin/src/views/news/index.vue',
+    'resources/admin/src/views/news/form.vue',
+    'resources/admin/src/views/files/index.vue'
+  ]) {
+    assert.ok(rel in SKELETON_FILES, `核心骨架缺少强制栏目文件 ${rel}`);
+  }
+
+  const migration = SKELETON_FILES['database/migrations/003_content_modules.sql'];
+  for (const table of ['yc_news_categories', 'yc_news', 'yc_files']) {
+    assert.ok(migration.includes(table), `迁移缺少表 ${table}`);
+  }
+
+  const service = SKELETON_FILES['app/service/FileService.php'];
+  for (const category of ["'image'", "'video'", "'audio'", "'document'"]) {
+    assert.ok(service.includes(category), `文件管理缺少分类 ${category}`);
+  }
+
+  const routeProfile = await fs.readFile(path.join(root, 'src/templates/route/profile.json'), 'utf8');
+  const viewProfile = await fs.readFile(path.join(root, 'src/templates/view/profile.json'), 'utf8');
+  for (const needle of ['news-categories', "'news'", 'files']) {
+    assert.ok(routeProfile.includes(needle), `默认路由模板缺少 ${needle}`);
+    assert.ok(viewProfile.includes(needle), `默认菜单模板缺少 ${needle}`);
+  }
 });

@@ -8,6 +8,7 @@
  */
 
 import { SKELETON_PUBLIC } from './skeleton.public.js';
+import { CONTENT_MODULE_FILES } from './skeleton.content.js';
 
 /** 核心骨架（框架必需配置与入口）：内容确定，不依赖模型输出。 */
 const SKELETON_CORE = {
@@ -253,7 +254,8 @@ export const PUBLIC_LAYER_FILES = Object.keys(SKELETON_PUBLIC);
 /** 由程序直接写入的骨架文件 = 核心骨架 + 公共层（公共层同名时覆盖核心）。 */
 export const SKELETON_FILES = {
   ...SKELETON_CORE,
-  ...SKELETON_PUBLIC
+  ...SKELETON_PUBLIC,
+  ...CONTENT_MODULE_FILES
 };
 
 /** 云仓 preset 的跨文件自检选项：RBAC 关联表历史上不带 deleted_at，不强制全表软删除列。 */
@@ -270,7 +272,21 @@ const REQUIRED_FILES = [
   'app/middleware.php',
   'resources/admin/index.html',
   'resources/admin/vite.config.js',
-  'resources/admin/package.json'
+  'resources/admin/package.json',
+  'app/controller/api/NewsCategory.php',
+  'app/controller/api/News.php',
+  'app/controller/api/File.php',
+  'app/service/FileService.php',
+  'database/migrations/003_content_modules.sql',
+  'resources/admin/src/router.js',
+  'resources/admin/src/api/news-category.api.js',
+  'resources/admin/src/api/news.api.js',
+  'resources/admin/src/api/file.api.js',
+  'resources/admin/src/components/FilePicker.vue',
+  'resources/admin/src/views/news-categories/index.vue',
+  'resources/admin/src/views/news/index.vue',
+  'resources/admin/src/views/news/form.vue',
+  'resources/admin/src/views/files/index.vue'
 ];
 
 /** public/ 下允许出现的路径（其余视为源码误入 Web 根）。 */
@@ -357,6 +373,16 @@ export function validateGeneratedStructure(files) {
     }
   }
 
+  // 所有项目强制三栏目：路由与后台菜单都必须出现，preset 只允许增强覆盖。
+  const routerText = byPath.get('resources/admin/src/router.js');
+  if (routerText) {
+    for (const path of ['news-categories', 'news', 'files']) {
+      if (!routerText.includes(`path: '${path}'`)) {
+        problems.push(`后台路由缺少强制栏目 ${path}`);
+      }
+    }
+  }
+
   // 后台源码不得出现在 Web 根内
   for (const file of files) {
     if (file.path.startsWith('public/') && !isUnderPublicAllowed(file.path)) {
@@ -392,6 +418,12 @@ export function validateGeneratedStructure(files) {
       problems.push(
         'api/admin 分组缺少 ->completeMatch()：ThinkPHP 默认按前缀匹配，products/<id>、products/<id>/stock 等子路径会被 products、settings 规则吞掉'
       );
+    }
+
+    for (const path of ['news-categories', 'news', 'files']) {
+      if (!routeText.includes(`Route::get('${path}'`)) {
+        problems.push(`API 路由缺少强制栏目 ${path}`);
+      }
     }
   }
 

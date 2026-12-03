@@ -17,6 +17,9 @@ Route::post('api/admin/login', [Auth::class, 'login']);
 
 Route::group('api/admin', function () {
     Route::get('me', [Auth::class, 'me']);
+    Route::get('news-categories', [Auth::class, 'me']);
+    Route::get('news', [Auth::class, 'me']);
+    Route::get('files', [Auth::class, 'me']);
 })->middleware([AdminAuth::class])->completeMatch();
 `
     },
@@ -29,6 +32,14 @@ return [
     ],
 ];
 `
+    },
+    {
+      path: 'resources/admin/src/router.js',
+      content: `export default { routes: [
+  { path: 'news-categories' },
+  { path: 'news' },
+  { path: 'files' }
+] };\n`
     }
   ];
 }

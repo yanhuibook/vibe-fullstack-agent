@@ -169,6 +169,25 @@
       "source_of_truth": "MySQL categories table; do not hard-code category options in Vue components",
       "management_ui": "No separate category-management page is specified by the supplied screenshots; keep this list seeded and database-backed unless the user requests category CRUD."
     },
+    "news_categories": {
+      "scope": ["create", "list", "edit", "delete"],
+      "table": "yc_news_categories",
+      "admin_menu": "新闻分类",
+      "required": true
+    },
+    "news": {
+      "scope": ["create", "list", "edit", "delete", "search by title", "filter by category", "filter by status", "pagination", "cover image", "rich text content"],
+      "table": "yc_news",
+      "admin_menu": "新闻管理",
+      "required": true
+    },
+    "file_management": {
+      "scope": ["upload", "list", "preview", "delete", "picker"],
+      "categories": ["image", "video", "audio", "document"],
+      "table": "yc_files",
+      "admin_menu": "文件管理",
+      "required": true
+    },
     "inventory": [
       "show current stock",
       "configurable low-stock threshold",
@@ -202,7 +221,10 @@
       "products",
       "stock_movements",
       "settings",
-      "operation_logs"
+      "operation_logs",
+      "news_categories",
+      "news",
+      "files"
     ],
     "product_fields": [
       "id",
