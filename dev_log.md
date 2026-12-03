@@ -1591,3 +1591,12 @@ v0.9（MCP 落地：D4 部分实施）
 - 固化：`src/skeleton.content.js` 新增 `Dashboard.php`、`SystemInfoService.php`、`dashboard.api.js` 与通用仪表盘页；`src/skeleton.js` 将这些文件加入 `REQUIRED_FILES`；`src/skeleton.corporate.js` 的企业官网仪表盘同步展示案例与系统信息；契约、纪律、CODEBUDDY、新会话提示词、交接清单、两个 init prompt 与两个 profile 同步“仪表盘=内容概览+系统状态”基线。
 - 验收：`node --test test/*.test.js` **127/127 fail=0**（新增系统信息全局与企业官网断言）；实例与生成的骨架 PHP `php -l` 全部通过；3 个骨架 `node --check` 通过；`node scripts/build-skeleton-public.js --check` 29 条逐字节一致；契约校验 41 源文件通过；`npm run build` 成功（1536 modules，产出 `dashboard-DQUiNy3D.css` 与 `dashboard-CU7v4Zaj.js`，仅既有 chunk 体积警告）；改动 lint 0 错误。注意：`@element-plus/icons-vue@2.3.2` 不导出 `Database`，图标改用已导出的 `Coin`，实例与骨架同步。
 - 边界：未改 `yun_cang` 业务代码，未 git commit/push/reset。
+
+### 19.68 阶段归档与交接文档收口（2026-12-03）
+
+- 用户要求：先归档，并更新日志与相关 Markdown 文档，最后生成一份交接文件。
+- 归档：新增 `HINDSIGHT-ARCHIVE-2026-12-03-SYSTEM-CONSOLE-CLOSED.md`，沉淀 §19.63–§19.67 的时间线、最终基线、关键决策、踩坑教训、实例/生成器/文档文件清单、最终验收与未闭环项。
+- 文档更新：`dev_log.md` 追加本节；`project_log.md` 加 2026-12-03 收口指针；`CODEBUDDY.md` 与 `NEW-SESSION-PROMPT.md` 的主入口切换到新交接；旧 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md` 顶部加“历史基线”提示，不再作为最新入口。
+- 新交接：新增 `HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md`，包含新会话开场白、已确认事实、当前基线、文件索引、验收命令、用户手动步骤、未闭环项与边界。
+- 验收：本次为文档归档，不新增业务代码；已对全量 Markdown 入口做链接核对，代码侧沿用 §19.67 的 127/127、契约 41 文件、build 成功、lint 0 基线。
+- 边界：未改 `yun_cang` 业务代码，未 git commit/push/reset。

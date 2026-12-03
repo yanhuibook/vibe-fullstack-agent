@@ -8,7 +8,7 @@
 
 ## 一、必读文档（按此顺序）
 
-1. [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md) — **当前主入口交接**：基线、验收命令、未闭环项（企业官网运行期闭环与文档归档）
+1. [HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md](HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md) — **当前主入口交接**：五栏目、系统设置、仪表盘系统信息、验收命令与未闭环项；旧 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md` 降为历史基线
 2. [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — 纪律总纲：§4.6 契约优先、§4.7 地基优先、§4.8 自有基线/本地资料优先、开源仅未知方向兜底、§4.9 跨文件自检、§4.10 生成结果固化、§4.11 受边界约束的复用、§4.12 模块完整度规划
 3. [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) — 前端统一契约：**写前端代码前必读**
 4. [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md) · [REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md](REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md) · [REFERENCE-vue3-element-admin-raw.scss](REFERENCE-vue3-element-admin-raw.scss) — 界面/样式问题**先复用自有已验证基线，再读本地参考**；两者都没有且方向未知才爬，爬完落盘并固化

@@ -1,7 +1,7 @@
 # 交接：企业官网运行期闭环与文档归档（2026-12-03）
 
-**适用**：**当前主入口**（取代 `HANDOFF-2026-12-03-CORPORATE-COMPLETE.md`，后者降为历史基线）。读完本文即可开工。
-**性质**：接续层文档。回答"现在到哪了、还能做什么、怎么验收"。
+**适用**：**历史基线**，不再作为最新主入口。最新交接见 [HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md](HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md)（五栏目、系统设置、仪表盘系统信息闭环）。
+**性质**：接续层文档（历史）。回答"当时到哪了、验证了什么"。
 **历史基线**：[HANDOFF-2026-12-03-CORPORATE-COMPLETE.md](HANDOFF-2026-12-03-CORPORATE-COMPLETE.md)（企业官网 preset 补全闭环、MCP 平替、状态回写）。
 **本阶段复盘**：[HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md](HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md)（运行期缺陷根因、决策、文件清单）。
 **纪律**：[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)（§4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考、§7.7 get_routes 平替）。

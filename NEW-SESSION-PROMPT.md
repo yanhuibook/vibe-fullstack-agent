@@ -2,7 +2,7 @@
 
 **用途**：开新会话/换 AI 接手时，把下面整段复制过去。内容自包含，不需要对方先知道项目背景。
 **配套**：CodeBuddy 项目会自动加载 [CODEBUDDY.md](CODEBUDDY.md)（指路 + 纪律摘要）；本文是人工复制版开场白，两者职责不同、不互相复制内容。
-**更新**：2026-12-03（与 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md` 同步——企业官网运行期闭环、文档归档、生成后自检脚本入计划）
+**更新**：2026-12-03（与 `HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md` 同步——五栏目、系统设置、仪表盘系统信息闭环与归档）
 
 ---
 
@@ -11,8 +11,8 @@
 ````text
 先读以下五份文档，读完再动手：
 范围纪律：只按最小必要区段读——HANDOFF §一/§二/§三/§五/§六，纪律 §4.6/§4.7/§4.8/§4.9/§7.7，契约 §5.1/§5.2/§8.3，参考 §1–§3；dev_log.md / project_steps.md 只按 §号定位对应段落，不要全文读取；确需全文先说明并获授权。
-1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-03-RUNTIME-CLOSED.md（最新交接，主入口）
-2. D:\software\vibe-fullstack-agent\HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md（12-03 运行期复盘）
+1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md（最新交接，主入口）
+2. D:\software\vibe-fullstack-agent\HINDSIGHT-ARCHIVE-2026-12-03-SYSTEM-CONSOLE-CLOSED.md（12-03 后台能力收口复盘）
 3. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（纪律总纲，重点 §4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考、§4.9 跨文件自检、§7.7 get_routes 平替）
 4. D:\software\vibe-fullstack-agent\FRONTEND-CONTRACT.md（前端统一契约——写前端代码前必读，契约里有的照抄不许自造）
 5. D:\software\vibe-fullstack-agent\REFERENCE-corporate-site-STYLE-ANALYSIS.md（企业官网前台视觉参考映射）

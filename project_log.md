@@ -13,6 +13,7 @@
 - 2026-12-01：D4 部分实施——`yun_cang` 装入 `ymwl/think8-mcp`（18 工具，验收/排障）与全局 `@es-plus/mcp-server@1.5.0`（19 工具，CRUD 页面生成），CodeBuddy `.codebuddy/mcp.json` 配好两个 stdio server；前端 `@es-plus/vue3` 正式接入 `main.js`，`npm run build` 通过。E1 实测 2/3（路由项有 group 前缀缺陷，可用 `explain_url` 规避）。生成器 `src/*` 仍未接 MCP，D4 边界不变。当天还用两个 MCP 协作完成"用户管理"前后端全功能（4 个新 PHP 文件 + 2 个前端文件 + 5 条 API 路由），PHPStan level=5 全绿，数据层验证通过。傍晚汇总 AI 生成代码纪律为 [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)，并生成最终交接 [HANDOFF-2026-12-01-FINAL.md](HANDOFF-2026-12-01-FINAL.md)。完整复盘见 [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md)。
 
 - 2026-12-01（preset 架构改造）：生成器从"云仓专用"演进为"内核 + 可插拔项目类型包"。P1 最小可插拔 → P2 清单+加载器 → P3 骨架动态加载 → P4a 工具泛化 → P4b 第一个非云仓 preset（企业官网最小验证版），全部完成、逐卡人复核，测试从 71 增至 96 条全绿。期间决策"前台暂不引入 Tailwind CSS"（作为 preset 包级选项）。新增复盘 [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md) 与交接 [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md)。详见 `dev_log.md` §19.13–19.20。
+- 2026-12-03（后台能力收口）：企业官网后台完成文件管理、五栏目全局基线、日志管理、系统设置与仪表盘系统信息闭环；生成器骨架/契约/测试/提示词/profile/文档同步完成，最终测试 127/127、契约 41 文件、build 成功、lint 0。新增复盘 [HINDSIGHT-ARCHIVE-2026-12-03-SYSTEM-CONSOLE-CLOSED.md](HINDSIGHT-ARCHIVE-2026-12-03-SYSTEM-CONSOLE-CLOSED.md) 与交接 [HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md](HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md)。详见 `dev_log.md` §19.63–§19.68。
 
 ## 现在请看
 

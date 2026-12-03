@@ -4,6 +4,7 @@
 **状态**：生效中（生成器与 CodeBuddy 共同遵守）
 **来源**：[dev_log.md](dev_log.md) §19.21（用户管理表格空白）· [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md) · 全量前端对比（41 文件）
 **纪律**：[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) §4.6（契约优先）
+**最新交接**：[HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md](HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md)（五栏目、系统设置与仪表盘系统信息基线）
 
 > **一句话原则**：契约里有的，照抄，不许自己造；契约里没有的，才准写新代码，写完要把新模式补回契约。
 
