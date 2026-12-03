@@ -161,7 +161,7 @@
 2. **地基三件套**：一处修复必须同步三层——①生成器/契约源头（防复发）②当前实例（解决眼前）③文档/契约/测试（防遗忘）。少一层视为未完成。
 3. **地基清单**（按此顺序，未打牢不追新功能）：唯一网络出口与请求契约 → 分页/取数/列表契约 → 统一页面壳与样式令牌 → 入口静态资源（favicon/robots）→ 机器校验（契约脚本 + 测试 + typecheck 门禁）→ 浏览器验收证据链。
 4. **判断口诀**：新功能做之前先问"它依赖的地基都有契约和校验兜底吗"；没有就先补地基，不在流沙上盖楼。
-5. **验收标准**：地基修复后必须同时通过——生成器测试 96/96、契约校验退出码 0、构建成功、HTTP 冒烟（curl 实测状态码）、浏览器实测（人确认）。
+5. **验收标准**：地基修复后必须同时通过——生成器全量测试（以当前主交接「三、验收命令」数字为准，现为 110/110）、契约校验退出码 0、构建成功、HTTP 冒烟（curl 实测状态码）、浏览器实测（人确认）。
 
 ### 4.8 界面问题先查开源参考（2026-12-02 新增）
 
@@ -172,6 +172,14 @@
 3. **借原则不照搬代码**：只借鉴布局模式与样式模式（分区、令牌、响应式断点、focus 光环等交互细节），不引入整套框架/依赖/SCSS 变量体系/UnoCSS/Pinia，不推翻契约与测试。
 4. **更新证据链 + 回写契约**：新参考必须区分"源码证据"与"推断"；落地后同步 `FRONTEND-CONTRACT.md` 对应章节（§5 样式、§8 布局）才算完成。
 5. **公开站参考（2026-12-02 新增）**：企业官网这类公开站前台的界面/样式问题，先读 `REFERENCE-corporate-site-STYLE-ANALYSIS.md` + `REFERENCE-corporate-site-agency-raw.css`（Start Bootstrap Agency v7.0.12，已落盘）；命中即按映射落地到骨架 `site.css` + `visual_spec`（契约 §5.2），不现爬、不引 Bootstrap。
+
+### 4.9 跨文件契约自检（2026-12-03 新增，规划中）
+
+【来源：企业官网运行期 6 类缺陷复盘 [HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md](HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md)；计划：[HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md) §五 P1 #5】
+
+1. **同族文件必须成对校验**：`schema.sql` ↔ `BaseModel`/`SoftDelete`、`.env.example` ↔ `config/database.php`、控制器 view 路径 ↔ `view/*.html`、`composer.json` ↔ 运行时 `use`、README 命令 ↔ 注册命令；只改一侧视为未完成。
+2. **写盘前先自检**：上述规则要抽成纯函数，供 `src/init.js` 写盘前拦截和 `scripts/validate-project.js` 事后体检共用；当前为规划、未执行，执行需用户点名。
+3. **模板引擎按类判断**：`think-template` 提供独立 `think\Template`，不是 `view.type` 驱动；公开站经 `PublicView::fetch()` 渲染，禁止再试 `type=Think`。
 
 ---
 

@@ -6,7 +6,7 @@ namespace {{namespace}};
 {{uses}}
 
 {{docblock}}
-class {{class}} extends {{parent}}
+class {{class}} extends \app\{{parent}}
 {
 {{body}}
 }

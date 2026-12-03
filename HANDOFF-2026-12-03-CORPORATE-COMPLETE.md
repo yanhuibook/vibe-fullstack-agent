@@ -1,6 +1,6 @@
 # 交接：企业官网 preset 补全闭环、MCP 平替修订与状态回写（2026-12-03）
 
-**适用**：**当前主入口**（取代 `HANDOFF-2026-12-02-GATES-CLOSED.md`，后者降为历史基线）。读完本文即可开工。
+**适用**：**历史基线**（2026-12-03 运行期闭环后）。当前主入口已升级为 [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md)（企业官网运行期缺陷闭环与文档归档）。本文保留 preset 补全、MCP 平替、状态回写阶段的原始记录。
 **性质**：接续层文档。回答"现在到哪了、还能做什么、怎么验收"。
 **历史基线**：[HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md)（MCP/P0 闭环、分页中文、S4 全量闸门）
 **纪律**：[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)（§4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考、§7.7 get_routes 平替）
@@ -13,7 +13,7 @@
 
 ```text
 先读以下四份文档，读完再动手：
-1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-03-CORPORATE-COMPLETE.md（最新交接，主入口）
+1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-03-RUNTIME-CLOSED.md（最新交接，主入口；本文为历史基线）
 2. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（纪律总纲，重点 §4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考、§7.7 get_routes 平替）
 3. D:\software\vibe-fullstack-agent\FRONTEND-CONTRACT.md（前端统一契约，写前端代码前必读，契约里有的照抄不许自造）
 4. D:\software\vibe-fullstack-agent\REFERENCE-corporate-site-STYLE-ANALYSIS.md（企业官网前台视觉参考映射）
@@ -71,7 +71,7 @@
 ## 三、验收命令
 
 ```powershell
-# 1) 生成器全量测试：当前 107/107，fail=0
+# 1) 生成器全量测试：当前 110/110，fail=0
 cd D:\software\vibe-fullstack-agent
 node --test test/*.test.js
 
@@ -87,7 +87,7 @@ cd D:\software\yun_cang
 pwsh -NoProfile -File .\verify.ps1
 ```
 
-**2026-12-03 收尾实测**：`node --test test/*.test.js` **107/107 fail=0**；契约 26 文件退出码 0；`corporate-site-full` build 成功（11.58s，仅 chunk >500kB 警告）；企业官网生成 125 文件 + npm install 54 包。
+**2026-12-03 收尾实测（12-03 当日复核测试 110/110 fail=0）**：`node --test test/*.test.js` **110/110 fail=0**；契约 26 文件退出码 0；`corporate-site-full` build 成功（11.58s，仅 chunk >500kB 警告）；企业官网生成 125 文件 + npm install 54 包。
 
 ---
 
@@ -95,7 +95,8 @@ pwsh -NoProfile -File .\verify.ps1
 
 | 用途 | 文档 |
 |---|---|
-| **当前主入口** | 本文 `HANDOFF-2026-12-03-CORPORATE-COMPLETE.md` |
+| **当前主入口** | [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md)（本文降为历史基线） |
+| **历史基线（preset 闭环）** | 本文 `HANDOFF-2026-12-03-CORPORATE-COMPLETE.md` |
 | **历史基线（闸门闭环）** | [HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md) |
 | **历史基线（前端地基）** | [HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md](HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md) |
 | **历史基线（preset 改造）** | [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md) |
@@ -119,6 +120,7 @@ pwsh -NoProfile -File .\verify.ps1
 | # | 事项 | 说明 |
 |---|---|---|
 | 3 | TypeScript 档①（观察态） | 装 `typescript`/`vue-tsc` + `tsconfig.json`（allowJs/checkJs:false）+ `typecheck` 脚本，接进**已存在的** `verify.ps1`；0.5–1.5h，独立于 build 不阻断。**需用户授权装依赖** |
+| 5 | 生成后自检脚本（跨文件契约体检） | 做一套 preset-aware 规则，覆盖 `.env.example` ↔ `config/database.php`（`DB_*` 扁平变量）、`database/schema.sql` ↔ `BaseModel`/`SoftDelete`（`deleted_at`）、Service 字段名 ↔ schema 列、控制器 `view()`/`PublicView::fetch()` 路径 ↔ `view/*.html`、同名 `use app\model\X` ↔ `class X`、`composer.json` ↔ 运行时依赖（`topthink/think-template`）、README 命令 ↔ 注册命令。抽成纯函数供 `src/init.js` 写盘前拦截与 `scripts/validate-project.js <dir> --preset <name>` 事后体检共用；不装依赖、不写 `yun_cang`，预计 2–4h。执行仍需用户点名。编号 #5 避开历史 P1 #4 `verify.ps1`。 |
 
 ### P2 · 其他（需定义需求）
 
@@ -140,9 +142,10 @@ pwsh -NoProfile -File .\verify.ps1
 
 - [ ] 已读本文、纪律 §4.6/§4.7/§4.8/§7.7 与契约 §5.1/§5.2/§8.3
 - [ ] 已确认 12-01/12-02/12-03 完成项不重做（含企业官网 preset 闭环、`/api/admin/users` 端到端）
-- [ ] 已跑 §三 验收命令：107/107、契约 26 文件退出码 0、企业官网 build 成功
+- [ ] 已跑 §三 验收命令：110/110、契约 26 文件退出码 0、企业官网 build 成功
 - [ ] 明白"地基优先"：一处修复同步生成器源头 + 实例 + 文档/契约/测试三层
 - [ ] 明白界面/样式问题先读本地参考，本地没有才爬且爬完必落盘
 - [ ] 明白 TypeScript 仅规划未执行，档①执行需用户授权装依赖
+- [ ] 明白生成后自检脚本（P1 #5）尚未实现，当前靠骨架固化 + 测试断言兜底
 - [ ] 明白 `get_routes` 平替用 HTTP 状态码探测优先，不信 `explain_url`/`run_php` 对组内路由的输出
 - [ ] 不 git commit / push / reset，是否提交由用户决定

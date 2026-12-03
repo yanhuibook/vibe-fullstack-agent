@@ -186,6 +186,265 @@ body { margin: 0; padding: 0; background: var(--content-bg); }
 .page-footer { margin-top: 0; padding-top: var(--stack-gap); border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; }
 `;
 
+/**
+ * 企业官网建表脚本（包层固化，覆盖模型产出）。
+ * 关键：骨架 BaseModel 全局启用 SoftDelete，所有表必须有 deleted_at；
+ * settings 用 setting_key/setting_value（与 SettingService 一致）。
+ * 2026-12-03 修复：模型产出的 schema 曾缺 deleted_at，导致首页 500。
+ */
+const SCHEMA_SQL = `-- 企业官网内容管理系统 MySQL 8.4 表结构（骨架固化，2026-12-03）
+-- 使用前请确保数据库 corporate_site 已创建，应用用户为 corporate_app
+
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS \`yc_news_categories\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`name\` VARCHAR(100) NOT NULL,
+  \`sort\` INT NOT NULL DEFAULT 0,
+  \`created_at\` DATETIME DEFAULT NULL,
+  \`updated_at\` DATETIME DEFAULT NULL,
+  \`deleted_at\` DATETIME DEFAULT NULL,
+  PRIMARY KEY (\`id\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS \`yc_news\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`title\` VARCHAR(200) NOT NULL,
+  \`category_id\` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  \`summary\` VARCHAR(500) DEFAULT NULL,
+  \`content\` TEXT,
+  \`cover_image\` VARCHAR(255) DEFAULT NULL,
+  \`status\` VARCHAR(20) NOT NULL DEFAULT 'published',
+  \`published_at\` DATETIME DEFAULT NULL,
+  \`created_at\` DATETIME DEFAULT NULL,
+  \`updated_at\` DATETIME DEFAULT NULL,
+  \`deleted_at\` DATETIME DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  KEY \`idx_news_category\` (\`category_id\`),
+  KEY \`idx_news_status_published\` (\`status\`, \`published_at\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS \`yc_products\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`name\` VARCHAR(200) NOT NULL,
+  \`category\` VARCHAR(50) DEFAULT NULL,
+  \`summary\` VARCHAR(500) DEFAULT NULL,
+  \`content\` TEXT,
+  \`cover_image\` VARCHAR(255) DEFAULT NULL,
+  \`status\` VARCHAR(20) NOT NULL DEFAULT 'on_sale',
+  \`featured\` TINYINT NOT NULL DEFAULT 0,
+  \`published_at\` DATETIME DEFAULT NULL,
+  \`created_at\` DATETIME DEFAULT NULL,
+  \`updated_at\` DATETIME DEFAULT NULL,
+  \`deleted_at\` DATETIME DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  KEY \`idx_products_status\` (\`status\`),
+  KEY \`idx_products_featured\` (\`featured\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS \`yc_cases\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`title\` VARCHAR(200) NOT NULL,
+  \`client\` VARCHAR(100) DEFAULT NULL,
+  \`summary\` VARCHAR(500) DEFAULT NULL,
+  \`content\` TEXT,
+  \`cover_image\` VARCHAR(255) DEFAULT NULL,
+  \`status\` VARCHAR(20) NOT NULL DEFAULT 'published',
+  \`featured\` TINYINT NOT NULL DEFAULT 0,
+  \`published_at\` DATETIME DEFAULT NULL,
+  \`created_at\` DATETIME DEFAULT NULL,
+  \`updated_at\` DATETIME DEFAULT NULL,
+  \`deleted_at\` DATETIME DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  KEY \`idx_cases_status\` (\`status\`),
+  KEY \`idx_cases_featured\` (\`featured\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS \`yc_settings\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`setting_key\` VARCHAR(100) NOT NULL,
+  \`setting_value\` TEXT,
+  \`created_at\` DATETIME DEFAULT NULL,
+  \`updated_at\` DATETIME DEFAULT NULL,
+  \`deleted_at\` DATETIME DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  UNIQUE KEY \`uk_settings_key\` (\`setting_key\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS \`yc_admins\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`username\` VARCHAR(100) NOT NULL,
+  \`password_hash\` VARCHAR(255) NOT NULL,
+  \`created_at\` DATETIME DEFAULT NULL,
+  \`updated_at\` DATETIME DEFAULT NULL,
+  \`deleted_at\` DATETIME DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  UNIQUE KEY \`uk_admins_username\` (\`username\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+`;
+
+/** 包层固化 composer.json：公开站模板由 app\service\PublicView 用 think\Template 渲染，必须声明该依赖。 */
+const COMPOSER_JSON = `{
+  "name": "corporate-site/full",
+  "description": "企业官网内容管理系统",
+  "type": "project",
+  "require": {
+    "php": ">=8.0",
+    "topthink/framework": "^8.0",
+    "topthink/think-orm": "^3.0",
+    "topthink/think-template": "^3.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "app\\\\": "app"
+    }
+  },
+  "config": {
+    "optimize-autoloader": true
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}
+`;
+
+/**
+ * 包层固化 .env.example：config/database.php 用 env('DB_HOST') 等扁平变量（ThinkPHP 8），
+ * 模型产出的 [DATABASE] 段式变量名读不到，会导致连错库。
+ */
+const ENV_EXAMPLE = `# 复制为 .env 并填写本地值；不要提交真实密码
+APP_DEBUG = true
+DEFAULT_TIMEZONE = Asia/Shanghai
+
+DB_TYPE = mysql
+DB_HOST = 127.0.0.1
+DB_NAME = corporate_site
+DB_USER = corporate_app
+DB_PASSWORD = your_local_password_here
+DB_PORT = 3306
+DB_CHARSET = utf8mb4
+
+[SESSION]
+NAME = corporate_session
+`;
+
+/** 包层固化 README：命令名与环境变量写法与实际骨架一致。 */
+const README = `# 企业官网内容管理系统（corporate-site-full）
+
+基于 ThinkPHP 8 + MySQL 8.4 的企业官网，公开站服务端渲染（用 topthink/think-template 的 {extend}/{block}/{volist} 模板语法，由 app\\service\\PublicView 渲染），后台为 Vue 3 + Vite 5 + Element Plus 2.13.2 单页应用。
+
+## 目录结构
+
+\`\`\`
+app/                      ThinkPHP 应用
+  controller/             公开站控制器（调 PublicView::fetch 渲染模板）
+  controller/api/         后台 API 控制器
+  service/PublicView.php  公开站模板渲染封装
+  middleware/             中间件（AdminAuth、Csrf）
+  model/                  模型（BaseModel 全局启用 SoftDelete）
+  middleware.php          全局中间件注册
+config/                   配置
+  view.php                type=php（公开站不走 view()，由 PublicView 独立渲染）
+database/schema.sql       MySQL 建表脚本（6 表均含 deleted_at）
+public/                   公开站入口与静态资源
+  static/site.css         公开站样式（骨架注入）
+  favicon.svg             站点图标
+resources/admin/          后台 SPA 源码（不在 web 根下）
+  index.html
+  src/
+  package.json
+  vite.config.js
+view/                     公开站 Think 模板（{extend}/{block}/{volist}）
+\`\`\`
+
+## 环境要求
+
+- PHP 8.0+（含 pdo_mysql）
+- MySQL 8.4（建议 caching_sha2_password 认证）
+- Node.js 18+（仅构建后台）
+- Composer（安装 ThinkPHP 8 / think-template / think-orm 依赖）
+
+## 安装步骤
+
+1. 安装 PHP 依赖（含 think-template）：
+
+   \`\`\`bash
+   composer install
+   \`\`\`
+
+2. 创建数据库并导入表结构：
+
+   \`\`\`bash
+   mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS corporate_site DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+   mysql -u root -p corporate_site < database/schema.sql
+   \`\`\`
+
+3. 创建应用用户并授权（认证插件用 caching_sha2_password，适配 MySQL 8.4）：
+
+   \`\`\`sql
+   CREATE USER IF NOT EXISTS 'corporate_app'@'127.0.0.1' IDENTIFIED WITH caching_sha2_password BY '换成你自己的密码';
+   GRANT ALL PRIVILEGES ON corporate_site.* TO 'corporate_app'@'127.0.0.1';
+   FLUSH PRIVILEGES;
+   \`\`\`
+
+4. 复制环境文件并填写本地数据库密码（**必须是 DB_* 扁平变量，不要用 [DATABASE] 段式**）：
+
+   \`\`\`bash
+   cp .env.example .env
+   \`\`\`
+
+   编辑 \`.env\`：
+
+   \`\`\`ini
+   APP_DEBUG = true
+   DB_TYPE = mysql
+   DB_HOST = 127.0.0.1
+   DB_NAME = corporate_site
+   DB_USER = corporate_app
+   DB_PASSWORD = 你上面设置的密码
+   DB_PORT = 3306
+   DB_CHARSET = utf8mb4
+   \`\`\`
+
+   \`prefix\` 不用写，config/database.php 固定为 \`yc_\`。不要提交 \`.env\`。
+
+5. 构建后台 SPA：
+
+   \`\`\`bash
+   cd resources/admin
+   npm install
+   npm run build
+   \`\`\`
+
+   构建输出到 \`public/admin/dist\`。构建后 \`public/admin\` 下应只有 \`dist\`。
+
+6. 创建首个管理员（一次性本地 CLI，隐藏密码输入）：
+
+   \`\`\`bash
+   php think admin:bootstrap
+   \`\`\`
+
+   按提示输入用户名和密码。密码使用 PHP \`password_hash\` 存储，不会打印或记录。
+
+7. 启动开发服务器：
+
+   \`\`\`bash
+   php think run
+   \`\`\`
+
+   公开站：\`http://127.0.0.1:8000/\`
+   后台：\`http://127.0.0.1:8000/admin/\`
+
+## 说明
+
+- 公开站只展示已发布新闻、在售产品、已发布案例。
+- 后台 API 位于 \`/api/admin\`，除登录/登出/CSRF 外均需认证。
+- 状态变更请求需携带 CSRF token（请求头 \`X-CSRF-Token\`）。
+- 未提供自助注册。
+- 未包含锁文件、node_modules、vendor、构建产物或部署配置。
+- 未执行任何命令或连接数据库；以上步骤需在本地手动完成。
+- 若 ThinkPHP 8 的某些目录/API 约定与本文不一致，请以官方文档为准。
+`;
+
 export function injectSkeleton(files, options = {}) {
   const base = baseInjectSkeleton(files, { allowedCommands: ALLOWED_COMMANDS });
   const map = new Map(base.files.map((file) => [file.path, file]));
@@ -216,6 +475,24 @@ export function injectSkeleton(files, options = {}) {
   if (!map.has(tokensPath)) injected.push(tokensPath);
   else if (map.get(tokensPath).content !== adminTokens) overwritten.push(tokensPath);
   map.set(tokensPath, { path: tokensPath, content: adminTokens });
+
+  // 建表脚本由骨架固化：模型产出的 schema 缺 deleted_at 会导致所有走模型的查询 500
+  const schemaPath = 'database/schema.sql';
+  if (!map.has(schemaPath)) injected.push(schemaPath);
+  else if (map.get(schemaPath).content !== SCHEMA_SQL) overwritten.push(schemaPath);
+  map.set(schemaPath, { path: schemaPath, content: SCHEMA_SQL });
+
+  // 三份模型产出易错文件由骨架固化：命令名、DB_* 变量、think-template 依赖
+  const fixedFiles = [
+    ['composer.json', COMPOSER_JSON],
+    ['.env.example', ENV_EXAMPLE],
+    ['README.md', README]
+  ];
+  for (const [filePath, content] of fixedFiles) {
+    if (!map.has(filePath)) injected.push(filePath);
+    else if (map.get(filePath).content !== content) overwritten.push(filePath);
+    map.set(filePath, { path: filePath, content });
+  }
 
   const merged = [...map.values()].sort((a, b) => a.path.localeCompare(b.path));
   return { files: merged, injected, overwritten, removed: [...base.removed] };

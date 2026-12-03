@@ -1,6 +1,6 @@
 # 云仓项目落地验收清单
 
-**最后更新**：2026-12-01
+**最后更新**：2026-12-03
 **对应归档**：[HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md](HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md)（首次生成与 8 类故障）· [HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md](HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md)（S1 数据库治理 + 路由修复）· [HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md](HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md)（S5 完成复盘）
 **配套手册**：[RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md)（逐步命令、预期输出、报错对照表；第 8/9 节为 MCP 与用户管理）· [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md)（两个 MCP 的安装/配置/用法/排障）· [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md)（当天归档与接手指引）
 **架构治理计划**：[ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md)（S1–S5 分阶段执行，**新会话从这里开始**）
@@ -109,6 +109,8 @@
 > 输入 focus + 原文落盘 ✅ 已完成（2026-12-02）：按 vue3-element-admin 源码改 tokens.css 输入控件三态 box-shadow（去浏览器默认 outline）+ 基础 reset；爬取 8 个样式原文与分析落盘到项目（REFERENCE-vue3-element-admin-raw.scss / STYLE-ANALYSIS.md），纪律 §4.8 改为先读本地缓存。契约校验/build/lint 全绿。详见 `dev_log.md` §19.34。
 > 阶段归档 + 新交接 ✅ 已完成（2026-12-02）：新增 `HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md`（复盘）与 `HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md`（新主入口）；旧交接降历史基线，NEW-SESSION-PROMPT/README 切换指向。归档前实测 96/96 + 契约 0 + build 成功。`dev_log.md` §19.35。
 > CODEBUDDY.md ✅ 已完成（2026-12-02）：查证官方用 `CODEBUDDY.md`/`.codebuddy/rules/` 非 AGENT.md；新增自动加载入口（指路+纪律摘要+边界+验收），与 NEW-SESSION-PROMPT 人工复制版职责分离。`dev_log.md` §19.36。
+> 生成后自检脚本 ✅ 已入计划、未执行（2026-12-03）：新增 P1 #5（避开历史 P1 #4 `verify.ps1`；见 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md` §五），把 `.env.example` ↔ `config/database.php`、schema ↔ `BaseModel/SoftDelete`、Service 字段 ↔ schema 列、控制器 view 路径 ↔ `view/*.html`、同名模型导入、`composer.json` 依赖、README 命令等跨文件错位做成 preset-aware 规则，供 `src/init.js` 写盘前拦截与 `scripts/validate-project.js` 事后体检共用。预计 2–4h，不装依赖、不写 `yun_cang`；执行需用户点名。
+> 企业官网运行期闭环 + 归档 ✅ 已完成（2026-12-03）：6 类缺陷（BaseController、MySQL/`.env`、`deleted_at`、空白页/类名冲突、模板源码、三项遗留）全部回写生成器源头 + 实例 + 测试；新增 `HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md` 与当前主交接 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md`；旧主交接降历史基线。实测 110/110 fail=0，6 个公开页冒烟通过。详见 `dev_log.md` §19.38。
 
 ### 外部执行（CodeBuddy，2026-11-30 起）— 全部完成
 

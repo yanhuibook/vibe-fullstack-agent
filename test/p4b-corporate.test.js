@@ -137,6 +137,74 @@ test('企业官网剔除模型多余命令并只注册骨架命令', async () =>
   assert.deepEqual(problems, []);
 });
 
+test('企业官网公开控制器 view 路径与传参与落盘模板一致（空白页回归）', async () => {
+  const preset = await loadPreset(appRoot, 'corporate-site');
+  const { files } = await injectTemplates([{ path: 'README.md', content: '# Demo' }], appRoot, preset.templatesDir);
+  const byPath = new Map(files.map((file) => [file.path, file.content]));
+  const expectations = [
+    ['app/controller/Index.php', "PublicView::fetch('home/index'", "'latestNews'", "'featuredProducts'"],
+    ['app/controller/News.php', "PublicView::fetch('news/index'", "PublicView::fetch('news/detail'", "'categoryId'"],
+    ['app/controller/Product.php', "PublicView::fetch('product/index'", "PublicView::fetch('product/detail'", "'product'"],
+    ['app/controller/CaseController.php', "PublicView::fetch('case/index'", "PublicView::fetch('case/detail'", "'case'"],
+    ['app/controller/About.php', "PublicView::fetch('page/about'", "'settings'"],
+    ['app/controller/Contact.php', "PublicView::fetch('page/contact'", "'settings'"]
+  ];
+  for (const [rel, ...needles] of expectations) {
+    const content = byPath.get(rel);
+    assert.ok(content, `缺 ${rel}`);
+    for (const needle of needles) assert.ok(content.includes(needle), `${rel} 缺 ${needle}`);
+  }
+
+  // 模板实际落盘路径（模型产出，不由模板固化）：控制器引用的路径必须有对应文件
+  const templateRoot = path.join(appRoot, '..', 'corporate-site-full', 'view');
+  if (await fs.stat(templateRoot).then(() => true, () => false)) {
+    for (const rel of ['home/index.html', 'news/index.html', 'news/detail.html', 'product/index.html', 'product/detail.html', 'case/index.html', 'case/detail.html', 'page/about.html', 'page/contact.html']) {
+      assert.ok(await fs.stat(path.join(templateRoot, rel)).then(() => true, () => false), `实例缺模板 ${rel}`);
+    }
+  }
+});
+
+test('企业官网骨架固化 README/.env.example/composer.json 与实际运行一致', async () => {
+  const preset = await loadPreset(appRoot, 'corporate-site');
+  const module = await loadSkeletonModule(preset);
+  const { files } = module.injectSkeleton([
+    { path: 'README.md', content: 'old' },
+    { path: '.env.example', content: 'old' },
+    { path: 'composer.json', content: '{}' }
+  ]);
+  const byPath = new Map(files.map((file) => [file.path, file.content]));
+
+  const readme = byPath.get('README.md');
+  assert.match(readme, /php think admin:bootstrap/);
+  assert.ok(!readme.includes('admin:create'), 'README 不得残留 admin:create');
+  assert.match(readme, /DB_HOST/);
+
+  const envExample = byPath.get('.env.example');
+  for (const key of ['DB_TYPE', 'DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_PORT', 'DB_CHARSET']) {
+    assert.match(envExample, new RegExp(`^${key} = `, 'm'), `.env.example 缺 ${key}`);
+  }
+  assert.ok(!envExample.includes('[DATABASE]'), '.env.example 不得用段式变量');
+
+  const composer = JSON.parse(byPath.get('composer.json'));
+  assert.equal(composer.require['topthink/think-template'], '^3.0');
+});
+
+test('企业官网 schema 含 deleted_at 且 SettingService 用 setting_key（骨架 BaseModel 软删除契约）', async () => {
+  const preset = await loadPreset(appRoot, 'corporate-site');
+  const module = await loadSkeletonModule(preset);
+  const { files: skeletonFiles } = module.injectSkeleton([{ path: 'README.md', content: '# Demo' }]);
+  const schema = skeletonFiles.find((file) => file.path === 'database/schema.sql');
+  assert.ok(schema, '骨架应固化 database/schema.sql');
+  assert.equal((schema.content.match(/deleted_at/g) || []).length, 6, '6 张表都必须有 deleted_at（BaseModel SoftDelete）');
+  assert.ok(!/\$row\['key'\]/.test(schema.content), 'schema 不应出现 key 字段');
+
+  const { files: rendered } = await injectTemplates([{ path: 'README.md', content: '# Demo' }], appRoot, preset.templatesDir);
+  const setting = rendered.find((file) => file.path === 'app/service/SettingService.php');
+  assert.match(setting.content, /\$row\['setting_key'\]/, 'SettingService 必须用 setting_key');
+  assert.match(setting.content, /\$row\['setting_value'\]/, 'SettingService 必须用 setting_value');
+  assert.ok(!/\['key' =>/.test(setting.content), 'SettingService 不应使用 key 字段');
+});
+
 test('企业官网 7 模块模板全部固化且无占位符残留', async () => {
   const preset = await loadPreset(appRoot, 'corporate-site');
   const result = await injectTemplates(
@@ -145,10 +213,12 @@ test('企业官网 7 模块模板全部固化且无占位符残留', async () =>
     preset.templatesDir
   );
   const paths = new Set(result.files.map((file) => file.path));
+  const byPath = new Map(result.files.map((file) => [file.path, file.content]));
   const expected = [
     'route/app.php',
     'app/controller/Index.php',
     'app/controller/api/Auth.php',
+    'app/service/PublicView.php',
     'app/service/AuthService.php',
     'app/service/SettingService.php',
     'app/validate/NewsValidate.php',
@@ -168,6 +238,26 @@ test('企业官网 7 模块模板全部固化且无占位符残留', async () =>
     'resources/admin/src/views/settings/index.vue'
   ];
   for (const rel of expected) assert.ok(paths.has(rel), `未注入 ${rel}`);
+
+  // 控制器与导入模型同名会触发 "Cannot declare class"（如 use app\model\News + class News）
+  for (const [rel, content] of byPath) {
+    if (!rel.startsWith('app/controller/') || !content.includes('class ')) continue;
+    const cls = content.match(/^class (\w+) extends/m)?.[1];
+    if (!cls) continue;
+    assert.ok(!content.includes(`use app\\model\\${cls};`), `${rel} 不得原样导入同名模型 ${cls}`);
+  }
+  for (const rel of ['app/controller/News.php', 'app/controller/api/News.php']) {
+    const content = byPath.get(rel);
+    assert.match(content, /use app\\model\\News as NewsModel;/, `${rel} 必须用 NewsModel 别名`);
+    assert.ok(!/\bNews::/.test(content), `${rel} 残留 News:: 调用`);
+  }
+
+  // 骨架基类在 app\BaseController，控制器模板必须用全限定名，否则运行时报 Class not found
+  for (const file of result.files) {
+    if (!file.path.startsWith('app/controller/')) continue;
+    assert.match(file.content, /extends \\app\\BaseController\b/, `${file.path} 未用全限定基类`);
+    assert.ok(!/extends BaseController\b/.test(file.content), `${file.path} 仍有裸名 extends BaseController`);
+  }
 
   for (const file of result.files) {
     assert.ok(!/\{\{[A-Za-z_$][\w$]*\}\}/.test(file.content), `${file.path} 残留模板占位符`);

@@ -2,23 +2,25 @@
 
 **用途**：开新会话/换 AI 接手时，把下面整段复制过去。内容自包含，不需要对方先知道项目背景。
 **配套**：CodeBuddy 项目会自动加载 [CODEBUDDY.md](CODEBUDDY.md)（指路 + 纪律摘要）；本文是人工复制版开场白，两者职责不同、不互相复制内容。
-**更新**：2026-12-03（与 `HANDOFF-2026-12-03-CORPORATE-COMPLETE.md` 同步——企业官网 preset 闭环、MCP 平替、状态回写）
+**更新**：2026-12-03（与 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md` 同步——企业官网运行期闭环、文档归档、生成后自检脚本入计划）
 
 ---
 
 ## 复制区（从下一行开始，到本文末尾的 ``` 之前）
 
 ````text
-先读以下四份文档，读完再动手：
-1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-03-CORPORATE-COMPLETE.md（最新交接，主入口）
-2. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（纪律总纲，重点 §4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考、§7.7 get_routes 平替）
-3. D:\software\vibe-fullstack-agent\FRONTEND-CONTRACT.md（前端统一契约——写前端代码前必读，契约里有的照抄不许自造）
-4. D:\software\vibe-fullstack-agent\REFERENCE-corporate-site-STYLE-ANALYSIS.md（企业官网前台视觉参考映射）
+先读以下五份文档，读完再动手：
+1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-03-RUNTIME-CLOSED.md（最新交接，主入口）
+2. D:\software\vibe-fullstack-agent\HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md（12-03 运行期复盘）
+3. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（纪律总纲，重点 §4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考、§4.9 跨文件自检、§7.7 get_routes 平替）
+4. D:\software\vibe-fullstack-agent\FRONTEND-CONTRACT.md（前端统一契约——写前端代码前必读，契约里有的照抄不许自造）
+5. D:\software\vibe-fullstack-agent\REFERENCE-corporate-site-STYLE-ANALYSIS.md（企业官网前台视觉参考映射）
 
 确认以下事实，不要重做：
 - 2026-12-01：MCP 接入、用户管理、preset 改造 P1–P4b（96/96）已完成；不要重做 P1–P4b、S5 骨架化/PHPStan/真实 --init/用户管理前后端。
 - 2026-12-02：契约优先 + 6 处违规归零、界面产品化四步、favicon 三层修复、输入 focus、全局 reset、分页中文、MCP/P0 闭环、`yun_cang/verify.ps1` 六闸门 6/6 PASS 已完成。
 - 2026-12-03：企业官网 `corporate-site` preset 补全闭环（7 模块模板全固化 + 真实生成 125 文件 + build 成功）；`/api/admin/users` 端到端用户确认通过；`get_routes` 平替按实测修订（HTTP 状态码探测优先）。
+- 2026-12-03 下午：企业官网运行期 6 类缺陷已全部闭环（`deleted_at`、`PublicView`、控制器路径/别名、`.env`/README/`composer` 等），测试 110/110 fail=0，6 个公开页冒烟通过；不要重做。
 - 新增项目类型只加包不改 src/ 内核（本次两处地基例外已授权：init.js `.svg` 白名单、skeleton.js 可选 `allowedCommands`）；契约优先：契约里有的照抄，没有的才写并回写契约。
 - 地基优先：一处修复同步生成器源头 + 实例 + 文档/契约/测试三层。
 - 界面/样式先读本地参考（REFERENCE-*.md / REFERENCE-vue3-element-admin-raw.scss / REFERENCE-corporate-site-*）；本地没有才爬，爬完必落盘。
@@ -30,8 +32,8 @@
 
 下一步只做新 HANDOFF「五、未闭环项」里我指定的任务，一次一件：
 - P1 #3 TypeScript 档①（需明确授权装依赖）
-- P2 #6 get_routes 前缀缺陷（需定义需求）
-- P3 #7 企业官网建库与浏览器验收（AI 无法代劳，用户侧）
+- P1 #5 生成后自检脚本（跨文件契约体检；不装依赖、不写 `yun_cang`）
+- P2 #8 工具仓库全局数据库文档合并整理（需定义范围；非阻塞）
 
 每完成一项立即跑新 HANDOFF「三、验收命令」对应命令，贴完整命令与关键输出。
 验收失败立刻停，不连试三次，不自己换方案重试。
@@ -43,13 +45,14 @@
 ## 使用说明
 
 1. 开新会话后，把上面"复制区"里的 `text` 代码块**整段**发出去（不含外层 ```` 标记）。
-2. 等对方读完三份文档并回报确认后，再指定 HANDOFF 文档里的具体任务；**不要一次给多个任务**。
+2. 等对方读完五份文档并回报确认后，再指定 HANDOFF 文档里的具体任务；**不要一次给多个任务**。
 3. 如果对方回报"已确认"但明显没读文档（比如问"要不要接 MCP"这种已经决策过的问题），直接把对应文档段落贴给它，不要让它重新评估。
-4. 本 Prompt 与 `HANDOFF-2026-12-03-CORPORATE-COMPLETE.md` 保持同步；交接内容变化时同时更新两者。
+4. 本 Prompt 与 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md` 保持同步；交接内容变化时同时更新两者。
 
 ## 相关文档
 
-- [HANDOFF-2026-12-03-CORPORATE-COMPLETE.md](HANDOFF-2026-12-03-CORPORATE-COMPLETE.md) — 当前主入口（本 Prompt 同步对象）
+- [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md) — 当前主入口（本 Prompt 同步对象）
+- [HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md](HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md) — 本阶段复盘
 - [HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md) — 历史基线（闸门闭环）
 - [HINDSIGHT-ARCHIVE-2026-12-02-MCP-LOCALE-VERIFY.md](HINDSIGHT-ARCHIVE-2026-12-02-MCP-LOCALE-VERIFY.md) — 上阶段复盘
 - [HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md](HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md) — 历史基线（前端地基与界面产品化）

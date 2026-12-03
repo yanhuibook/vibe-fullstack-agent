@@ -8,7 +8,7 @@
 
 ## 一、必读文档（按此顺序）
 
-1. [HANDOFF-2026-12-03-CORPORATE-COMPLETE.md](HANDOFF-2026-12-03-CORPORATE-COMPLETE.md) — **当前主入口交接**：基线、验收命令、未闭环项（企业官网 preset 闭环、MCP 平替、状态回写）
+1. [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md) — **当前主入口交接**：基线、验收命令、未闭环项（企业官网运行期闭环与文档归档）
 2. [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — 纪律总纲：§4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考
 3. [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) — 前端统一契约：**写前端代码前必读**
 4. [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md) · [REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md](REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md) · [REFERENCE-vue3-element-admin-raw.scss](REFERENCE-vue3-element-admin-raw.scss) — 界面/样式问题**先读本地参考**，本地没有才爬
@@ -43,12 +43,12 @@
 
 ```powershell
 cd D:\software\vibe-fullstack-agent
-node --test test/*.test.js                                            # 期望 96/96
+node --test test/*.test.js                                            # 期望 110/110
 node scripts/validate-contract.js D:\software\yun_cang\resources\admin\src  # 期望退出码 0
 cd D:\software\yun_cang\resources\admin; npm run build               # 期望成功
 ```
 
-当前基线（2026-12-02 收尾实测）：96/96 通过、契约 26 文件退出码 0、build 成功、HTTP 冒烟 `/favicon.svg`=200 `/favicon.ico`=404 `/admin/login`=200。
+当前基线（2026-12-03 复核）：全量测试 110/110 通过；契约 26 文件退出码 0、build 成功、HTTP 冒烟 `/favicon.svg`=200 `/favicon.ico`=404 `/admin/login`=200（后三项沿用 2026-12-02 实测）。
 
 ---
 
@@ -57,4 +57,4 @@ cd D:\software\yun_cang\resources\admin; npm run build               # 期望成
 - 2026-12-01 preset P1–P4b 完成，96/96；用户管理 P0 #2 浏览器确认闭环。
 - 2026-12-02 前端地基完成：契约 + 6 处违规归零 + 界面产品化四步 + favicon 三层修复 + 输入 focus + 开源参考本地缓存。
 - TypeScript **仅规划未执行**（`PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md`），执行档①需用户授权装依赖。
-- 当前状态：P0 #1/#2 全部闭环，P1 #4 `verify.ps1` 已落地并 6/6 PASS；未闭环见新主交接 §五：P1 #3 TS 档①（需授权装依赖）、P2 #5/#6（需定义需求）。
+- 当前状态：P0 #1/#2 全部闭环，历史 P1 #4 `verify.ps1` 已落地并 6/6 PASS；未闭环见新主交接 §五：P1 #3 TS 档①（需授权装依赖）、P1 #5 生成后自检脚本（未执行）、P2 #8 工具仓库数据库文档整理（需定义范围）。历史 P2 #6 `get_routes` 前缀缺陷已本地修复，企业官网建库与浏览器验收已关闭。

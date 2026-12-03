@@ -2,6 +2,15 @@
   "targetDir": "app/service",
   "lineEnding": "\n",
   "files": {
+    "PublicView.php": {
+      "template": "service.tpl",
+      "vars": {
+        "uses": "",
+        "docblock": "/**\n * 公开站模板渲染：think-template 的 Template 不接入 view.type，独立实例化并捕获输出。\n */",
+        "class": "PublicView",
+        "body": "    public static function fetch(string $template, array $vars = []): string\n    {\n        $tpl = new \\think\\Template([\n            'view_path' => app()->getRootPath() . 'view' . DIRECTORY_SEPARATOR,\n            'cache_path' => app()->getRootPath() . 'runtime' . DIRECTORY_SEPARATOR . 'template' . DIRECTORY_SEPARATOR,\n            'view_suffix' => 'html'\n        ]);\n        ob_start();\n        try {\n            $tpl->fetch($template, $vars);\n            return (string) ob_get_clean();\n        } catch (\\Throwable $e) {\n            ob_end_clean();\n            throw $e;\n        }\n    }"
+      }
+    },
     "AuthService.php": {
       "template": "service.tpl",
       "vars": {
@@ -17,7 +26,7 @@
         "uses": "use app\\model\\Setting;",
         "docblock": "/**\n * 站点设置：公开只读聚合视图，后台全量读写\n */",
         "class": "SettingService",
-        "body": "    private static function all(): array\n    {\n        $rows = Setting::select();\n        $map = [];\n        foreach ($rows as $row) {\n            $map[$row['key']] = $row['value'];\n        }\n        return $map;\n    }\n\n    public static function allSettings(): array\n    {\n        return self::all();\n    }\n\n    public static function publicSettings(): array\n    {\n        $all = self::all();\n        $keys = ['site_name', 'site_logo', 'contact_address', 'contact_phone', 'contact_email', 'seo_title', 'seo_description', 'company_intro'];\n        $public = [];\n        foreach ($keys as $key) {\n            $public[$key] = $all[$key] ?? '';\n        }\n        return $public;\n    }\n\n    public static function saveAll($data): void\n    {\n        if (!is_array($data)) {\n            return;\n        }\n        foreach ($data as $key => $value) {\n            if (!is_string($key) || !is_scalar($value)) {\n                continue;\n            }\n            Setting::updateOrCreate(['key' => $key], ['value' => (string) $value]);\n        }\n    }"
+        "body": "    private static function all(): array\n    {\n        $rows = Setting::select();\n        $map = [];\n        foreach ($rows as $row) {\n            $map[$row['setting_key']] = $row['setting_value'];\n        }\n        return $map;\n    }\n\n    public static function allSettings(): array\n    {\n        return self::all();\n    }\n\n    public static function publicSettings(): array\n    {\n        $all = self::all();\n        $keys = ['site_name', 'site_logo', 'contact_address', 'contact_phone', 'contact_email', 'seo_title', 'seo_description', 'company_intro'];\n        $public = [];\n        foreach ($keys as $key) {\n            $public[$key] = $all[$key] ?? '';\n        }\n        return $public;\n    }\n\n    public static function saveAll($data): void\n    {\n        if (!is_array($data)) {\n            return;\n        }\n        foreach ($data as $key => $value) {\n            if (!is_string($key) || !is_scalar($value)) {\n                continue;\n            }\n            Setting::updateOrCreate(['setting_key' => $key], ['setting_value' => (string) $value]);\n        }\n    }"
       }
     }
   }

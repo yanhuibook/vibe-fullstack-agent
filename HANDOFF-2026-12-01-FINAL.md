@@ -1,6 +1,6 @@
 # 最终交接文档（2026-12-01 上午基线）
 
-> **更新提示**：2026-12-01 下午完成了多项目类型（preset）架构改造（P1–P4b），生成器已从"云仓专用"变为"内核 + 可插拔项目类型包"。**当前主入口已升级为 [HANDOFF-2026-12-03-CORPORATE-COMPLETE.md](HANDOFF-2026-12-03-CORPORATE-COMPLETE.md)**；本文保留为上午基线（MCP/用户管理）与历史参考，§6 未闭环项 P0–P3 属当时的历史记录，现状以当前主入口为准。
+> **更新提示**：2026-12-01 下午完成了多项目类型（preset）架构改造（P1–P4b），生成器已从"云仓专用"变为"内核 + 可插拔项目类型包"。**当前主入口已升级为 [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md)**；本文保留为上午基线（MCP/用户管理）与历史参考，§6 未闭环项 P0–P3 属当时的历史记录，现状以当前主入口为准。
 
 **适用**：MCP 接入 + 用户管理全功能 + 纪律总纲 + 归档均已完成。本文自包含，**新会话/任何人接手先读本文**，读完即可开工。
 **上游复盘**：[HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md)（当天完整复盘）
@@ -134,7 +134,7 @@ $lines = @('{}','{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}')
 
 | 用途 | 文档 |
 |---|---|
-| **接手总入口（当前）** | [HANDOFF-2026-12-03-CORPORATE-COMPLETE.md](HANDOFF-2026-12-03-CORPORATE-COMPLETE.md)（企业官网 preset 闭环、MCP 平替、状态回写） |
+| **接手总入口（当前）** | [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md)（企业官网运行期闭环与文档归档） |
 | **上午基线（本文）** | `HANDOFF-2026-12-01-FINAL.md`（MCP/用户管理/P0-P3） |
 | **preset 改造复盘** | [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md) |
 | **知识怎么沉淀** | [KNOWLEDGE-SEDIMENTATION.md](KNOWLEDGE-SEDIMENTATION.md)（元文档：七层体系 + 收尾 Checklist） |

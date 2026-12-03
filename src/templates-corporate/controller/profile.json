@@ -6,66 +6,66 @@
       "template": "controller.tpl",
       "vars": {
         "namespace": "app\\controller",
-        "uses": "use app\\model\\News;\nuse app\\model\\Product;\nuse app\\model\\CaseStudy;\nuse app\\service\\SettingService;",
+        "uses": "use app\\model\\News;\nuse app\\model\\Product;\nuse app\\model\\CaseStudy;\nuse app\\service\\SettingService;\nuse app\\service\\PublicView;",
         "docblock": "/**\n * 公开首页：hero/公司简介/最新新闻/精选产品案例/联系方式\n */",
         "class": "Index",
         "parent": "BaseController",
-        "body": "    public function index()\n    {\n        $settings = SettingService::publicSettings();\n        $news = News::published()->limit(3)->select();\n        $products = Product::featured()->limit(4)->select();\n        $cases = CaseStudy::featured()->limit(4)->select();\n        return view('index', [\n            'settings' => $settings,\n            'news' => $news,\n            'products' => $products,\n            'cases' => $cases\n        ]);\n    }"
+        "body": "    public function index()\n    {\n        return response(PublicView::fetch('home/index', [\n            'settings' => SettingService::publicSettings(),\n            'latestNews' => News::published()->limit(3)->select(),\n            'featuredProducts' => Product::featured()->limit(4)->select(),\n            'featuredCases' => CaseStudy::featured()->limit(4)->select()\n        ]));\n    }"
       }
     },
     "News.php": {
       "template": "controller.tpl",
       "vars": {
         "namespace": "app\\controller",
-        "uses": "use app\\model\\News;\nuse app\\model\\NewsCategory;",
+        "uses": "use app\\model\\News as NewsModel;\nuse app\\model\\NewsCategory;\nuse app\\service\\SettingService;\nuse app\\service\\PublicView;",
         "docblock": "/**\n * 公开新闻列表与详情：只读已发布内容\n */",
         "class": "News",
         "parent": "BaseController",
-        "body": "    public function index()\n    {\n        $categoryId = (int) request()->param('category_id', 0);\n        $list = News::publishedByCategory($categoryId)->paginate(['list_rows' => 10]);\n        return view('news_list', [\n            'list' => $list,\n            'categories' => NewsCategory::ordered()->select(),\n            'category_id' => $categoryId\n        ]);\n    }\n\n    public function read($id)\n    {\n        $item = News::where('status', 'published')->find((int) $id);\n        if (!$item) {\n            abort(404, '新闻不存在');\n        }\n        return view('news_detail', ['item' => $item]);\n    }"
+        "body": "    public function index()\n    {\n        $categoryId = (int) request()->param('category_id', 0);\n        return response(PublicView::fetch('news/index', [\n            'settings' => SettingService::publicSettings(),\n            'list' => NewsModel::publishedByCategory($categoryId)->paginate(['list_rows' => 10]),\n            'categories' => NewsCategory::ordered()->select(),\n            'categoryId' => $categoryId\n        ]));\n    }\n\n    public function read($id)\n    {\n        $news = NewsModel::where('status', 'published')->find((int) $id);\n        if (!$news) {\n            abort(404, '新闻不存在');\n        }\n        return response(PublicView::fetch('news/detail', [\n            'settings' => SettingService::publicSettings(),\n            'news' => $news,\n            'category' => NewsCategory::find((int) $news['category_id'])\n        ]));\n    }"
       }
     },
     "Product.php": {
       "template": "controller.tpl",
       "vars": {
         "namespace": "app\\controller",
-        "uses": "use app\\model\\Product;",
+        "uses": "use app\\model\\Product as ProductModel;\nuse app\\service\\SettingService;\nuse app\\service\\PublicView;",
         "docblock": "/**\n * 公开产品列表与详情：只读上架产品\n */",
         "class": "Product",
         "parent": "BaseController",
-        "body": "    public function index()\n    {\n        $list = Product::onSale()->paginate(['list_rows' => 12]);\n        return view('product_list', ['list' => $list]);\n    }\n\n    public function read($id)\n    {\n        $item = Product::where('status', 'on_sale')->find((int) $id);\n        if (!$item) {\n            abort(404, '产品不存在');\n        }\n        return view('product_detail', ['item' => $item]);\n    }"
+        "body": "    public function index()\n    {\n        return response(PublicView::fetch('product/index', [\n            'settings' => SettingService::publicSettings(),\n            'list' => ProductModel::onSale()->paginate(['list_rows' => 12])\n        ]));\n    }\n\n    public function read($id)\n    {\n        $product = ProductModel::where('status', 'on_sale')->find((int) $id);\n        if (!$product) {\n            abort(404, '产品不存在');\n        }\n        return response(PublicView::fetch('product/detail', [\n            'settings' => SettingService::publicSettings(),\n            'product' => $product\n        ]));\n    }"
       }
     },
     "CaseController.php": {
       "template": "controller.tpl",
       "vars": {
         "namespace": "app\\controller",
-        "uses": "use app\\model\\CaseStudy;",
+        "uses": "use app\\model\\CaseStudy;\nuse app\\service\\SettingService;\nuse app\\service\\PublicView;",
         "docblock": "/**\n * 公开案例列表与详情：只读已发布案例\n */",
         "class": "CaseController",
         "parent": "BaseController",
-        "body": "    public function index()\n    {\n        $list = CaseStudy::published()->paginate(['list_rows' => 12]);\n        return view('case_list', ['list' => $list]);\n    }\n\n    public function read($id)\n    {\n        $item = CaseStudy::where('status', 'published')->find((int) $id);\n        if (!$item) {\n            abort(404, '案例不存在');\n        }\n        return view('case_detail', ['item' => $item]);\n    }"
+        "body": "    public function index()\n    {\n        return response(PublicView::fetch('case/index', [\n            'settings' => SettingService::publicSettings(),\n            'list' => CaseStudy::published()->paginate(['list_rows' => 12])\n        ]));\n    }\n\n    public function read($id)\n    {\n        $case = CaseStudy::where('status', 'published')->find((int) $id);\n        if (!$case) {\n            abort(404, '案例不存在');\n        }\n        return response(PublicView::fetch('case/detail', [\n            'settings' => SettingService::publicSettings(),\n            'case' => $case\n        ]));\n    }"
       }
     },
     "About.php": {
       "template": "controller.tpl",
       "vars": {
         "namespace": "app\\controller",
-        "uses": "use app\\service\\SettingService;",
+        "uses": "use app\\service\\SettingService;\nuse app\\service\\PublicView;",
         "docblock": "/**\n * 关于我们：公司简介来自 settings\n */",
         "class": "About",
         "parent": "BaseController",
-        "body": "    public function index()\n    {\n        return view('about', ['settings' => SettingService::publicSettings()]);\n    }"
+        "body": "    public function index()\n    {\n        return response(PublicView::fetch('page/about', ['settings' => SettingService::publicSettings()]));\n    }"
       }
     },
     "Contact.php": {
       "template": "controller.tpl",
       "vars": {
         "namespace": "app\\controller",
-        "uses": "use app\\service\\SettingService;",
+        "uses": "use app\\service\\SettingService;\nuse app\\service\\PublicView;",
         "docblock": "/**\n * 联系我们：只读 settings 联系方式，无表单提交\n */",
         "class": "Contact",
         "parent": "BaseController",
-        "body": "    public function index()\n    {\n        return view('contact', ['settings' => SettingService::publicSettings()]);\n    }"
+        "body": "    public function index()\n    {\n        return response(PublicView::fetch('page/contact', ['settings' => SettingService::publicSettings()]));\n    }"
       }
     },
     "api/Auth.php": {
@@ -94,33 +94,33 @@
       "template": "controller.tpl",
       "vars": {
         "namespace": "app\\controller\\api",
-        "uses": "use app\\model\\News;\nuse app\\validate\\NewsValidate;",
+        "uses": "use app\\model\\News as NewsModel;\nuse app\\validate\\NewsValidate;",
         "docblock": "/**\n * 后台新闻管理\n */",
         "class": "News",
         "parent": "BaseController",
-        "body": "    public function index()\n    {\n        return json(['code' => 0, 'data' => News::order('id', 'desc')->paginate(['list_rows' => 10])]);\n    }\n\n    public function show($id)\n    {\n        return json(['code' => 0, 'data' => News::find((int) $id)]);\n    }\n\n    public function store()\n    {\n        $data = request()->param();\n        (new NewsValidate())->goCheck($data);\n        $model = News::create($data);\n        return json(['code' => 0, 'data' => $model]);\n    }\n\n    public function update($id)\n    {\n        $data = request()->param();\n        (new NewsValidate())->goCheck($data);\n        News::update($data, ['id' => (int) $id]);\n        return json(['code' => 0, 'message' => 'ok']);\n    }\n\n    public function delete($id)\n    {\n        News::destroy((int) $id);\n        return json(['code' => 0, 'message' => 'ok']);\n    }"
+        "body": "    public function index()\n    {\n        return json(['code' => 0, 'data' => NewsModel::order('id', 'desc')->paginate(['list_rows' => 10])]);\n    }\n\n    public function show($id)\n    {\n        return json(['code' => 0, 'data' => NewsModel::find((int) $id)]);\n    }\n\n    public function store()\n    {\n        $data = request()->param();\n        (new NewsValidate())->goCheck($data);\n        $model = NewsModel::create($data);\n        return json(['code' => 0, 'data' => $model]);\n    }\n\n    public function update($id)\n    {\n        $data = request()->param();\n        (new NewsValidate())->goCheck($data);\n        NewsModel::update($data, ['id' => (int) $id]);\n        return json(['code' => 0, 'message' => 'ok']);\n    }\n\n    public function delete($id)\n    {\n        NewsModel::destroy((int) $id);\n        return json(['code' => 0, 'message' => 'ok']);\n    }"
       }
     },
     "api/NewsCategory.php": {
       "template": "controller.tpl",
       "vars": {
         "namespace": "app\\controller\\api",
-        "uses": "use app\\model\\NewsCategory;",
+        "uses": "use app\\model\\NewsCategory as NewsCategoryModel;",
         "docblock": "/**\n * 后台新闻分类管理\n */",
         "class": "NewsCategory",
         "parent": "BaseController",
-        "body": "    public function index()\n    {\n        return json(['code' => 0, 'data' => NewsCategory::ordered()->select()]);\n    }\n\n    public function store()\n    {\n        $model = NewsCategory::create(request()->param());\n        return json(['code' => 0, 'data' => $model]);\n    }\n\n    public function update($id)\n    {\n        NewsCategory::update(request()->param(), ['id' => (int) $id]);\n        return json(['code' => 0, 'message' => 'ok']);\n    }\n\n    public function delete($id)\n    {\n        NewsCategory::destroy((int) $id);\n        return json(['code' => 0, 'message' => 'ok']);\n    }"
+        "body": "    public function index()\n    {\n        return json(['code' => 0, 'data' => NewsCategoryModel::ordered()->select()]);\n    }\n\n    public function store()\n    {\n        $model = NewsCategoryModel::create(request()->param());\n        return json(['code' => 0, 'data' => $model]);\n    }\n\n    public function update($id)\n    {\n        NewsCategoryModel::update(request()->param(), ['id' => (int) $id]);\n        return json(['code' => 0, 'message' => 'ok']);\n    }\n\n    public function delete($id)\n    {\n        NewsCategoryModel::destroy((int) $id);\n        return json(['code' => 0, 'message' => 'ok']);\n    }"
       }
     },
     "api/Product.php": {
       "template": "controller.tpl",
       "vars": {
         "namespace": "app\\controller\\api",
-        "uses": "use app\\model\\Product;\nuse app\\validate\\ProductValidate;",
+        "uses": "use app\\model\\Product as ProductModel;\nuse app\\validate\\ProductValidate;",
         "docblock": "/**\n * 后台产品管理\n */",
         "class": "Product",
         "parent": "BaseController",
-        "body": "    public function index()\n    {\n        return json(['code' => 0, 'data' => Product::order('id', 'desc')->paginate(['list_rows' => 10])]);\n    }\n\n    public function show($id)\n    {\n        return json(['code' => 0, 'data' => Product::find((int) $id)]);\n    }\n\n    public function store()\n    {\n        $data = request()->param();\n        (new ProductValidate())->goCheck($data);\n        $model = Product::create($data);\n        return json(['code' => 0, 'data' => $model]);\n    }\n\n    public function update($id)\n    {\n        $data = request()->param();\n        (new ProductValidate())->goCheck($data);\n        Product::update($data, ['id' => (int) $id]);\n        return json(['code' => 0, 'message' => 'ok']);\n    }\n\n    public function delete($id)\n    {\n        Product::destroy((int) $id);\n        return json(['code' => 0, 'message' => 'ok']);\n    }"
+        "body": "    public function index()\n    {\n        return json(['code' => 0, 'data' => ProductModel::order('id', 'desc')->paginate(['list_rows' => 10])]);\n    }\n\n    public function show($id)\n    {\n        return json(['code' => 0, 'data' => ProductModel::find((int) $id)]);\n    }\n\n    public function store()\n    {\n        $data = request()->param();\n        (new ProductValidate())->goCheck($data);\n        $model = ProductModel::create($data);\n        return json(['code' => 0, 'data' => $model]);\n    }\n\n    public function update($id)\n    {\n        $data = request()->param();\n        (new ProductValidate())->goCheck($data);\n        ProductModel::update($data, ['id' => (int) $id]);\n        return json(['code' => 0, 'message' => 'ok']);\n    }\n\n    public function delete($id)\n    {\n        ProductModel::destroy((int) $id);\n        return json(['code' => 0, 'message' => 'ok']);\n    }"
       }
     },
     "api/CaseController.php": {

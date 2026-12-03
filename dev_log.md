@@ -1309,7 +1309,9 @@ v0.9（MCP 落地：D4 部分实施）
 ## 未闭环
 
 - TypeScript 档①（装 `typescript`/`vue-tsc` + `tsconfig.json` + `typecheck`，需用户明确授权装依赖）
+- 生成后自检脚本（2026-12-03 用户要求入计划，未执行）：把本次数据库/模板错位做成 preset-aware 跨文件规则，覆盖 `.env.example` ↔ `config/database.php`（`DB_*` 扁平变量）、`schema.sql` ↔ `BaseModel`/`SoftDelete`（`deleted_at`）、Service 字段 ↔ schema 列、控制器 `view()`/`PublicView::fetch()` 路径 ↔ `view/*.html`、同名 `use app\model\X` ↔ `class X`、`composer.json` 依赖、README 命令；抽成纯函数供 `src/init.js` 写盘前拦截与 `scripts/validate-project.js` 事后体检共用。预计 2–4h，不装依赖、不写 `yun_cang`；详见 `HANDOFF-2026-12-03-CORPORATE-COMPLETE.md` §五 P1 #5（避开历史 P1 #4 `verify.ps1`）。
 - 企业官网建库与浏览器验收：`corporate-site-full` 已生成 125 文件 + npm install + build 成功；建库按用户选择跳过（真实凭据由用户按 README 自行执行），浏览器逐页验收由用户做
+
 ### 已完成（2026-12-03 补记）
 
 - `/api/admin/users` HTTP 层登录态 + CSRF 端到端测试：**✅ 用户确认已测试通过**。此前列为“需真实密码、AI 无法代劳”的未闭环项现关闭；全程未硬编码凭据。同步回写 HANDOFF-2026-12-02-GATES-CLOSED.md「用户侧补充」与本归档。
@@ -1318,3 +1320,34 @@ v0.9（MCP 落地：D4 部分实施）
   - 验证：`php -l` 通过；CLI 实例化 RoutesTool 输出 28 条路由全部带 `api/admin` 前缀（组外 `/`、`/admin/login` 不变）；生成器 `node --test test/*.test.js` 107/107、契约 26 文件通过（vendor 补丁零回归）。
   - **升级注意**：补丁在 vendor 内，`composer install/update` 或升级 `ymwl/think8-mcp` 会覆盖，升级后需重打；MCP server 需重启 CodeBuddy think8-mcp 进程才加载新代码。
   - 边界：生成器 `src/*` 零改动（D4 决策：生成器不接 MCP，新项目不含此包）；未 git commit/push/reset。
+
+### 企业官网真实运行验收（2026-12-03 用户逐项操作，AI 只诊断与修生成产物）
+
+用户按 README 建库/配 `.env`/启动 `php think run` 后，首页依次暴露 4 类问题，逐层定位并修复（均属模型产出与骨架/模板不一致，非用户操作问题）：
+
+1. **500 `Class "app\controller\BaseController" not found`**：固化控制器模板用裸名 `extends BaseController`，骨架基类在 `app\BaseController`。修 `controller.tpl` → `extends \app\{{parent}}`；13 个生成实例同步；测试断言。
+2. **500 `Plugin 'mysql_native_password' is not loaded` → 1044 → 1049（环境问题，用户操作）**：MySQL 8.4 默认不载旧插件；`corporate_app` 建用户后缺 GRANT；`corporate_site` 库未建。另发现 `.env.example`（`[DATABASE]` 段式）与 `config/database.php`（`DB_*` 扁平 env）变量名不匹配——用户改用扁平 `.env` 才连对库。**README/`.env.example` 格式缺陷仍待修（未授权）**。
+3. **500 `Unknown column 'yc_settings.deleted_at'`**：骨架 `BaseModel` 全局启用 SoftDelete，模型产出的 schema 6 表都缺 `deleted_at`。修 `skeleton.corporate.js` 固化 `database/schema.sql`（6 表含 deleted_at），并修 SettingService 的 `setting_key`/`setting_value` 字段名（原错用 `key`/`value`）；测试断言。
+4. **200 空白页 / 500 `Cannot declare class app\controller\News`**：固化控制器的 `view()` 模板名（`index`/`news_list`）与模型产出落盘模板（`home/index`/`news/index`）不一致；且 `use app\model\News` 与 `class News` 同名触发重复声明（Product/NewsCategory/API News 同类）。修 `controller/profile.json`：view 路径与传参（`latestNews`/`featuredProducts`/`categoryId` 等）全部对齐落盘模板，同名导入一律加 `as XxxModel` 别名；13 个控制器从模板重新渲染写入实例；测试断言（view 路径 + 禁止同名裸导入）。
+
+5. **200 但显示模板源码（`{extend}`/`{$var}` 原文）**：`config/view.php` 用 `type=php`（框架仅内置 Php view 驱动），但模型产出模板用 Think 标签语法。用户选"装 think-template + 改控制器"（方案 B）：`composer require topthink/think-template`（v3.0.2）；实测 `view.type=Think` 报 `Driver [Think] not supported`（Template 是独立类、不走 view 驱动），故新增 `app/service/PublicView::fetch()` 封装 `think\Template` + `ob_start()` 捕获输出，6 个公开控制器 `view()` → `response(PublicView::fetch())`，`view.php` 回 `php`；同步固化到 service 模板 + 13 控制器模板 + 测试断言。
+   - **生成器源头同步**：需要在新项目 `composer.json` 声明 `topthink/think-template` 依赖（**待办**：本次只装到实例，未回写 profile/composer 模板——生成新项目时需手动 `composer require`）。
+
+**最终验收**：`node --test test/*.test.js` **109/109 fail=0**；6 个公开页 `/`、`/news`、`/products`、`/cases`、`/about`、`/contact` 全部 HTTP 200、含 `<!DOCTYPE>`、无残留 `{extend}` 标签。全程未 git commit/push/reset；临时探针脚本已清理。
+
+6. **三项遗留一并修复（2026-12-03，用户授权）**：骨架 `skeleton.corporate.js` 固化 `README.md` / `.env.example` / `composer.json`：
+   - README：命令改为 `php think admin:bootstrap`，补 DB_* 扁平变量写法、caching_sha2_password 授权步骤、PublicView/think-template 说明。
+   - `.env.example`：从 `[DATABASE]` 段式改为 `DB_TYPE/DB_HOST/DB_NAME/DB_USER/DB_PASSWORD/DB_PORT/DB_CHARSET` 扁平变量（与 `config/database.php` 的 `env('DB_*')` 一致）。
+   - `composer.json`：声明 `"topthink/think-template": "^3.0"`（新项目 composer install 即带模板引擎，无需手动装）。
+   - 三文件同步写入生成实例；`test/p4b-corporate.test.js` 加断言；全量 **110/110 fail=0**；首页仍 HTTP 200 且无残留模板标签。
+
+**遗留缺陷**：无（本次企业官网 preset 真实运行暴露的生成产物缺陷已全部回写生成器源头）。后续治理项见「未闭环」P1 #5（生成后自检脚本，避开历史 P1 #4 `verify.ps1`）。
+
+### 19.38 归档收尾与新交接（2026-12-03）
+
+- 用户要求"基于今天的修改，先归档，并更新日志，以及更新其他相关的 markdown 文档，最后生成一份 markdown 交接文件"。
+- 新增复盘层 `HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md`：记录 6 类运行期缺陷的时间线、决策、坑与根因、110/110 与 6 页冒烟基线、完整文件清单和未闭环项。
+- 新增接续层 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md` 作为当前主入口；`HANDOFF-2026-12-03-CORPORATE-COMPLETE.md` 降为历史基线。
+- 同步：README、CODEBUDDY.md、NEW-SESSION-PROMPT.md、KNOWLEDGE-SEDIMENTATION.md、FRONTEND-CONTRACT.md、PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md 及旧 HANDOFF 的主入口指针；AI-CODE-DISCIPLINE.md §4.7 验收数字改为以当前主交接为准，并新增 §4.9 跨文件契约自检。
+- 验收：`node --test test/*.test.js` 110/110 fail=0；6 个公开页 HTTP 200、`Doctype=True`、`RawTag=False`；新文档无 lint 错误。
+- 边界：未 git commit/push/reset；未执行 P1 #5 自检脚本，未开始 TS 档①。

@@ -6,7 +6,7 @@
 **触发**：用户提出——"当前后台前端是 Vite 5 + Vue 3（Composition API）+ Element Plus 2.13.2，纯 JavaScript，无 TS 配置。希望不中断现有开发、渐进式引入 TypeScript，让 `vue-tsc --noEmit` 成为类型检查门禁，后续新代码和新模块优先 TS。"
 **流水**：[dev_log.md](dev_log.md) §19.23
 **纪律**：[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)（§4.6 契约优先——TS 化也要守契约）
-**最新交接**：[HANDOFF-2026-12-03-CORPORATE-COMPLETE.md](HANDOFF-2026-12-03-CORPORATE-COMPLETE.md)
+**最新交接**：[HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md)
 
 > 本文只规划不执行。执行时按 §6 三档顺序推进，每档单独开卡、单独验收。
 
@@ -165,5 +165,5 @@
 
 - [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) — TS 化必须继续遵守的前端契约
 - [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — §4.6 契约优先
-- [HANDOFF-2026-12-03-CORPORATE-COMPLETE.md](HANDOFF-2026-12-03-CORPORATE-COMPLETE.md) — 当前主交接（本规划档①仍在其未闭环项）
+- [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md) — 当前主交接（本规划档①仍在其未闭环项）
 - [dev_log.md](dev_log.md) §19.23 — 本规划的流水记录
