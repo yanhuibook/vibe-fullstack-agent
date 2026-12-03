@@ -1534,3 +1534,10 @@ v0.9（MCP 落地：D4 部分实施）
 - 修法：站点设置菜单图标改为更清晰的 `Tools`（路由 meta 与 `menuIcons.js` 映射同步）；`AdminLayout` 增加 `.admin-menu .el-menu-item .el-icon` 尺寸/间距与 `svg { display:block; width:1em; height:1em }` 兜底，避免图标被样式折叠。
 - 固化：`skeleton.corporate.js` 同步 Tools 与图标 CSS；专项测试改为断言 `settings: Tools` 与图标尺寸样式。
 - 验收：重构建产物 `index-DvQAGsHG.js` 中 `settings` 路由 `icon:Kb`，且 `Tools:Kb`；`AdminLayout` CSS 增至 1.45 kB；契约校验通过；全量测试 122/122。未 git commit/push/reset。
+
+### 19.62 wangeditor 编辑器错乱：补官方样式（2026-12-03）
+
+- 现象：新闻新增/编辑独立页中富文本工具栏与正文区严重错乱。
+- 根因：`@wangeditor/editor-for-vue` 的 Vue 适配包不包含 CSS，组件未引入 `@wangeditor/editor/dist/css/style.css`。
+- 修法：`RichTextEditor.vue` 引入官方样式，并加固工具栏换行、正文区最小高度与行高；`skeleton.corporate.js`、`FRONTEND-CONTRACT.md` §8.5、`init-prompt-corporate.md` 同步该强制要求；专项测试断言必须包含该 CSS import。
+- 边界：未改 `yun_cang` 业务代码，未 git commit/push/reset。

@@ -220,7 +220,8 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   for (const route of ['news/create', 'news/edit/:id', 'products/create', 'products/edit/:id']) {
     assert.ok(routerJs.includes(`path: '${route}'`), `缺少独立表单路由 ${route}`);
   }
-  assert.ok(byPath.has('resources/admin/src/components/RichTextEditor.vue'), '必须固化富文本编辑器组件');
+  const richEditor = byPath.get('resources/admin/src/components/RichTextEditor.vue');
+  assert.ok(richEditor && richEditor.includes('@wangeditor/editor/dist/css/style.css'), '富文本编辑器必须引入官方样式，否则布局错乱');
   assert.ok(byPath.has('resources/admin/src/views/news/form.vue') && byPath.has('resources/admin/src/views/products/form.vue'), '新闻/产品必须有独立表单页');
   const requestJs = byPath.get('resources/admin/src/utils/request.js');
   assert.ok(requestJs.includes("verb !== 'GET' && verb !== 'HEAD'"), '方法应统一大写后判断');

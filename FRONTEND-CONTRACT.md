@@ -330,7 +330,7 @@ PageContainer(title="页面标题" description="可选描述")
 
 **图标兜底（2026-12-03）**：菜单图标解析必须有兜底链：`meta.icon` → 路由路径映射 → 统一默认图标（如 `Document`）。任何路由（包括后补的隐藏表单页）都不得出现无图标菜单项；`hidden: true` 的路由不进入菜单。
 
-**复杂表单/编辑器（2026-12-03）**：字段较多的模块（新闻、产品）新增/编辑必须使用独立页面路由，不在列表页弹窗里完成；正文使用开源 wangeditor（`@wangeditor/editor` + `@wangeditor/editor-for-vue@next`），封装为统一 `RichTextEditor.vue`，表单至少覆盖标题/名称、分类、摘要、封面图、状态、正文；产品另有推荐开关。写操作必须同步保存 `cover_image`、`featured`、`summary` 等完整字段。
+**复杂表单/编辑器（2026-12-03）**：字段较多的模块（新闻、产品）新增/编辑必须使用独立页面路由，不在列表页弹窗里完成；正文使用开源 wangeditor（`@wangeditor/editor` + `@wangeditor/editor-for-vue@next`），封装为统一 `RichTextEditor.vue`，且必须显式引入 `@wangeditor/editor/dist/css/style.css`，否则工具栏/正文区严重错乱。表单至少覆盖标题/名称、分类、摘要、封面图、状态、正文；产品另有推荐开关。写操作必须同步保存 `cover_image`、`featured`、`summary` 等完整字段。
 
 ---
 

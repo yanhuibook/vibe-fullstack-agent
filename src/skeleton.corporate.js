@@ -1211,6 +1211,7 @@ const CORPORATE_RICH_EDITOR = `<template>
 </template>
 <script setup>
 import { computed, onBeforeUnmount, shallowRef } from 'vue';
+import '@wangeditor/editor/dist/css/style.css';
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue';
 const props = defineProps({ modelValue: { type: String, default: '' } });
 const emit = defineEmits(['update:modelValue']);
@@ -1222,9 +1223,12 @@ function handleCreated(editor) { editorRef.value = editor; }
 onBeforeUnmount(() => { if (editorRef.value) editorRef.value.destroy(); editorRef.value = null; });
 </script>
 <style scoped>
-.rich-editor { border: 1px solid var(--border-color); border-radius: var(--ctrl-radius); overflow: hidden; }
-.rich-editor :deep(.w-e-toolbar) { border-bottom: 1px solid var(--border-color); }
-.rich-editor :deep(.w-e-text-container) { min-height: 320px; }
+.rich-editor { border: 1px solid var(--border-color); border-radius: var(--ctrl-radius); overflow: hidden; background: #fff; }
+.rich-editor :deep(.w-e-toolbar) { border-bottom: 1px solid var(--border-color); flex-wrap: wrap; }
+.rich-editor :deep(.w-e-text-container),
+.rich-editor :deep(.w-e-scroll),
+.rich-editor :deep([data-slate-editor]) { min-height: 320px; }
+.rich-editor :deep(.w-e-text-container [data-slate-editor]) { padding: 12px 16px; line-height: 1.7; }
 </style>
 `;
 
