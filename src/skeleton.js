@@ -225,6 +225,8 @@ export default defineConfig({
     "build": "vite build"
   },
   "dependencies": {
+    "@element-plus/icons-vue": "^2.3.2",
+    "@es-plus/vue3": "^1.9.0",
     "element-plus": "2.13.2",
     "vue": "^3.4.0",
     "vue-router": "^4.3.0"

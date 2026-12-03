@@ -60,6 +60,8 @@ function esPlusHttpRequest(params) {
 app.use(EsPlus, { httpRequest: esPlusHttpRequest });
 ```
 
+**适用范围**：所有生成项目必须引入 `@es-plus/vue3`，并在 `main.js` 注册 EsPlus 与统一 `httpRequest` 桥接；即使当前页面只用 `src/api/*.api.js` + `useTable`/`PaginationBar`，也保留该桥接作为统一能力。`validate-contract.js` 的 C7 对所有项目强制检查。
+
 规则：
 - es-plus 组件（`EsTable`/`EsForm`/`EsCrudPage`）只能通过 `app.use` 注入的全局适配器发请求
 - **页面禁止** import 裸 `httpRequest`；要调接口就用 `src/api/*.api.js` 里的封装函数（它们都基于 `request()`）
@@ -203,6 +205,7 @@ const { list, total, page, loading, load } = useTable(
 - **响应式**：`@media (max-width: 768px)` 网格单列、导航折叠；不引入额外断点层。
 - **favicon**：公开页模板同样声明 `<link rel="icon" href="/favicon.svg">`（沿用 §5 favicon 契约）。
 - **模板类名 ↔ CSS 必须对齐**：骨架 `site.css` 必须覆盖包层 view 模板实际使用的全部类名（至少 `.site-header-inner`/`.site-brand`/`.hero-inner`/`.card-cover`/`.contact-list`/`.detail-*`/`.filter-bar`/`.pagination`），并提供容器宽度与居中、粘性导航、分区交替底色、卡片交互、页脚分栏与 `@media (max-width: 768px)` 响应式；测试对模板类名与 CSS 选择器做差集断言，缺一类即失败（2026-12-03 实测：只有令牌骨架导致页面近乎无样式）。
+- **可空日期渲染（2026-12-03）**：公开模板中的 `published_at` 等可空 DATETIME 必须用 `{$field|format_date='Y-m-d'}`（或所需格式）渲染；禁止裸 `|date`，因为 ThinkPHP 会生成 `strtotime(null)`，PHP 8.2 报 deprecated/ErrorException。`format_date()` 由企业官网骨架固定在 `app/common.php`，写操作同时保证发布态有发布时间。
 - **默认 RBAC 约定（2026-12-03 用户确认，覆盖此前"无 RBAC"方案）**：企业官网 schema 固化为 10 表，含 `yc_role`/`yc_rule`/`yc_admin_role`/`yc_role_rule`，全部带 `deleted_at`（全表软删除契约）；默认角色「普通用户」(code=`user`) 与「管理员」(code=`super`)，`super` 全放行、普通用户未授权节点不可访问。`AdminAuth` 顺序为 401 → CSRF 419 → 节点权限 403；`admin:bootstrap` 绑定管理员角色；存量管理员首次登录若无任何角色则自动绑定管理员角色。`rule:scan`/`rule:grant` 已注册，后续可从后台新增角色与授权。用户执行 `php think migrate`（增量文件 `database/migrations/001_rbac.sql`）导入后登录链即可工作。
 - **后台 SPA 路由前缀（2026-12-03）**：企业官网后台所有前端路由都在 `/admin` 下（`router.js` 父路径 `/admin` + 子路径）；登录成功必须 `router.push('/admin/dashboard')`，禁止裸 `/dashboard`（后端只有 `/admin/<path>` SPA 入口，裸路径 404 白屏）。包层固定 `resources/admin/src/views/Login.vue`，改路由前缀时同步包层 + 实例 + 重新 `npm run build` + 测试断言。
 - **后台菜单 ↔ 路由一致（2026-12-03）**：`AdminLayout.vue` 菜单项只能是 `router.js` 已注册路径（dashboard/news/categories/products/cases/settings）；云仓遗留的库存预警 `/admin/warnings`、操作日志 `/admin/logs` 必须移除，禁止菜单指向无路由路径造成白屏。

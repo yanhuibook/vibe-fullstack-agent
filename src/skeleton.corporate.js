@@ -344,19 +344,47 @@ class AuthService extends BaseService
 
 /** 企业官网后台 SPA 全部路由在 /admin 下：登录成功后必须跳 /admin/dashboard（裸 /dashboard 后端 404）。 */
 const CORPORATE_ADMIN_LOGIN = `<template>
-  <div class="login-wrap">
-    <el-card class="login-card">
-      <h2>后台登录</h2>
-      <el-form @submit.prevent="submit">
-        <el-form-item label="用户名">
-          <el-input v-model="form.username" autocomplete="username" />
-        </el-form-item>
-        <el-form-item label="密码">
-          <el-input v-model="form.password" type="password" autocomplete="current-password" show-password />
-        </el-form-item>
-        <el-button type="primary" native-type="submit" :loading="loading" style="width: 100%">登录</el-button>
-      </el-form>
-    </el-card>
+  <div class="login-page">
+    <div class="login-layout">
+      <section class="login-brand">
+        <div class="login-brand__header">
+          <span class="login-brand__logo">CS</span>
+          <div class="login-brand__identity">
+            <span class="login-brand__name">企业官网内容管理平台</span>
+            <span class="login-brand__version">Enterprise Ready</span>
+          </div>
+        </div>
+        <div class="login-brand__hero">
+          <h1 class="login-brand__title">简单可靠的<br />企业官网内容管理方案</h1>
+          <p class="login-brand__desc">新闻、产品、案例、分类与权限，一处掌控</p>
+          <div class="login-brand__features">
+            <span class="login-brand__feature">内容可控</span>
+            <span class="login-brand__feature">发布高效</span>
+            <span class="login-brand__feature">权限清晰</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="login-card">
+        <div class="login-card__inner">
+          <h2 class="login-card__title">欢迎回来</h2>
+          <p class="login-card__desc">请完成身份验证后进入系统</p>
+          <el-form size="large" @submit.prevent="submit">
+            <el-form-item>
+              <el-input v-model="form.username" placeholder="用户名" autocomplete="username" :prefix-icon="UserIcon" />
+            </el-form-item>
+            <el-form-item>
+              <el-input v-model="form.password" placeholder="密码" type="password" autocomplete="current-password" show-password :prefix-icon="LockIcon" @keyup.enter="submit" />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" native-type="submit" :loading="loading" class="login-btn">登录</el-button>
+            </el-form-item>
+          </el-form>
+          <p v-if="error" class="error">{{ error }}</p>
+        </div>
+      </section>
+    </div>
+    <footer class="login-footer">Copyright © 2026 企业官网内容管理平台</footer>
   </div>
 </template>
 
@@ -364,21 +392,29 @@ const CORPORATE_ADMIN_LOGIN = `<template>
 import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { api } from '../api';
+import { User, Lock } from '@element-plus/icons-vue';
+import { login } from '../api/auth.api';
 import { setCsrfToken } from '../utils/request';
+import { setCurrentAdmin } from '../utils/admin';
 
+const UserIcon = User;
+const LockIcon = Lock;
 const router = useRouter();
 const loading = ref(false);
+const error = ref('');
 const form = reactive({ username: '', password: '' });
 
 async function submit() {
   loading.value = true;
+  error.value = '';
   try {
-    const data = await api.login(form);
-    setCsrfToken(data.csrf_token);
+    const res = await login(form);
+    setCsrfToken(res.data?.csrf_token);
+    setCurrentAdmin(res.data?.admin);
+    ElMessage.success('登录成功');
     router.push('/admin/dashboard');
   } catch (e) {
-    ElMessage.error(e.message);
+    error.value = e.message || '登录失败';
   } finally {
     loading.value = false;
   }
@@ -386,49 +422,97 @@ async function submit() {
 </script>
 
 <style scoped>
-.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f5f7fa; }
-.login-card { width: 360px; }
+.login-page { position: relative; display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden; background: linear-gradient(180deg, #ffffff 0%, var(--content-bg) 100%); }
+.login-layout { display: flex; flex: 1; min-height: 0; }
+.login-brand { position: relative; display: flex; flex: 0 0 60%; flex-direction: column; justify-content: space-between; min-height: calc(100vh - 40px); padding: 48px 64px; overflow: hidden; background: linear-gradient(160deg, color-mix(in srgb, var(--brand-color) 8%, #fff) 0%, color-mix(in srgb, var(--brand-color) 22%, #fff) 100%); }
+.login-brand::before { position: absolute; inset: 0; pointer-events: none; content: ""; background-image: linear-gradient(to right, color-mix(in srgb, var(--brand-color) 6%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--brand-color) 6%, transparent) 1px, transparent 1px); background-size: 32px 32px; }
+.login-brand > * { position: relative; z-index: 1; }
+.login-brand__header { display: flex; align-items: center; gap: 14px; }
+.login-brand__logo { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: var(--brand-color); color: #fff; font-weight: 700; font-size: 18px; }
+.login-brand__identity { display: flex; flex-direction: column; gap: 4px; }
+.login-brand__name { font-size: 20px; font-weight: 600; color: #1e293b; }
+.login-brand__version { font-size: 12px; letter-spacing: 1px; color: var(--brand-color); }
+.login-brand__hero { max-width: 520px; }
+.login-brand__title { margin: 0 0 16px; font-size: 40px; line-height: 1.25; font-weight: 700; color: #1e293b; }
+.login-brand__desc { margin: 0 0 32px; font-size: 16px; color: #475569; }
+.login-brand__features { display: flex; flex-wrap: wrap; gap: 12px; }
+.login-brand__feature { padding: 6px 14px; border-radius: 999px; font-size: 13px; color: var(--brand-color); background: color-mix(in srgb, var(--brand-color) 10%, #fff); border: 1px solid color-mix(in srgb, var(--brand-color) 20%, transparent); }
+.login-card { display: flex; flex: 1; align-items: center; justify-content: center; padding: 48px; }
+.login-card__inner { width: 100%; max-width: 380px; }
+.login-card__title { margin: 0; font-size: 26px; font-weight: 600; color: #1e293b; }
+.login-card__desc { margin: 8px 0 32px; font-size: 14px; color: var(--el-text-color-secondary); }
+.login-btn { width: 100%; height: 44px; font-size: 15px; font-weight: 600; border-radius: 8px; }
+.error { margin: 12px 0 0; font-size: 13px; color: #dc2626; }
+.login-footer { padding: 12px; text-align: center; font-size: 12px; color: var(--el-text-color-placeholder); }
+@media (max-width: 1024px) { .login-layout { flex-direction: column; } .login-brand { flex: none; min-height: auto; padding: 28px 32px; } .login-brand__hero { display: none; } .login-card { flex: 1; padding: 48px 32px 32px; } }
+@media (max-width: 640px) { .login-brand { padding: 24px; } .login-brand__name { font-size: 18px; } .login-card { padding: 32px 24px 24px; } .login-card__inner { max-width: none; } }
 </style>
 `;
 
-/** 企业官网后台菜单只列 router.js 实际注册的路由；库存预警/操作日志是云仓遗留项，会白屏。 */
+/** 企业官网后台布局：菜单由路由生成并带图标，配色/结构对齐 yun_cang。 */
 const CORPORATE_ADMIN_LAYOUT = `<template>
-  <el-container style="min-height:100vh">
-    <el-aside width="200px" style="background:#1e293b">
-      <div class="logo">企业官网后台</div>
-      <el-menu :default-active="$route.path" router background-color="#1e293b" text-color="#cbd5e1" active-text-color="#60a5fa">
-        <el-menu-item index="/admin/dashboard">仪表盘</el-menu-item>
-        <el-menu-item index="/admin/news">新闻管理</el-menu-item>
-        <el-menu-item index="/admin/categories">新闻分类</el-menu-item>
-        <el-menu-item index="/admin/products">产品管理</el-menu-item>
-        <el-menu-item index="/admin/cases">案例管理</el-menu-item>
-        <el-menu-item index="/admin/settings">站点设置</el-menu-item>
-        <el-menu-item index="/admin/users">用户管理</el-menu-item>
+  <el-container class="admin-layout">
+    <el-aside class="admin-aside">
+      <div class="admin-logo">
+        <span class="admin-logo__mark">CS</span>
+        <span class="admin-logo__text">企业官网后台</span>
+      </div>
+      <el-menu class="admin-menu" :default-active="route.path" router>
+        <el-menu-item v-for="item in menuRoutes" :key="item.path" :index="item.fullPath">
+          <el-icon v-if="item.meta?.icon"><component :is="item.meta.icon" /></el-icon>
+          <span>{{ item.meta.title }}</span>
+        </el-menu-item>
       </el-menu>
     </el-aside>
-    <el-container>
-      <el-header style="display:flex;justify-content:flex-end;align-items:center;background:#fff;border-bottom:1px solid #e5e7eb">
-        <el-button text @click="logout">退出登录</el-button>
+
+    <el-container class="admin-main">
+      <el-header class="admin-header">
+        <el-breadcrumb separator="/">
+          <el-breadcrumb-item>企业官网后台</el-breadcrumb-item>
+          <el-breadcrumb-item>{{ route.meta.title || '页面' }}</el-breadcrumb-item>
+        </el-breadcrumb>
+        <div class="admin-header__right">
+          <span class="admin-header__user">{{ currentAdmin.username || '管理员' }}</span>
+          <el-button text @click="logout">退出登录</el-button>
+        </div>
       </el-header>
-      <el-main><router-view /></el-main>
+      <el-main class="admin-content"><router-view /></el-main>
     </el-container>
   </el-container>
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router';
+import { computed } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { logout as logoutApi } from '../api/auth.api';
+import { clearCurrentAdmin, currentAdmin } from '../utils/admin';
 
+const route = useRoute();
 const router = useRouter();
+
+const menuRoutes = computed(() =>
+  router.options.routes.find((r) => r.path === '/admin').children.filter((c) => c.meta?.title).map((c) => ({ ...c, fullPath: '/admin/' + c.path }))
+);
 
 async function logout() {
   try { await logoutApi(); } catch (e) { /* ignore */ }
+  clearCurrentAdmin();
   router.push('/admin/login');
 }
 </script>
 
 <style scoped>
-.logo { color: #fff; font-weight: 700; padding: 20px; font-size: 18px; }
+.admin-layout { min-height: 100vh; }
+.admin-aside { width: var(--aside-width); background: var(--aside-bg); }
+.admin-logo { height: var(--header-height); display: flex; align-items: center; gap: 10px; padding: 0 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.admin-logo__mark { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; background: var(--brand-color); color: #fff; font-weight: 700; font-size: 13px; }
+.admin-logo__text { color: #fff; font-weight: 600; font-size: 16px; }
+.admin-menu { border-right: none; --el-menu-bg-color: var(--aside-bg); --el-menu-text-color: var(--aside-text); --el-menu-active-color: var(--aside-active); --el-menu-hover-bg-color: rgba(255, 255, 255, 0.06); }
+.admin-main { min-width: 0; }
+.admin-header { height: var(--header-height); display: flex; align-items: center; justify-content: space-between; background: var(--header-bg); border-bottom: 1px solid var(--border-color); }
+.admin-header__right { display: flex; align-items: center; gap: 12px; }
+.admin-header__user { font-size: 13px; color: var(--el-text-color-regular); }
+.admin-content { background: var(--content-bg); padding: 0; }
 </style>
 `;
 
@@ -944,8 +1028,10 @@ Route::group('api/admin', function () {
 
 /** 企业官网后台路由：在六项基础上加用户管理。 */
 const CORPORATE_ROUTER = `import { createRouter, createWebHistory } from 'vue-router';
+import { Odometer, Document, Files, Goods, Picture, Setting, User } from '@element-plus/icons-vue';
 import { me } from './api/auth.api';
 import { setCsrfToken } from './utils/request';
+import { setCurrentAdmin } from './utils/admin';
 
 const routes = [
   { path: '/admin/login', component: () => import('./views/Login.vue'), meta: { public: true } },
@@ -954,13 +1040,13 @@ const routes = [
     component: () => import('./layouts/AdminLayout.vue'),
     children: [
       { path: '', redirect: '/admin/dashboard' },
-      { path: 'dashboard', component: () => import('./views/dashboard/index.vue'), meta: { title: '仪表盘', icon: 'DataBoard' } },
-      { path: 'news', component: () => import('./views/news/index.vue'), meta: { title: '新闻管理', icon: 'Document' } },
-      { path: 'categories', component: () => import('./views/categories/index.vue'), meta: { title: '新闻分类', icon: 'Files' } },
-      { path: 'products', component: () => import('./views/products/index.vue'), meta: { title: '产品管理', icon: 'Box' } },
-      { path: 'cases', component: () => import('./views/cases/index.vue'), meta: { title: '案例管理', icon: 'Picture' } },
-      { path: 'settings', component: () => import('./views/settings/index.vue'), meta: { title: '站点设置', icon: 'Setting' } },
-      { path: 'users', component: () => import('./views/users/index.vue'), meta: { title: '用户管理', icon: 'User' } }
+      { path: 'dashboard', component: () => import('./views/dashboard/index.vue'), meta: { title: '仪表盘', icon: Odometer } },
+      { path: 'news', component: () => import('./views/news/index.vue'), meta: { title: '新闻管理', icon: Document } },
+      { path: 'categories', component: () => import('./views/categories/index.vue'), meta: { title: '新闻分类', icon: Files } },
+      { path: 'products', component: () => import('./views/products/index.vue'), meta: { title: '产品管理', icon: Goods } },
+      { path: 'cases', component: () => import('./views/cases/index.vue'), meta: { title: '案例管理', icon: Picture } },
+      { path: 'settings', component: () => import('./views/settings/index.vue'), meta: { title: '站点设置', icon: Setting } },
+      { path: 'users', component: () => import('./views/users/index.vue'), meta: { title: '用户管理', icon: User } }
     ]
   }
 ];
@@ -974,7 +1060,8 @@ router.beforeEach(async (to) => {
   if (to.meta.public) return true;
   try {
     const res = await me();
-    setCsrfToken(res.data.csrf_token);
+    setCsrfToken(res.data?.csrf_token);
+    setCurrentAdmin(res.data?.admin);
     return true;
   } catch (e) {
     return '/admin/login';
@@ -1002,7 +1089,7 @@ const CORPORATE_USERS_VIEW = `<template>
     <el-table :data="list" v-loading="loading" border>
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="username" label="用户名" />
-      <el-table-column prop="created_at" label="创建时间" width="180" />
+      <el-table-column label="创建时间" width="180"><template #default="{ row }">{{ formatDateTime(row.created_at) }}</template></el-table-column>
       <el-table-column label="操作" width="240">
         <template #default="{ row }">
           <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
@@ -1037,6 +1124,7 @@ import { onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
+import { formatDateTime } from '../../utils/datetime';
 import { useTable } from '../../composables/useTable';
 import { listUsers, listRoles, createUser, updateUser, resetPassword, deleteUser } from '../../api/users.api';
 
@@ -1107,6 +1195,32 @@ async function remove(row) {
 </script>
 `;
 
+/** 当前管理员状态：路由守卫写入，布局读取，替代固定“管理员”。 */
+const CORPORATE_ADMIN_STATE = `import { reactive } from 'vue';
+
+export const currentAdmin = reactive({ id: 0, username: '' });
+
+export function setCurrentAdmin(admin) {
+  currentAdmin.id = Number(admin?.id || 0);
+  currentAdmin.username = String(admin?.username || '');
+}
+
+export function clearCurrentAdmin() {
+  setCurrentAdmin(null);
+}
+`;
+
+/** 后台统一时间格式化（2026-12-03 固化）：可空 DATETIME 必须可见且空安全。 */
+const CORPORATE_DATETIME_UTIL = `export function formatDateTime(value) {
+  if (value === null || value === undefined || value === '') return '-';
+  const source = typeof value === 'number' ? value : String(value).replace(/-/g, '/');
+  const date = value instanceof Date ? value : new Date(source);
+  if (Number.isNaN(date.getTime())) return '-';
+  const pad = (n) => String(n).padStart(2, '0');
+  return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+}
+`;
+
 /** 统一状态映射（2026-12-03 固化）：禁止列表直接显示 published/on_sale 等原始枚举。 */
 const CORPORATE_STATUS_UTIL = `export const STATUS_META = {
   news: { draft: { label: '草稿', type: 'info' }, published: { label: '发布', type: 'success' } },
@@ -1146,7 +1260,7 @@ const CORPORATE_NEWS_INDEX = `<template>
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="title" label="标题" />
       <el-table-column label="状态" width="100"><template #default="{ row }"><StatusTag kind="news" :value="row.status" /></template></el-table-column>
-      <el-table-column prop="published_at" label="发布时间" width="180" />
+      <el-table-column label="时间" width="180"><template #default="{ row }">{{ formatDateTime(row.published_at || row.created_at) }}</template></el-table-column>
       <el-table-column label="操作" width="140">
         <template #default="{ row }">
           <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
@@ -1176,6 +1290,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
 import StatusTag from '../../components/StatusTag.vue';
+import { formatDateTime } from '../../utils/datetime';
 import { useTable } from '../../composables/useTable';
 import { listNews, createNews, updateNews, deleteNews } from '../../api/news.api';
 import { listCategories } from '../../api/category.api';
@@ -1234,6 +1349,7 @@ const CORPORATE_PRODUCTS_INDEX = `<template>
       <el-table-column prop="name" label="产品名称" />
       <el-table-column prop="category" label="分类" />
       <el-table-column label="状态" width="100"><template #default="{ row }"><StatusTag kind="product" :value="row.status" /></template></el-table-column>
+      <el-table-column label="时间" width="180"><template #default="{ row }">{{ formatDateTime(row.published_at || row.created_at) }}</template></el-table-column>
       <el-table-column label="操作" width="140">
         <template #default="{ row }">
           <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
@@ -1258,6 +1374,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
 import StatusTag from '../../components/StatusTag.vue';
+import { formatDateTime } from '../../utils/datetime';
 import { useTable } from '../../composables/useTable';
 import { listProducts, createProduct, updateProduct, deleteProduct } from '../../api/product.api';
 const { list, total, page, pageSize, loading, load } = useTable((params) => listProducts(params), 10);
@@ -1302,6 +1419,7 @@ const CORPORATE_CASES_INDEX = `<template>
       <el-table-column prop="title" label="案例标题" />
       <el-table-column prop="client" label="客户" />
       <el-table-column label="状态" width="100"><template #default="{ row }"><StatusTag kind="case" :value="row.status" /></template></el-table-column>
+      <el-table-column label="时间" width="180"><template #default="{ row }">{{ formatDateTime(row.published_at || row.created_at) }}</template></el-table-column>
       <el-table-column label="操作" width="140">
         <template #default="{ row }">
           <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
@@ -1326,6 +1444,7 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
 import StatusTag from '../../components/StatusTag.vue';
+import { formatDateTime } from '../../utils/datetime';
 import { useTable } from '../../composables/useTable';
 import { listCases, createCase, updateCase, deleteCase } from '../../api/case.api';
 const { list, total, page, pageSize, loading, load } = useTable((params) => listCases(params), 10);
@@ -1369,6 +1488,7 @@ const CORPORATE_CATEGORIES_INDEX = `<template>
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="name" label="分类名称" />
       <el-table-column prop="sort" label="排序" width="100" />
+      <el-table-column label="创建时间" width="180"><template #default="{ row }">{{ formatDateTime(row.created_at) }}</template></el-table-column>
       <el-table-column label="操作" width="140">
         <template #default="{ row }">
           <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
@@ -1389,6 +1509,7 @@ const CORPORATE_CATEGORIES_INDEX = `<template>
 import { onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
+import { formatDateTime } from '../../utils/datetime';
 import { listCategories, createCategory, updateCategory, deleteCategory } from '../../api/category.api';
 const list = ref([]);
 const loading = ref(false);
@@ -1515,6 +1636,37 @@ body { margin: 0; padding: 0; background: var(--content-bg); }
 .page-search .el-form-item:last-child { margin-right: 0; }
 .page-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .page-footer { margin-top: 0; padding-top: var(--stack-gap); border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; }
+`;
+
+const CORPORATE_COMMON_PHP = `<?php
+declare(strict_types=1);
+
+if (!function_exists('now')) {
+    function now(?int $timestamp = null): string
+    {
+        return date('Y-m-d H:i:s', $timestamp ?? time());
+    }
+}
+
+if (!function_exists('is_blank')) {
+    function is_blank($value): bool
+    {
+        return $value === null || (is_string($value) && trim($value) === '');
+    }
+}
+
+if (!function_exists('format_date')) {
+    /** 安全格式化可空日期；模板禁止直接对 published_at 使用 |date。 */
+    function format_date($value, string $format = 'Y-m-d'): string
+    {
+        if (is_blank($value)) {
+            return '';
+        }
+        $timestamp = is_numeric($value) ? (int) $value : strtotime((string) $value);
+
+        return $timestamp === false ? '' : date($format, $timestamp);
+    }
+}
 `;
 
 /**
@@ -1872,6 +2024,8 @@ export function injectSkeleton(files, options = {}) {
     ['route/app.php', CORPORATE_ROUTE],
     ['resources/admin/src/router.js', CORPORATE_ROUTER],
     ['resources/admin/src/utils/status.js', CORPORATE_STATUS_UTIL],
+    ['resources/admin/src/utils/admin.js', CORPORATE_ADMIN_STATE],
+    ['resources/admin/src/utils/datetime.js', CORPORATE_DATETIME_UTIL],
     ['resources/admin/src/components/StatusTag.vue', CORPORATE_STATUS_TAG],
     ['resources/admin/src/api/users.api.js', CORPORATE_USERS_API],
     ['resources/admin/src/views/users/index.vue', CORPORATE_USERS_VIEW],
@@ -1893,7 +2047,7 @@ export function injectSkeleton(files, options = {}) {
   map.set(componentPath, { path: componentPath, content: PAGE_CONTAINER });
 
   const tokensPath = 'resources/admin/src/styles/tokens.css';
-  const adminTokens = ADMIN_TOKENS.replace('__PUBLIC_BRAND__', options.visualSpec?.primary_color ?? '#ffc800');
+  const adminTokens = ADMIN_TOKENS.replace('__PUBLIC_BRAND__', '#2563eb');
   if (!map.has(tokensPath)) injected.push(tokensPath);
   else if (map.get(tokensPath).content !== adminTokens) overwritten.push(tokensPath);
   map.set(tokensPath, { path: tokensPath, content: adminTokens });
@@ -1906,6 +2060,7 @@ export function injectSkeleton(files, options = {}) {
 
   // 三份模型产出易错文件由骨架固化：命令名、DB_* 变量、think-template 依赖
   const fixedFiles = [
+    ['app/common.php', CORPORATE_COMMON_PHP],
     ['composer.json', COMPOSER_JSON],
     ['.env.example', ENV_EXAMPLE],
     ['README.md', README]

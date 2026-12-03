@@ -143,7 +143,7 @@ test('企业官网骨架注入 PageContainer 与完整布局令牌（build 依�
     assert.ok(tokens.content.includes(token), `tokens.css 缺 ${token}`);
   }
   assert.match(tokens.content, /\.page-container/);
-  assert.match(tokens.content, /--brand-color:\s*#ffc800/);
+  assert.match(tokens.content, /--brand-color:\s*#2563eb/);
 });
 
 test('企业官网剔除模型多余命令并只注册骨架命令', async () => {
@@ -198,8 +198,14 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
 
   const layout = byPath.get('resources/admin/src/layouts/AdminLayout.vue');
   assert.ok(!layout.includes('/admin/warnings') && !layout.includes('/admin/logs'), '菜单不应含无路由的库存预警/操作日志');
-  for (const route of ['dashboard', 'news', 'categories', 'products', 'cases', 'settings']) {
-    assert.ok(layout.includes('/admin/' + route), `菜单缺少 /admin/${route}`);
+  assert.ok(layout.includes('<component :is="item.meta.icon" />'), '侧边栏菜单必须渲染图标');
+  assert.ok(layout.includes('--el-menu-bg-color: var(--aside-bg)'), '菜单背景色必须对齐 yun_cang 令牌');
+  assert.ok(layout.includes('menuRoutes'), '菜单必须由路由生成');
+
+  const routerJs = byPath.get('resources/admin/src/router.js');
+  assert.ok(routerJs.includes("from '@element-plus/icons-vue'"), '路由必须引入真实图标组件');
+  for (const route of ['dashboard', 'news', 'categories', 'products', 'cases', 'settings', 'users']) {
+    assert.ok(routerJs.includes(`path: '${route}'`), `路由缺少 ${route}`);
   }
   const requestJs = byPath.get('resources/admin/src/utils/request.js');
   assert.ok(requestJs.includes("verb !== 'GET' && verb !== 'HEAD'"), '方法应统一大写后判断');
@@ -209,9 +215,6 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   const routePhp = byPath.get('route/app.php');
   assert.ok(routePhp.includes("Route::get('users'") && routePhp.includes("Route::get('roles'"), '应注册用户/角色 API');
   assert.ok(byPath.has('app/controller/api/User.php'), '应有用户管理控制器');
-  const routerJs = byPath.get('resources/admin/src/router.js');
-  assert.ok(routerJs.includes("path: 'users'"), '应有用户管理路由');
-  assert.ok(layout.includes('/admin/users'), '菜单应含用户管理');
   assert.ok(byPath.has('resources/admin/src/api/users.api.js') && byPath.has('resources/admin/src/views/users/index.vue'));
   for (const [page, label] of [['news', '新增新闻'], ['products', '新增产品'], ['cases', '新增案例'], ['categories', '新增分类']]) {
     assert.ok(byPath.get(`resources/admin/src/views/${page}/index.vue`).includes(label), `${page} 页应有新增按钮`);
@@ -319,6 +322,19 @@ test('企业官网 schema 含 deleted_at 且 SettingService 用 setting_key（�
   assert.match(setting.content, /\$row\['setting_key'\]/, 'SettingService 必须用 setting_key');
   assert.match(setting.content, /\$row\['setting_value'\]/, 'SettingService 必须用 setting_value');
   assert.ok(!/\['key' =>/.test(setting.content), 'SettingService 不应使用 key 字段');
+
+  const common = skeletonFiles.find((file) => file.path === 'app/common.php');
+  assert.ok(common && /function format_date/.test(common.content), '骨架必须固化 format_date 防 strtotime(null)');
+  const prompt = await fs.readFile(path.join(appRoot, 'init-prompt-corporate.md'), 'utf8');
+  assert.match(prompt, /format_date/, '生成提示必须禁止裸 |date 渲染可空日期');
+  assert.match(prompt, /Admin module completeness/i, '生成提示必须包含后台模块完整度清单');
+
+  const datetime = skeletonFiles.find((file) => file.path === 'resources/admin/src/utils/datetime.js');
+  assert.ok(datetime && /formatDateTime/.test(datetime.content), '骨架必须固化后台 formatDateTime');
+  for (const name of ['news', 'products', 'cases', 'categories', 'users']) {
+    const view = skeletonFiles.find((file) => file.path === `resources/admin/src/views/${name}/index.vue`);
+    assert.ok(view && /formatDateTime\(row\./.test(view.content), `${name} 列表必须有可见时间列`);
+  }
 });
 
 test('企业官网 7 模块模板全部固化且无占位符残留', async () => {

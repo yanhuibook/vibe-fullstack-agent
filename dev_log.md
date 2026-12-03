@@ -1483,3 +1483,33 @@ v0.9（MCP 落地：D4 部分实施）
 - 落地：`AI-CODE-DISCIPLINE.md` 新增 §4.11「生成是受边界约束的复用」——生成 ≠ 自由创作；已生成模块分"经验参考"与"直接复用"两种用法；直接复用前核对 preset/字段/路由/状态/权限/依赖边界；列明禁止任性发挥清单；交付必须可回溯复用/适配/新写。最小必要读取区段同步扩到 §4.11。
 - 同步：`CODEBUDDY.md` 最高纪律第 4 条改为"固化优先，边界内复用"；`HANDOFF-2026-12-03-RUNTIME-CLOSED.md` 事实确认、必读区段与交接清单补充；`NEW-SESSION-PROMPT.md` 开场提示补充。
 - 边界：本次只改 5 份文档；未改生成器/实例代码、未连数据库、未装依赖、未 git commit/push/reset。
+
+### 19.55 所有项目强制引入 es-plus（2026-12-03）
+
+- 用户指示：企业官网实例对齐后仍“差点意思”，建议所有项目都引入 `@es-plus/vue3`；撤回“条件适用、未用组件可不注册”的口径。
+- 落地：`corporate-site-full/resources/admin/package.json` 补 `@es-plus/vue3@^1.9.0` 与 `@element-plus/icons-vue@^2.3.2` 并 `npm install`；`main.js` 接入 `EsPlus` 与 `esPlusHttpRequest` 桥接。生成器 `src/skeleton.js` 核心依赖与 `src/skeleton.public.js` 主入口同步，后续所有新项目默认带 es-plus。
+- 校验：`validate-contract.js` C7 恢复为所有项目强制检查（import EsPlus + app.use + httpRequest）；`FRONTEND-CONTRACT.md`/`AI-CODE-DISCIPLINE.md` 同步为强制口径；测试补骨架依赖与桥接断言。
+- 补充：顺手重跑 `node scripts/build-skeleton-public.js`，把漂移的公共层骨架（useTable/PaginationBar/tokens/AdminLayout/phpstan）重新对齐到当前 `yun_cang`，`--check` 29 条逐字节通过。
+- 边界：改了企业官网实例与生成器骨架/测试；未改 `yun_cang` 业务代码、未 git commit/push/reset。
+
+### 19.56 首页 500：可空 published_at 触发 strtotime(null)（2026-12-03）
+
+- 现象：访问 `http://localhost:8000/` 报 `strtotime(): Passing null to parameter #1 ($datetime) of type string is deprecated`（PHP 8.2 ErrorException），编译模板中是 `date('Y-m-d', !is_numeric($item['published_at']) ? strtotime($item['published_at']) : ...)`。
+- 根因：后台新增内容未写 `published_at`，公开模板直接对可空 DATETIME 使用 ThinkPHP `|date` 修饰符。
+- 修法：`app/common.php` 新增并固化 `format_date()`（null/空串返回空串，非法日期不抛 deprecation）；5 个公开模板改用 `|format_date`；`ContentService::publishTime()` 统一发布态写时间，News/Product/Case store/update 保证发布态有 `published_at` 且编辑保留原值。
+- 固化：`skeleton.corporate.js` 新增 `CORPORATE_COMMON_PHP` 并注入 `app/common.php`；`init-prompt-corporate.md` 与 `FRONTEND-CONTRACT.md` §5.2 禁止裸 `|date`；专项测试补 format_date 与提示断言。
+- 验收：清理两份编译模板缓存；`php -l` 5 文件通过；`format_date(null/空串/字符串/时间戳)` 行为验证通过；公开页 `/`、`/news`、`/products`、`/cases` 均 200；全量测试 122/122。
+
+### 19.57 模块完整度纪律：时间列不能缺（2026-12-03）
+
+- 用户指示：新闻后台连时间都不显示，每个模块要先规划或参考开源项目，不能总是缺胳膊少腿；把这条写进纪律。
+- 落地：企业官网实例新增 `utils/datetime.js`，新闻/产品/案例/分类/用户列表统一用 `formatDateTime()` 显示时间，新闻等产品用 `published_at || created_at` 兜底，避免旧数据空白。
+- 固化：`AI-CODE-DISCIPLINE.md` 新增 §4.12「模块完整度规划纪律」（先列字段/时间/状态/CRUD/搜索/分页/错误提示清单）；`CODEBUDDY.md`、`HANDOFF`、`NEW-SESSION-PROMPT` 同步；`init-prompt-corporate.md` 加清单约束；`skeleton.corporate.js` 注入 `utils/datetime.js` 并给五个列表骨架补时间列；专项测试断言五个视图必须含 `formatDateTime`。
+- 边界：只改企业官网实例与生成器文档/骨架/测试；未改 `yun_cang` 业务代码、未连数据库、未 git commit/push/reset。
+
+### 19.58 后台登录与侧边栏对齐 yun_cang（2026-12-03）
+
+- 用户指示：企业官网后台登录太简陋；登录后布局参考 `yun_cang`，侧边栏要有图标，菜单背景色等要和 `yun_cang` 对齐。
+- 落地：登录页按 `yun_cang` 的左右品牌分栏 + 图标输入框 + 特性标签重做，文案换为企业官网；`AdminLayout` 改为路由生成菜单、真实图标组件、`CS` logo、面包屑、真实用户名，菜单 CSS 变量 `--el-menu-bg-color`/`--el-menu-text-color`/`--el-menu-active-color`/`--el-menu-hover-bg-color` 对齐 `yun_cang`；后台主题色固定 `#2563eb`。
+- 固化：`skeleton.corporate.js` 同步 `CORPORATE_ADMIN_LOGIN`/`CORPORATE_ADMIN_LAYOUT`/`CORPORATE_ROUTER`，新增 `CORPORATE_ADMIN_STATE` 并注入 `utils/admin.js`；专项测试改校验路由生成菜单、图标、配色令牌和蓝色主题。
+- 验收：后台构建成功（Login CSS 3.24 kB、AdminLayout CSS 1.27 kB）；契约校验通过；全量测试 122/122；未改 `yun_cang` 业务代码，未 git commit/push/reset。

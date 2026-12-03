@@ -106,9 +106,14 @@ if (useTable) {
   }
 }
 
-// ── C7 es-plus 桥接点唯一 ──────────────────────────────────────
+// ── C7 es-plus 桥接点唯一（所有项目强制引入）─────────────────────
 const main = has('main.js');
-if (main) {
+if (!main) {
+  problems.push('C7 缺少 main.js，无法注册 EsPlus 全局 httpRequest');
+} else {
+  if (!/import\s+EsPlus\s+from\s+['"]@es-plus\/vue3['"]/.test(main.text)) {
+    problems.push('C7 main.js 未 import EsPlus from @es-plus/vue3');
+  }
   if (!/app\.use\(\s*EsPlus\s*,/.test(main.text)) {
     problems.push('C7 main.js 未通过 app.use(EsPlus, ...) 注入全局 httpRequest');
   }
