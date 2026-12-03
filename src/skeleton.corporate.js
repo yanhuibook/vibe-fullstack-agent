@@ -1266,14 +1266,16 @@ const CORPORATE_NEWS_FORM = `<template>
           <img v-if="form.cover_image" class="cover-preview" :src="form.cover_image" alt="封面预览" />
           <div v-else class="cover-placeholder">未选择封面</div>
           <div class="cover-actions">
-            <el-button @click="coverPicker.open('image')">从文件管理选择</el-button>
-            <el-button @click="triggerCoverUpload">本地上传</el-button>
-            <input ref="coverInput" type="file" accept="image/*" hidden @change="uploadCover" />
-            <el-input v-model="form.cover_image" readonly placeholder="请先选择或上传封面图" />
+            <div class="cover-buttons">
+              <el-button @click="coverPicker.open('image')">从文件管理选择</el-button>
+              <el-button @click="triggerCoverUpload">本地上传</el-button>
+              <input ref="coverInput" type="file" accept="image/*" hidden @change="uploadCover" />
+            </div>
+            <el-input class="cover-url" v-model="form.cover_image" readonly placeholder="请先选择或上传封面图" />
           </div>
         </div>
       </el-form-item>
-      <el-form-item label="状态"><el-select v-model="form.status" class="ctrl wide"><el-option v-for="opt in statusOptions('news')" :key="opt.value" :label="opt.label" :value="opt.value" /></el-select></el-form-item>
+      <el-form-item label="状态"><el-radio-group v-model="form.status" class="status-radios"><el-radio v-for="opt in statusOptions('news')" :key="opt.value" :value="opt.value">{{ opt.label }}</el-radio></el-radio-group></el-form-item>
       <el-form-item label="内容"><RichTextEditor v-model="form.content" /></el-form-item>
     </el-form>
     <FilePicker ref="coverPicker" title="选择封面图片" :categories="['image']" @select="onCoverSelected" />
@@ -1336,6 +1338,18 @@ async function save() {
   finally { saving.value = false; }
 }
 </script>
+<style scoped>
+.editor-item :deep(.el-form-item__content) { min-width: 0; }
+.cover-field { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; width: 100%; align-items: start; }
+.cover-preview { width: 120px; height: 80px; object-fit: cover; border: 1px solid var(--border-color); border-radius: 6px; }
+.cover-placeholder { width: 120px; height: 80px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--border-color); border-radius: 6px; color: var(--el-text-color-secondary); font-size: 12px; }
+.cover-actions { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: var(--ctrl-radius); background: var(--el-fill-color-lighter); }
+.cover-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.cover-buttons .el-button { margin-left: 0; }
+.cover-url :deep(.el-input__wrapper) { background: var(--el-fill-color-blank); }
+.status-radios { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.status-radios :deep(.el-radio) { margin-right: 0; }
+</style>
 `;
 
 /** 产品独立表单页：完整字段 + 富文本编辑器。 */
@@ -1354,14 +1368,16 @@ const CORPORATE_PRODUCT_FORM = `<template>
           <img v-if="form.cover_image" class="cover-preview" :src="form.cover_image" alt="封面预览" />
           <div v-else class="cover-placeholder">未选择封面</div>
           <div class="cover-actions">
-            <el-button @click="coverPicker.open('image')">从文件管理选择</el-button>
-            <el-button @click="triggerCoverUpload">本地上传</el-button>
-            <input ref="coverInput" type="file" accept="image/*" hidden @change="uploadCover" />
-            <el-input v-model="form.cover_image" readonly placeholder="请先选择或上传封面图" />
+            <div class="cover-buttons">
+              <el-button @click="coverPicker.open('image')">从文件管理选择</el-button>
+              <el-button @click="triggerCoverUpload">本地上传</el-button>
+              <input ref="coverInput" type="file" accept="image/*" hidden @change="uploadCover" />
+            </div>
+            <el-input class="cover-url" v-model="form.cover_image" readonly placeholder="请先选择或上传封面图" />
           </div>
         </div>
       </el-form-item>
-      <el-form-item label="状态"><el-select v-model="form.status" class="ctrl wide"><el-option v-for="opt in statusOptions('product')" :key="opt.value" :label="opt.label" :value="opt.value" /></el-select></el-form-item>
+      <el-form-item label="状态"><el-radio-group v-model="form.status" class="status-radios"><el-radio v-for="opt in statusOptions('product')" :key="opt.value" :value="opt.value">{{ opt.label }}</el-radio></el-radio-group></el-form-item>
       <el-form-item label="推荐"><el-switch v-model="form.featured" :active-value="1" :inactive-value="0" /></el-form-item>
       <el-form-item label="内容"><RichTextEditor v-model="form.content" /></el-form-item>
     </el-form>
@@ -1420,6 +1436,18 @@ async function save() {
   finally { saving.value = false; }
 }
 </script>
+<style scoped>
+.editor-item :deep(.el-form-item__content) { min-width: 0; }
+.cover-field { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; width: 100%; align-items: start; }
+.cover-preview { width: 120px; height: 80px; object-fit: cover; border: 1px solid var(--border-color); border-radius: 6px; }
+.cover-placeholder { width: 120px; height: 80px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--border-color); border-radius: 6px; color: var(--el-text-color-secondary); font-size: 12px; }
+.cover-actions { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: var(--ctrl-radius); background: var(--el-fill-color-lighter); }
+.cover-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.cover-buttons .el-button { margin-left: 0; }
+.cover-url :deep(.el-input__wrapper) { background: var(--el-fill-color-blank); }
+.status-radios { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.status-radios :deep(.el-radio) { margin-right: 0; }
+</style>
 `;
 
 /** 菜单图标兜底：meta.icon 优先，路径映射其次，最后统一 Document。 */
@@ -2471,12 +2499,18 @@ const CORPORATE_FILE_PICKER = `<template>
       </el-upload>
       <el-button type="primary" :disabled="!pending" :loading="uploading" @click="uploadPending">上传</el-button>
     </div>
-    <el-table :data="rows" v-loading="loading" height="360" border highlight-current-row @current-change="selected = $event">
-      <el-table-column width="52"><template #default="{ row }"><el-radio :model-value="selected && selected.id === row.id" /></template></el-table-column>
+    <el-table :data="rows" v-loading="loading" height="360" border :row-class-name="rowClassName" @row-click="chooseRow">
+      <el-table-column width="52">
+        <template #default="{ row }">
+          <span class="picker-check" :class="{ 'is-selected': isSelected(row) }">
+            <span v-if="isSelected(row)" class="picker-check-mark">✓</span>
+          </span>
+        </template>
+      </el-table-column>
       <el-table-column label="预览" width="86">
         <template #default="{ row }">
-          <img v-if="row.category === 'image'" class="picker-thumb" :src="row.url" alt="" />
-          <span v-else class="picker-file-type">{{ String(row.ext || 'file').toUpperCase() }}</span>
+          <img v-if="row.category === 'image'" class="picker-thumb" :class="{ 'is-selected': isSelected(row) }" :src="row.url" alt="" />
+          <span v-else class="picker-file-type" :class="{ 'is-selected': isSelected(row) }">{{ String(row.ext || 'file').toUpperCase() }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="original_name" label="文件名" min-width="180" show-overflow-tooltip />
@@ -2519,6 +2553,9 @@ const pending = ref(null);
 const uploadRef = ref(null);
 const availableCategories = computed(() => props.categories && props.categories.length ? FILE_CATEGORY_OPTIONS.filter((item) => props.categories.includes(item.value)) : FILE_CATEGORY_OPTIONS);
 const currentAccept = computed(() => acceptForCategory(category.value));
+function isSelected(row) { return Boolean(selected.value && row && selected.value.id === row.id); }
+function chooseRow(row) { selected.value = row; }
+function rowClassName({ row }) { return isSelected(row) ? 'picker-selected-row' : ''; }
 
 function open(preferred = '') {
   const wanted = String(preferred || '');
@@ -2564,10 +2601,16 @@ defineExpose({ open });
 <style scoped>
 .picker-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .picker-search { width: 220px; }
-.picker-thumb { width: 52px; height: 42px; object-fit: cover; border-radius: 4px; }
-.picker-file-type { font-size: 12px; color: var(--el-text-color-secondary); }
+.picker-check { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); border-radius: 50%; color: #fff; }
+.picker-check.is-selected { background: var(--el-color-primary); border-color: var(--el-color-primary); }
+.picker-check-mark { font-size: 12px; line-height: 1; }
+.picker-thumb { width: 52px; height: 42px; object-fit: cover; border: 2px solid transparent; border-radius: 4px; }
+.picker-thumb.is-selected { border-color: var(--el-color-primary); box-shadow: 0 0 0 2px var(--el-color-primary-light-8); }
+.picker-file-type { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; height: 42px; border: 1px solid transparent; border-radius: 4px; font-size: 12px; color: var(--el-text-color-secondary); }
+.picker-file-type.is-selected { border-color: var(--el-color-primary); color: var(--el-color-primary); background: var(--el-color-primary-light-9); }
 .picker-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .picker-actions { display: flex; gap: 8px; }
+:deep(.picker-selected-row) > td.el-table__cell { background: var(--el-table-row-hover-bg-color) !important; }
 </style>
 `;
 

@@ -481,10 +481,17 @@ test('企业官网文件管理必须覆盖四类资源、统一上传和引用�
   assert.ok(fileUtils.includes("value: 'image'") && fileUtils.includes("value: 'video'") && fileUtils.includes("value: 'audio'") && fileUtils.includes("value: 'document'"), '前端必须固定四类资源');
   const fileView = byPath.get('resources/admin/src/views/files/index.vue');
   assert.ok(fileView.includes('文件管理') && fileView.includes('预览') && fileView.includes('复制 URL'), '文件管理页必须可管理资源 URL');
+  const filePicker = byPath.get('resources/admin/src/components/FilePicker.vue');
+  assert.ok(filePicker.includes('isSelected') && filePicker.includes('rowClassName') && filePicker.includes('@row-click'), '文件选择器必须可以通过点击行明确选中');
+  assert.ok(filePicker.includes('picker-check') && filePicker.includes('picker-selected-row'), '文件选择器必须有可见选中状态');
 
   for (const rel of ['resources/admin/src/views/news/form.vue', 'resources/admin/src/views/products/form.vue']) {
     const form = byPath.get(rel);
+    const statusKind = rel.includes('/news/') ? 'news' : 'product';
     assert.ok(form.includes('FilePicker') && form.includes('从文件管理选择') && form.includes('本地上传'), `${rel} 必须通过文件库选择封面`);
+    assert.ok(form.includes('cover-buttons') && form.includes('cover-url'), `${rel} 封面按钮与 URL 输入必须分区规整显示`);
+    assert.ok(form.includes('<el-radio-group v-model="form.status"') && form.includes(`statusOptions('${statusKind}')`), `${rel} 状态字段应为单选框`);
+    assert.ok(!form.includes('<el-select v-model="form.status"'), `${rel} 状态字段不得再用下拉框`);
     assert.ok(!form.includes('placeholder="/static/uploads/xxx.jpg"'), `${rel} 不应再手填封面路径`);
   }
 });
