@@ -508,10 +508,20 @@ test('企业官网仪表盘必须使用带令牌样式的统计卡片', async ()
 
   assert.ok(dashboard, '骨架必须固化仪表盘页面');
   assert.ok(dashboard.includes('class="card-grid"') && dashboard.includes('class="stat-card'), '仪表盘必须使用统计卡片布局');
-  assert.ok(dashboard.includes("import { Document, Goods, Picture } from '@element-plus/icons-vue'"), '统计卡片必须使用真实图标');
+  assert.ok(dashboard.includes("from '@element-plus/icons-vue'"), '统计卡片必须使用真实图标');
+  for (const icon of ['Document', 'Goods', 'Picture', 'Coin', 'Monitor', 'Cpu']) {
+    assert.ok(dashboard.includes(icon), `仪表盘缺少图标 ${icon}`);
+  }
   assert.ok(dashboard.includes('--stat-color') && dashboard.includes('--stat-soft'), '统计卡片必须使用统一配色变量');
   assert.ok(dashboard.includes('var(--card-radius)') && dashboard.includes('var(--card-shadow)'), '统计卡片必须复用后台卡片令牌');
   assert.ok(!dashboard.includes('<div class="card"><div class="card-body">'), '仪表盘不得保留无样式的旧卡片结构');
+
+  for (const needle of ['系统状态', '数据库类型', '当前数据库', '组件支持', 'system.components', 'system.capabilities']) {
+    assert.ok(dashboard.includes(needle), `仪表盘缺少系统信息字段：${needle}`);
+  }
+  const controller = byPath.get('app/controller/api/Dashboard.php');
+  assert.ok(controller.includes('SystemInfoService::detect()'), '仪表盘控制器必须返回系统状态');
+  assert.ok(controller.includes("'news'") && controller.includes("'products'") && controller.includes("'cases'"), '仪表盘控制器必须保留内容计数');
 });
 
 test('企业官网必须自带日志管理并写入关键操作', async () => {

@@ -55,7 +55,8 @@
         "news management",
         "file management",
         "log management",
-        "system settings (upload format/size rules and log retention)"
+        "system settings (upload format/size rules and log retention)",
+        "dashboard system status (database type/name, PHP/framework versions, whitelisted components)"
       ],
       "build": {
         "source_dir": "resources/admin; SPA source must live outside the web root, never under public/",

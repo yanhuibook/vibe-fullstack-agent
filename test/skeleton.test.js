@@ -355,7 +355,7 @@ test('Vue 插值不被误判为模板占位符', () => {
   assert.ok(!problems.some((p) => p.includes('未渲染的模板占位符')), problems.join('\n'));
 });
 
-test('所有项目强制注入新闻分类、新闻管理、文件管理、日志管理和系统设置', async () => {
+test('所有项目强制注入五栏目与仪表盘系统信息', async () => {
   const fs = await import('node:fs/promises');
   const path = await import('node:path');
   const { fileURLToPath } = await import('node:url');
@@ -386,7 +386,11 @@ test('所有项目强制注入新闻分类、新闻管理、文件管理、日�
     'app/validate/SystemSettingsValidate.php',
     'database/migrations/005_system_settings.sql',
     'resources/admin/src/api/system-settings.api.js',
-    'resources/admin/src/views/system-settings/index.vue'
+    'resources/admin/src/views/system-settings/index.vue',
+    'app/controller/api/Dashboard.php',
+    'app/service/SystemInfoService.php',
+    'resources/admin/src/api/dashboard.api.js',
+    'resources/admin/src/views/dashboard/index.vue'
   ]) {
     assert.ok(rel in SKELETON_FILES, `核心骨架缺少强制栏目文件 ${rel}`);
   }
@@ -402,6 +406,21 @@ test('所有项目强制注入新闻分类、新闻管理、文件管理、日�
   const settingsMigration = SKELETON_FILES['database/migrations/005_system_settings.sql'];
   for (const key of ['system.upload.global', 'system.upload.categories', 'system.maintenance']) {
     assert.ok(settingsMigration.includes(key), `迁移缺少设置 ${key}`);
+  }
+
+  const systemInfo = SKELETON_FILES['app/service/SystemInfoService.php'];
+  for (const needle of ['PHP_VERSION', 'SELECT VERSION() AS version', 'extension_loaded', 'SystemSettingsService::categoryOptions()', 'DB_PASSWORD']) {
+    if (needle === 'DB_PASSWORD') {
+      assert.ok(!systemInfo.includes(needle), '系统信息不得暴露数据库密码环境变量');
+    } else {
+      assert.ok(systemInfo.includes(needle), `系统信息服务缺少能力：${needle}`);
+    }
+  }
+  const dashboardController = SKELETON_FILES['app/controller/api/Dashboard.php'];
+  assert.ok(dashboardController.includes('SystemInfoService::detect()'), '仪表盘控制器必须返回系统状态');
+  const dashboardView = SKELETON_FILES['resources/admin/src/views/dashboard/index.vue'];
+  for (const needle of ['数据库类型', '当前数据库', '组件支持', 'system.capabilities']) {
+    assert.ok(dashboardView.includes(needle), `仪表盘缺少系统信息字段：${needle}`);
   }
 
   const service = SKELETON_FILES['app/service/FileService.php'];

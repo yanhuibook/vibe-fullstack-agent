@@ -322,6 +322,8 @@ PageContainer(title="页面标题" description="可选描述")
 
 **仪表盘统计卡片（2026-12-03）**：后台首页必须使用 `.card-grid` + `.stat-card` 统计卡片展示新闻/产品/案例数量；每个卡片包含真实 Element Plus 图标、标题、数值和单位说明，颜色只用 `--el-color-{primary,success,warning}` 及其 light-9 变量，圆角/阴影复用 `--card-radius` / `--card-shadow`。禁止保留无样式的裸 `card / card-body / card-title / card-meta` 结构。
 
+**仪表盘系统状态（2026-12-03 用户决策）**：后台首页除内容统计外，必须展示系统状态与系统信息。后端统一由 `SystemInfoService::detect()` 采集，并通过现有 `GET /api/admin/dashboard` 的 `data.system` 返回；前端必须展示数据库类型/库名/版本/字符集/连接状态、PHP 与框架版本、组件白名单支持状态、上传与日志等业务能力，并提供刷新入口。`status` 为 `healthy/degraded`，异常通过 `notices` 提示但不得让页面 500。严禁返回数据库账号、密码、主机、端口、绝对路径或 `phpinfo()`；组件检测只用固定白名单 `extension_loaded()`。
+
 **登录页契约**（借鉴 `REFERENCE-2026-12-02-ADMIN-LAYOUT.md` §5，独立页面不套 PageContainer）：
 - 桌面左右分栏：左 `.login-brand`（品牌渐变 + 网格纹理 + 主文案/特性，`flex: 0 0 60%`），右 `.login-card` 居中承载表单；底部版权页脚。
 - 表单 `size="large"`，用户名/密码用 `User`/`Lock` prefix-icon，登录按钮 44px 满宽。

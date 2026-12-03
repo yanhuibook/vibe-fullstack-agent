@@ -298,7 +298,11 @@ const REQUIRED_FILES = [
   'app/validate/SystemSettingsValidate.php',
   'database/migrations/005_system_settings.sql',
   'resources/admin/src/api/system-settings.api.js',
-  'resources/admin/src/views/system-settings/index.vue'
+  'resources/admin/src/views/system-settings/index.vue',
+  'app/controller/api/Dashboard.php',
+  'app/service/SystemInfoService.php',
+  'resources/admin/src/api/dashboard.api.js',
+  'resources/admin/src/views/dashboard/index.vue'
 ];
 
 /** public/ 下允许出现的路径（其余视为源码误入 Web 根）。 */

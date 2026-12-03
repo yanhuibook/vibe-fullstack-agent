@@ -201,6 +201,13 @@
       "admin_menu": "系统设置",
       "required": true
     },
+    "dashboard": {
+      "scope": ["content overview", "database type/name/version/charset/connection", "PHP and framework versions", "whitelisted component support", "upload/log capabilities", "refresh"],
+      "api": "GET /api/admin/dashboard",
+      "service": "app/service/SystemInfoService.php",
+      "required": true,
+      "forbidden": ["database credentials", "host", "port", "absolute paths", "phpinfo()"]
+    },
     "inventory": [
       "show current stock",
       "configurable low-stock threshold",

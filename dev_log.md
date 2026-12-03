@@ -1582,3 +1582,12 @@ v0.9（MCP 落地：D4 部分实施）
 - 固化：`src/skeleton.content.js` 新增系统设置全套模板并同步通用 `FileService`；`src/skeleton.js` 将系统设置文件加入 `REQUIRED_FILES` 并强制路由/菜单包含 `system-settings`；`src/skeleton.corporate.js` 的 `CORPORATE_FILE_SERVICE` 同步改为系统设置驱动，并补齐企业官网 route/router/menuIcons；默认 route/view 模板、契约、纪律、CODEBUDDY、新会话提示词、交接清单、两个 init prompt、两个 profile 全部改为五栏目基线。
 - 验收：`node --test test/*.test.js` **127/127 fail=0**（新增系统设置全局专项与企业官网系统设置专项）；6 份修改 PHP `php -l` 全部通过；3 个骨架 `node --check` 通过；`node scripts/build-skeleton-public.js --check` 29 条逐字节一致；契约校验 41 源文件通过；`npm run build` 成功（1536 modules，仅既有 chunk 体积警告）；改动 lint 0 错误。数据库迁移未代执行，需运行 `cd D:\software\corporate-site-full; php think migrate` 建 `yc_operation_logs` 与系统设置默认行。
 - 边界：未改 `yun_cang` 业务代码，未 git commit/push/reset。
+
+### 19.67 仪表盘系统状态与系统信息（2026-12-03）
+
+- 用户决策：仪表盘不能只显示内容计数，还要显示系统当前状态与系统信息，例如数据库类型、当前数据库名、支持的系统组件等。
+- 实例落地：`corporate-site-full` 新增 `app/service/SystemInfoService.php`，扩展 `GET /api/admin/dashboard` 返回 `data.system`；页面在原有新闻/产品/案例统计卡下方新增系统状态区块，展示数据库信息、运行环境、组件白名单支持状态、业务能力与异常提示，并提供刷新按钮。
+- 安全口径：服务端统一探测，只展示数据库类型/库名/版本/字符集/前缀/连接状态、PHP/框架版本、固定白名单扩展支持与上传/日志能力；不返回账号、密码、主机、端口、绝对路径，不调用 `phpinfo()`；数据库连接或系统设置读取失败只写 `notices` 并把状态降为 `degraded`，不留空页、不 500。
+- 固化：`src/skeleton.content.js` 新增 `Dashboard.php`、`SystemInfoService.php`、`dashboard.api.js` 与通用仪表盘页；`src/skeleton.js` 将这些文件加入 `REQUIRED_FILES`；`src/skeleton.corporate.js` 的企业官网仪表盘同步展示案例与系统信息；契约、纪律、CODEBUDDY、新会话提示词、交接清单、两个 init prompt 与两个 profile 同步“仪表盘=内容概览+系统状态”基线。
+- 验收：`node --test test/*.test.js` **127/127 fail=0**（新增系统信息全局与企业官网断言）；实例与生成的骨架 PHP `php -l` 全部通过；3 个骨架 `node --check` 通过；`node scripts/build-skeleton-public.js --check` 29 条逐字节一致；契约校验 41 源文件通过；`npm run build` 成功（1536 modules，产出 `dashboard-DQUiNy3D.css` 与 `dashboard-CU7v4Zaj.js`，仅既有 chunk 体积警告）；改动 lint 0 错误。注意：`@element-plus/icons-vue@2.3.2` 不导出 `Database`，图标改用已导出的 `Coin`，实例与骨架同步。
+- 边界：未改 `yun_cang` 业务代码，未 git commit/push/reset。
