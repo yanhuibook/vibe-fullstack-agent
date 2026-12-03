@@ -514,6 +514,8 @@ async function logout() {
 .admin-header__right { display: flex; align-items: center; gap: 12px; }
 .admin-header__user { font-size: 13px; color: var(--el-text-color-regular); }
 .admin-content { background: var(--content-bg); padding: 0; }
+.admin-menu .el-menu-item .el-icon { width: 16px; height: 16px; margin-right: 8px; }
+.admin-menu .el-menu-item .el-icon svg { display: block; width: 1em; height: 1em; }
 </style>
 `;
 
@@ -1029,7 +1031,7 @@ Route::group('api/admin', function () {
 
 /** 企业官网后台路由：在六项基础上加用户管理。 */
 const CORPORATE_ROUTER = `import { createRouter, createWebHistory } from 'vue-router';
-import { Odometer, Document, Files, Goods, Picture, Setting, User } from '@element-plus/icons-vue';
+import { Odometer, Document, Files, Goods, Picture, Tools, User } from '@element-plus/icons-vue';
 import { me } from './api/auth.api';
 import { setCsrfToken } from './utils/request';
 import { setCurrentAdmin } from './utils/admin';
@@ -1050,7 +1052,7 @@ const routes = [
       { path: 'products/create', component: () => import('./views/products/form.vue'), meta: { title: '新增产品', hidden: true } },
       { path: 'products/edit/:id', component: () => import('./views/products/form.vue'), meta: { title: '编辑产品', hidden: true } },
       { path: 'cases', component: () => import('./views/cases/index.vue'), meta: { title: '案例管理', icon: Picture } },
-      { path: 'settings', component: () => import('./views/settings/index.vue'), meta: { title: '站点设置', icon: Setting } },
+      { path: 'settings', component: () => import('./views/settings/index.vue'), meta: { title: '站点设置', icon: Tools } },
       { path: 'users', component: () => import('./views/users/index.vue'), meta: { title: '用户管理', icon: User } }
     ]
   }
@@ -1343,9 +1345,9 @@ async function save() {
 `;
 
 /** 菜单图标兜底：meta.icon 优先，路径映射其次，最后统一 Document。 */
-const CORPORATE_MENU_ICONS = `import { Odometer, Document, Files, Goods, Picture, Setting, User } from '@element-plus/icons-vue';
+const CORPORATE_MENU_ICONS = `import { Odometer, Document, Files, Goods, Picture, Tools, User } from '@element-plus/icons-vue';
 
-const ICONS = { dashboard: Odometer, news: Document, categories: Files, products: Goods, cases: Picture, settings: Setting, users: User };
+const ICONS = { dashboard: Odometer, news: Document, categories: Files, products: Goods, cases: Picture, settings: Tools, users: User };
 
 export function resolveMenuIcon(item) {
   const icon = item?.meta?.icon;

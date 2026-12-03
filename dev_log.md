@@ -1527,3 +1527,10 @@ v0.9（MCP 落地：D4 部分实施）
 - 落地：新增 `utils/menuIcons.js`，解析顺序 `meta.icon` → 路径映射（含 `settings: Setting`）→ 默认 `Document`，`AdminLayout` 始终渲染图标并过滤 `meta.hidden`；新闻/产品列表改为跳转独立隐藏路由，新增 `views/news/form.vue` 与 `views/products/form.vue`，复用 `components/RichTextEditor.vue`（wangeditor）。字段补齐标题/名称、分类、摘要、封面图、状态、正文，产品另有推荐开关；后端写入 `cover_image`/`featured` 并修正产品状态枚举。
 - 固化：`skeleton.js` 核心依赖加 `@wangeditor/editor@^5.1.23` 与 `@wangeditor/editor-for-vue@^5.1.12`；`skeleton.corporate.js` 新增 `CORPORATE_MENU_ICONS`/`CORPORATE_RICH_EDITOR`/`CORPORATE_NEWS_FORM`/`CORPORATE_PRODUCT_FORM` 并注入，同步列表、布局、路由；`FRONTEND-CONTRACT.md` §8.5 与 `init-prompt-corporate.md` 固化兜底链和独立表单/编辑器规则。
 - 验收：安装 52 个包；`npm run build` 成功；契约校验通过；全量测试 122/122；未改 `yun_cang` 业务代码、未 git commit/push/reset。
+
+### 19.61 站点设置图标仍不可见：换 Tools 并强制图标尺寸（2026-12-03）
+
+- 现象：用户重打包并强刷后，侧边栏“站点设置”仍看不到图标；静态分析确认构建产物里 `meta.icon` 已是 `Setting` 组件且兜底函数无条件渲染，推测为 Element Plus `Setting` 图标在该菜单上下文下视觉不可见。
+- 修法：站点设置菜单图标改为更清晰的 `Tools`（路由 meta 与 `menuIcons.js` 映射同步）；`AdminLayout` 增加 `.admin-menu .el-menu-item .el-icon` 尺寸/间距与 `svg { display:block; width:1em; height:1em }` 兜底，避免图标被样式折叠。
+- 固化：`skeleton.corporate.js` 同步 Tools 与图标 CSS；专项测试改为断言 `settings: Tools` 与图标尺寸样式。
+- 验收：重构建产物 `index-DvQAGsHG.js` 中 `settings` 路由 `icon:Kb`，且 `Tools:Kb`；`AdminLayout` CSS 增至 1.45 kB；契约校验通过；全量测试 122/122。未 git commit/push/reset。

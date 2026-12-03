@@ -209,7 +209,8 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   assert.ok(layout.includes('menuRoutes'), '菜单必须由路由生成');
 
   const menuIcons = byPath.get('resources/admin/src/utils/menuIcons.js');
-  assert.ok(menuIcons && menuIcons.includes('resolveMenuIcon') && menuIcons.includes('settings: Setting'), '图标兜底必须覆盖站点设置');
+  assert.ok(menuIcons && menuIcons.includes('resolveMenuIcon') && menuIcons.includes('settings: Tools'), '图标兜底必须为站点设置提供可见图标');
+  assert.ok(layout.includes('.admin-menu .el-menu-item .el-icon svg'), '菜单图标必须有尺寸与显示兜底样式');
 
   const routerJs = byPath.get('resources/admin/src/router.js');
   assert.ok(routerJs.includes("from '@element-plus/icons-vue'"), '路由必须引入真实图标组件');
