@@ -24,7 +24,8 @@
 - 2026-12-03 下午：企业官网运行期 6 类缺陷已全部闭环（`deleted_at`、`PublicView`、控制器路径/别名、`.env`/README/`composer` 等），测试 110/110 fail=0，6 个公开页冒烟通过；不要重做。
 - 新增项目类型只加包不改 src/ 内核（本次两处地基例外已授权：init.js `.svg` 白名单、skeleton.js 可选 `allowedCommands`）；契约优先：契约里有的照抄，没有的才写并回写契约。
 - 地基优先：一处修复同步生成器源头 + 实例 + 文档/契约/测试三层。
-- 界面/样式先读本地参考（REFERENCE-*.md / REFERENCE-vue3-element-admin-raw.scss / REFERENCE-corporate-site-*）；本地没有才爬，爬完必落盘。
+- 生成是受边界约束的复用：已生成模块优先作为经验参考，边界一致处直接复用；不在已验证边界外任性发挥。
+- 界面/样式先复用骨架/preset 与契约中已验证的自有基线；再读本地参考（REFERENCE-*.md / REFERENCE-vue3-element-admin-raw.scss / REFERENCE-corporate-site-*）；两者都没有且方向未知才爬，爬完落盘并固化。
 - TypeScript 仅规划未执行，执行档①需我明确授权装依赖。
 
 当前环境：

@@ -188,11 +188,13 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   assert.ok(bootstrap.includes('roleIdByCode(PermissionService::SUPER_ROLE)'), '引导应绑定管理员角色');
   assert.ok(service.includes('roleIds($adminId) === []'), '首次登录应检测无角色管理员');
   assert.ok(service.includes('bindRole($adminId, $roleId)'), '首次登录应自动绑定管理员角色');
+  assert.ok(service.includes("'csrf_token' => $csrf"), 'me() 必须返回 csrf_token 供路由守卫同步');
   assert.ok(consolePhp.includes('rule:scan') && consolePhp.includes('rule:grant'));
 
   const login = byPath.get('resources/admin/src/views/Login.vue');
   assert.ok(login.includes("router.push('/admin/dashboard')"), '登录后应跳 /admin/dashboard');
   assert.ok(!login.includes("router.push('/dashboard')"), '不应跳裸 /dashboard');
+  assert.ok(login.includes("import { setCsrfToken } from '../utils/request'"), '登录 token 必须设进 request 模块，避免双 token 源');
 
   const layout = byPath.get('resources/admin/src/layouts/AdminLayout.vue');
   assert.ok(!layout.includes('/admin/warnings') && !layout.includes('/admin/logs'), '菜单不应含无路由的库存预警/操作日志');
@@ -214,6 +216,41 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   for (const [page, label] of [['news', '新增新闻'], ['products', '新增产品'], ['cases', '新增案例'], ['categories', '新增分类']]) {
     assert.ok(byPath.get(`resources/admin/src/views/${page}/index.vue`).includes(label), `${page} 页应有新增按钮`);
   }
+
+  const userController = byPath.get('app/controller/api/User.php');
+  assert.ok(userController.includes('function update(') && userController.includes('function resetPassword('), '用户管理应有编辑与重置密码');
+  assert.ok(userController.includes("row['role_ids']"), '用户列表应带回角色供编辑');
+  assert.ok(routePhp.includes("Route::put('users/<id>'") && routePhp.includes("Route::post('users/<id>/password'"), '应注册编辑与重置密码路由');
+  const usersApi = byPath.get('resources/admin/src/api/users.api.js');
+  assert.ok(usersApi.includes('updateUser') && usersApi.includes('resetPassword'));
+  const usersView = byPath.get('resources/admin/src/views/users/index.vue');
+  assert.ok(usersView.includes('编辑') && usersView.includes('重置密码') && usersView.includes('删除'));
+  const newsView = byPath.get('resources/admin/src/views/news/index.vue');
+  assert.ok(newsView.includes('category_id') && newsView.includes('listCategories'), '新闻表单应有真实分类下拉');
+
+  const baseValidate = byPath.get('app/validate/BaseValidate.php');
+  assert.ok(baseValidate.includes('public function goCheck('), '验证器基类必须提供 goCheck，否则新增/编辑全 500');
+  for (const rule of ["'require'", "'max:'", "'number'", "'in:'"]) {
+    assert.ok(baseValidate.includes(rule), `goCheck 应支持 ${rule} 规则`);
+  }
+
+  for (const file of ['app/controller/api/News.php', 'app/controller/api/Product.php', 'app/controller/api/CaseController.php']) {
+    const ctl = byPath.get(file);
+    assert.ok(ctl.includes('$this->paginate('), `${file} 必须用契约分页输出 list`);
+    assert.ok(!ctl.includes('->paginate(['), `${file} 不得裸 paginate（前端读不到 list）`);
+    assert.ok(ctl.includes('goCheck(') && ctl.includes('deleted_at'), `${file} 应走 goCheck 与软删除`);
+  }
+
+  const statusUtil = byPath.get('resources/admin/src/utils/status.js');
+  assert.ok(statusUtil.includes("published: { label: '发布'") && statusUtil.includes("on_sale: { label: '上架'"), '状态枚举必须映射为中文');
+  assert.ok(byPath.has('resources/admin/src/components/StatusTag.vue'));
+  for (const [page, kind] of [['news', 'news'], ['products', 'product'], ['cases', 'case']]) {
+    const view = byPath.get(`resources/admin/src/views/${page}/index.vue`);
+    assert.ok(view.includes(`<StatusTag kind="${kind}"`), `${page} 页应显示中文状态`);
+    assert.ok(view.includes('编辑') && view.includes('删除'), `${page} 页应有编辑/删除`);
+  }
+  const categoryView = byPath.get('resources/admin/src/views/categories/index.vue');
+  assert.ok(categoryView.includes('编辑') && categoryView.includes('删除'), '分类页应有编辑/删除');
 });
 
 test('企业官网公开控制器 view 路径与传参与落盘模板一致（空白页回归）', async () => {

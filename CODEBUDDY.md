@@ -9,9 +9,9 @@
 ## 一、必读文档（按此顺序）
 
 1. [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md) — **当前主入口交接**：基线、验收命令、未闭环项（企业官网运行期闭环与文档归档）
-2. [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — 纪律总纲：§4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考
+2. [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — 纪律总纲：§4.6 契约优先、§4.7 地基优先、§4.8 自有基线/本地资料优先、开源仅未知方向兜底、§4.9 跨文件自检、§4.10 生成结果固化、§4.11 受边界约束的复用
 3. [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) — 前端统一契约：**写前端代码前必读**
-4. [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md) · [REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md](REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md) · [REFERENCE-vue3-element-admin-raw.scss](REFERENCE-vue3-element-admin-raw.scss) — 界面/样式问题**先读本地参考**，本地没有才爬
+4. [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md) · [REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md](REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md) · [REFERENCE-vue3-element-admin-raw.scss](REFERENCE-vue3-element-admin-raw.scss) — 界面/样式问题**先复用自有已验证基线，再读本地参考**；两者都没有且方向未知才爬，爬完落盘并固化
 
 人工复制版开场白见 [NEW-SESSION-PROMPT.md](NEW-SESSION-PROMPT.md)。
 
@@ -21,11 +21,12 @@
 
 1. **地基优先**：修问题先修生成器/契约源头 + 当前实例 + 文档/契约/测试三层，少一层视为未完成。
 2. **契约优先**：前端契约里有的照抄，没有的才写新代码，写完回写契约；同一功能禁止并行实现。
-3. **界面先读本地参考**：先读三份本地参考，命中直接落地，不现爬；本地没有才爬，爬完必落盘、补分析、回写契约。
-4. **不重写、不扩面、不连试**：已有成果先保护，一次只做一件事，验收失败立刻停。
-5. **证据优先**：命令真跑了、输出真看了才能说"通过"；语法过 ≠ 可交付。
-6. **人做判断，AI 做执行**：核心契约、跨文件重构、决策取舍一律人做。
-7. **交接读取最小必要**：五份文档按区段读（HANDOFF §一/二/三/五/六、纪律 §4.6–§4.9/§7.7、契约 §5.1/§5.2/§8.3）；`dev_log.md`/`project_steps.md` 只定位 §号段落，不整篇读，确需全文先获授权。
+3. **自有基线优先，开源仅兜底**：骨架/preset 与契约里已验证的实现直接复用；再读三份本地参考，命中即落地、不现爬；仅方向未知且本地无命中才爬，爬完落盘、补分析、回写契约并固化（纪律 §4.8/§4.10）。
+4. **固化优先，边界内复用**：已验证模块优先作为经验参考，边界一致处直接复用；生成不是任性发挥，超出边界须登记并走固化闭环（纪律 §4.10/§4.11）。
+5. **不重写、不扩面、不连试**：已有成果先保护，一次只做一件事，验收失败立刻停。
+6. **证据优先**：命令真跑了、输出真看了才能说"通过"；语法过 ≠ 可交付。
+7. **人做判断，AI 做执行**：核心契约、跨文件重构、决策取舍一律人做。
+8. **交接读取最小必要**：五份文档按区段读（HANDOFF §一/二/三/五/六、纪律 §4.6–§4.11/§7.7、契约 §5.1/§5.2/§8.3）；`dev_log.md`/`project_steps.md` 只定位 §号段落，不整篇读，确需全文先获授权。
 
 ---
 

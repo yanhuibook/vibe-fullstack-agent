@@ -332,7 +332,12 @@ class AuthService extends BaseService
         if (!$admin) {
             return ['code' => 1, 'message' => '未登录'];
         }
-        return ['code' => 0, 'data' => ['id' => $admin['id'], 'username' => $admin['username']]];
+        $csrf = (string) \\think\\facade\\Session::get('csrf_token', '');
+        if ($csrf === '') {
+            $csrf = bin2hex(random_bytes(16));
+            \\think\\facade\\Session::set('csrf_token', $csrf);
+        }
+        return ['code' => 0, 'data' => ['id' => $admin['id'], 'username' => $admin['username'], 'csrf_token' => $csrf]];
     }
 }
 `;
@@ -359,7 +364,8 @@ const CORPORATE_ADMIN_LOGIN = `<template>
 import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { api, setCsrfToken } from '../api';
+import { api } from '../api';
+import { setCsrfToken } from '../utils/request';
 
 const router = useRouter();
 const loading = ref(false);
@@ -464,6 +470,296 @@ export async function request(method, url, body) {
 }
 `;
 
+/**
+ * 固化基本 CRUD 控制器（2026-12-03）：index 统一走 BaseController::paginate()，
+ * 输出 {list,total,page,page_size} 与前端 useTable 契约一致；不再用裸 ->paginate()（序列化成 data:[...] 导致列表空白）。
+ */
+const CORPORATE_NEWS_CONTROLLER = `<?php
+declare(strict_types=1);
+
+namespace app\\controller\\api;
+
+use app\\validate\\NewsValidate;
+use think\\facade\\Db;
+
+class News extends \\app\\BaseController
+{
+    public function index()
+    {
+        return json(['code' => 0, 'data' => $this->paginate(Db::name('news')->whereNull('deleted_at')->order('id', 'desc'), 10)]);
+    }
+
+    public function show($id)
+    {
+        return json(['code' => 0, 'data' => Db::name('news')->whereNull('deleted_at')->find((int) $id)]);
+    }
+
+    public function store()
+    {
+        $data = request()->param();
+        (new NewsValidate())->goCheck($data);
+        $id = Db::name('news')->insertGetId([
+            'title'       => (string) ($data['title'] ?? ''),
+            'category_id' => (int) ($data['category_id'] ?? 0),
+            'summary'     => (string) ($data['summary'] ?? ''),
+            'content'     => (string) ($data['content'] ?? ''),
+            'status'      => (string) ($data['status'] ?? 'draft'),
+            'created_at'  => date('Y-m-d H:i:s'),
+        ]);
+        return json(['code' => 0, 'data' => ['id' => $id]]);
+    }
+
+    public function update($id)
+    {
+        $data = request()->param();
+        (new NewsValidate())->goCheck($data);
+        Db::name('news')->where('id', (int) $id)->update([
+            'title'       => (string) ($data['title'] ?? ''),
+            'category_id' => (int) ($data['category_id'] ?? 0),
+            'summary'     => (string) ($data['summary'] ?? ''),
+            'content'     => (string) ($data['content'] ?? ''),
+            'status'      => (string) ($data['status'] ?? 'draft'),
+            'updated_at'  => date('Y-m-d H:i:s'),
+        ]);
+        return json(['code' => 0, 'message' => 'ok']);
+    }
+
+    public function delete($id)
+    {
+        Db::name('news')->where('id', (int) $id)->update(['deleted_at' => date('Y-m-d H:i:s')]);
+        return json(['code' => 0, 'message' => 'ok']);
+    }
+}
+`;
+
+const CORPORATE_PRODUCT_CONTROLLER = `<?php
+declare(strict_types=1);
+
+namespace app\\controller\\api;
+
+use app\\validate\\ProductValidate;
+use think\\facade\\Db;
+
+class Product extends \\app\\BaseController
+{
+    public function index()
+    {
+        return json(['code' => 0, 'data' => $this->paginate(Db::name('products')->whereNull('deleted_at')->order('id', 'desc'), 10)]);
+    }
+
+    public function show($id)
+    {
+        return json(['code' => 0, 'data' => Db::name('products')->whereNull('deleted_at')->find((int) $id)]);
+    }
+
+    public function store()
+    {
+        $data = request()->param();
+        (new ProductValidate())->goCheck($data);
+        $id = Db::name('products')->insertGetId([
+            'name'       => (string) ($data['name'] ?? ''),
+            'category'   => (string) ($data['category'] ?? ''),
+            'summary'    => (string) ($data['summary'] ?? ''),
+            'content'    => (string) ($data['content'] ?? ''),
+            'status'     => (string) ($data['status'] ?? 'on_sale'),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        return json(['code' => 0, 'data' => ['id' => $id]]);
+    }
+
+    public function update($id)
+    {
+        $data = request()->param();
+        (new ProductValidate())->goCheck($data);
+        Db::name('products')->where('id', (int) $id)->update([
+            'name'       => (string) ($data['name'] ?? ''),
+            'category'   => (string) ($data['category'] ?? ''),
+            'summary'    => (string) ($data['summary'] ?? ''),
+            'content'    => (string) ($data['content'] ?? ''),
+            'status'     => (string) ($data['status'] ?? 'on_sale'),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+        return json(['code' => 0, 'message' => 'ok']);
+    }
+
+    public function delete($id)
+    {
+        Db::name('products')->where('id', (int) $id)->update(['deleted_at' => date('Y-m-d H:i:s')]);
+        return json(['code' => 0, 'message' => 'ok']);
+    }
+}
+`;
+
+const CORPORATE_CASE_CONTROLLER = `<?php
+declare(strict_types=1);
+
+namespace app\\controller\\api;
+
+use app\\validate\\CaseValidate;
+use think\\facade\\Db;
+
+class CaseController extends \\app\\BaseController
+{
+    public function index()
+    {
+        return json(['code' => 0, 'data' => $this->paginate(Db::name('cases')->whereNull('deleted_at')->order('id', 'desc'), 10)]);
+    }
+
+    public function show($id)
+    {
+        return json(['code' => 0, 'data' => Db::name('cases')->whereNull('deleted_at')->find((int) $id)]);
+    }
+
+    public function store()
+    {
+        $data = request()->param();
+        (new CaseValidate())->goCheck($data);
+        $id = Db::name('cases')->insertGetId([
+            'title'      => (string) ($data['title'] ?? ''),
+            'client'     => (string) ($data['client'] ?? ''),
+            'summary'    => (string) ($data['summary'] ?? ''),
+            'content'    => (string) ($data['content'] ?? ''),
+            'status'     => (string) ($data['status'] ?? 'published'),
+            'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        return json(['code' => 0, 'data' => ['id' => $id]]);
+    }
+
+    public function update($id)
+    {
+        $data = request()->param();
+        (new CaseValidate())->goCheck($data);
+        Db::name('cases')->where('id', (int) $id)->update([
+            'title'      => (string) ($data['title'] ?? ''),
+            'client'     => (string) ($data['client'] ?? ''),
+            'summary'    => (string) ($data['summary'] ?? ''),
+            'content'    => (string) ($data['content'] ?? ''),
+            'status'     => (string) ($data['status'] ?? 'published'),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+        return json(['code' => 0, 'message' => 'ok']);
+    }
+
+    public function delete($id)
+    {
+        Db::name('cases')->where('id', (int) $id)->update(['deleted_at' => date('Y-m-d H:i:s')]);
+        return json(['code' => 0, 'message' => 'ok']);
+    }
+}
+`;
+
+/**
+ * 企业官网验证器基类：固化 goCheck()，修复控制器调用未定义方法导致所有新增/编辑 500。
+ * 按子类 $rule/$message 执行 require / max:n / number / in:a,b，失败统一抛 ApiException(422)。
+ * 只放包层，不改云仓公共层。
+ */
+const CORPORATE_BASE_VALIDATE = `<?php
+declare(strict_types=1);
+
+namespace app\\validate;
+
+use app\\exception\\ApiException;
+
+abstract class BaseValidate
+{
+    protected function fail(string $message): void
+    {
+        throw new ApiException(422, $message, 422);
+    }
+
+    protected function text($value): string
+    {
+        if (is_array($value) || is_object($value)) {
+            return '';
+        }
+        return trim((string) $value);
+    }
+
+    protected function intValue($value): int
+    {
+        if (is_array($value) || is_object($value)) {
+            return 0;
+        }
+        return (int) $value;
+    }
+
+    protected function floatValue($value): float
+    {
+        if (is_array($value) || is_object($value)) {
+            return 0.0;
+        }
+        return (float) $value;
+    }
+
+    protected function requireText($value, string $message): string
+    {
+        $text = $this->text($value);
+        if ($text === '') {
+            $this->fail($message);
+        }
+        return $text;
+    }
+
+    protected function requireInList(string $value, array $allowed, string $message): string
+    {
+        if (!in_array($value, $allowed, true)) {
+            $this->fail($message);
+        }
+        return $value;
+    }
+
+    protected function requireNonNegativeInt($value, string $message): int
+    {
+        $int = $this->intValue($value);
+        if ($int < 0) {
+            $this->fail($message);
+        }
+        return $int;
+    }
+
+    protected function requireNonNegativeFloat($value, string $message): float
+    {
+        $float = $this->floatValue($value);
+        if ($float < 0) {
+            $this->fail($message);
+        }
+        return $float;
+    }
+
+    /** 通用校验入口：控制器统一调用 (new XxxValidate())->goCheck($data)。 */
+    public function goCheck(array $data): void
+    {
+        $rules = property_exists($this, 'rule') && is_array($this->rule) ? $this->rule : [];
+        $messages = property_exists($this, 'message') && is_array($this->message) ? $this->message : [];
+
+        foreach ($rules as $field => $definition) {
+            $value = $data[$field] ?? null;
+            foreach (explode('|', (string) $definition) as $rule) {
+                $key = $field . '.' . $rule;
+                $message = $messages[$key] ?? $messages[$field] ?? $field . ' 校验失败';
+                if ($rule === 'require') {
+                    if (is_array($value) || is_object($value) || trim((string) $value) === '') {
+                        $this->fail($message);
+                    }
+                } elseif (str_starts_with($rule, 'max:')) {
+                    if (mb_strlen((string) $value) > (int) substr($rule, 4)) {
+                        $this->fail($message);
+                    }
+                } elseif ($rule === 'number') {
+                    if ($value !== null && $value !== '' && !is_numeric($value)) {
+                        $this->fail($message);
+                    }
+                } elseif (str_starts_with($rule, 'in:')) {
+                    if (!in_array((string) $value, explode(',', substr($rule, 3)), true)) {
+                        $this->fail($message);
+                    }
+                }
+            }
+        }
+    }
+}
+`;
+
 /** 用户管理 API 控制器：管理员列表 / 角色列表 / 新增 / 删除（角色绑定走 yc_admin_role）。 */
 const CORPORATE_USER_CONTROLLER = `<?php
 declare(strict_types=1);
@@ -477,7 +773,12 @@ class User extends \\app\\BaseController
     public function index()
     {
         $query = Db::name('admins')->whereNull('deleted_at')->field('id, username, created_at')->order('id', 'desc');
-        return json(['code' => 0, 'data' => $this->paginate($query, 10)]);
+        $data = $this->paginate($query, 10);
+        foreach ($data['list'] as &$row) {
+            $row['role_ids'] = Db::name('admin_role')->where('admin_id', $row['id'])->column('role_id');
+        }
+        unset($row);
+        return json(['code' => 0, 'data' => $data]);
     }
 
     public function roles()
@@ -504,6 +805,38 @@ class User extends \\app\\BaseController
         ]);
         $this->syncRoles($id, is_array($roleIds) ? $roleIds : []);
         return json(['code' => 0, 'data' => ['id' => $id]]);
+    }
+
+    public function update($id)
+    {
+        $id = (int) $id;
+        $username = trim((string) request()->param('username', ''));
+        $roleIds  = request()->param('role_ids', []);
+        if ($username === '') {
+            return $this->fail(422, '用户名必填');
+        }
+        if (Db::name('admins')->where('username', $username)->where('id', '<>', $id)->whereNull('deleted_at')->count() > 0) {
+            return $this->fail(422, '用户名已存在');
+        }
+        Db::name('admins')->where('id', $id)->update([
+            'username'   => $username,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+        $this->syncRoles($id, is_array($roleIds) ? $roleIds : []);
+        return json(['code' => 0, 'message' => 'ok']);
+    }
+
+    public function resetPassword($id)
+    {
+        $password = (string) request()->param('password', '');
+        if (strlen($password) < 10) {
+            return $this->fail(422, '密码至少 10 位');
+        }
+        Db::name('admins')->where('id', (int) $id)->update([
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            'updated_at'    => date('Y-m-d H:i:s'),
+        ]);
+        return json(['code' => 0, 'message' => 'ok']);
     }
 
     public function delete($id)
@@ -603,6 +936,8 @@ Route::group('api/admin', function () {
     Route::get('users', [ApiUser::class, 'index']);
     Route::get('roles', [ApiUser::class, 'roles']);
     Route::post('users', [ApiUser::class, 'store']);
+    Route::put('users/<id>', [ApiUser::class, 'update']);
+    Route::post('users/<id>/password', [ApiUser::class, 'resetPassword']);
     Route::delete('users/<id>', [ApiUser::class, 'delete']);
 })->middleware([AdminAuth::class])->completeMatch();
 `;
@@ -654,6 +989,8 @@ const CORPORATE_USERS_API = `import { request } from '../utils/request';
 export function listUsers(params) { return request('get', '/api/admin/users', params); }
 export function listRoles() { return request('get', '/api/admin/roles'); }
 export function createUser(data) { return request('post', '/api/admin/users', data); }
+export function updateUser(id, data) { return request('put', '/api/admin/users/' + id, data); }
+export function resetPassword(id, password) { return request('post', '/api/admin/users/' + id + '/password', { password }); }
 export function deleteUser(id) { return request('delete', '/api/admin/users/' + id); }
 `;
 
@@ -666,8 +1003,10 @@ const CORPORATE_USERS_VIEW = `<template>
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="username" label="用户名" />
       <el-table-column prop="created_at" label="创建时间" width="180" />
-      <el-table-column label="操作" width="100">
+      <el-table-column label="操作" width="240">
         <template #default="{ row }">
+          <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+          <el-button link type="warning" @click="resetPwd(row)">重置密码</el-button>
           <el-button link type="danger" @click="remove(row)">删除</el-button>
         </template>
       </el-table-column>
@@ -676,10 +1015,10 @@ const CORPORATE_USERS_VIEW = `<template>
       <PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" />
     </template>
   </PageContainer>
-  <el-dialog v-model="dialog" title="新增用户" width="480px">
+  <el-dialog v-model="dialog" :title="editing ? '编辑用户' : '新增用户'" width="480px">
     <el-form :model="form" label-width="80px">
       <el-form-item label="用户名"><el-input v-model="form.username" /></el-form-item>
-      <el-form-item label="密码"><el-input v-model="form.password" type="password" show-password /></el-form-item>
+      <el-form-item v-if="!editing" label="密码"><el-input v-model="form.password" type="password" show-password /></el-form-item>
       <el-form-item label="角色">
         <el-select v-model="form.role_ids" multiple style="width:100%">
           <el-option v-for="r in roles" :key="r.id" :label="r.name" :value="r.id" />
@@ -699,11 +1038,12 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
 import { useTable } from '../../composables/useTable';
-import { listUsers, listRoles, createUser, deleteUser } from '../../api/users.api';
+import { listUsers, listRoles, createUser, updateUser, resetPassword, deleteUser } from '../../api/users.api';
 
 const { list, total, page, pageSize, loading, load } = useTable((params) => listUsers(params), 10);
 const dialog = ref(false);
 const saving = ref(false);
+const editing = ref(null);
 const roles = ref([]);
 const form = reactive({ username: '', password: '', role_ids: [] });
 
@@ -712,26 +1052,50 @@ onMounted(async () => {
   roles.value = res.data || [];
 });
 function openCreate() {
+  editing.value = null;
   form.username = '';
   form.password = '';
   form.role_ids = [];
   dialog.value = true;
 }
+function openEdit(row) {
+  editing.value = row.id;
+  form.username = row.username;
+  form.role_ids = Array.isArray(row.role_ids) ? [...row.role_ids] : [];
+  dialog.value = true;
+}
 async function save() {
-  if (!form.username || form.password.length < 10) {
-    ElMessage.warning('用户名必填且密码至少 10 位');
+  if (!form.username || (!editing.value && form.password.length < 10)) {
+    ElMessage.warning('用户名必填；新增时密码至少 10 位');
     return;
   }
   saving.value = true;
   try {
-    await createUser({ username: form.username, password: form.password, role_ids: form.role_ids });
-    ElMessage.success('已创建');
+    if (editing.value) {
+      await updateUser(editing.value, { username: form.username, role_ids: form.role_ids });
+      ElMessage.success('已更新');
+    } else {
+      await createUser({ username: form.username, password: form.password, role_ids: form.role_ids });
+      ElMessage.success('已创建');
+    }
     dialog.value = false;
     load(1);
   } catch (e) {
     ElMessage.error(e.message);
   } finally {
     saving.value = false;
+  }
+}
+async function resetPwd(row) {
+  try {
+    const { value } = await ElMessageBox.prompt('新密码（至少 10 位）', '重置密码：' + row.username, {
+      inputType: 'password',
+      inputValidator: (v) => (v && v.length >= 10) || '密码至少 10 位'
+    });
+    await resetPassword(row.id, value);
+    ElMessage.success('已重置密码');
+  } catch (e) {
+    if (e !== 'cancel' && e !== 'close') ElMessage.error(e.message || '操作失败');
   }
 }
 async function remove(row) {
@@ -743,6 +1107,31 @@ async function remove(row) {
 </script>
 `;
 
+/** 统一状态映射（2026-12-03 固化）：禁止列表直接显示 published/on_sale 等原始枚举。 */
+const CORPORATE_STATUS_UTIL = `export const STATUS_META = {
+  news: { draft: { label: '草稿', type: 'info' }, published: { label: '发布', type: 'success' } },
+  product: { on_sale: { label: '上架', type: 'success' }, off_sale: { label: '下架', type: 'info' } },
+  case: { draft: { label: '草稿', type: 'info' }, published: { label: '发布', type: 'success' } }
+};
+
+export function statusMeta(kind, value) {
+  const map = STATUS_META[kind] || {};
+  return map[value] || { label: value || '-', type: 'info' };
+}
+`;
+
+const CORPORATE_STATUS_TAG = `<template>
+  <el-tag :type="meta.type" size="small">{{ meta.label }}</el-tag>
+</template>
+
+<script setup>
+import { computed } from 'vue';
+import { statusMeta } from '../utils/status';
+const props = defineProps({ kind: { type: String, required: true }, value: { type: [String, Number], default: '' } });
+const meta = computed(() => statusMeta(props.kind, props.value));
+</script>
+`;
+
 /** 各栏目列表页补“新增”按钮：API 层已有 create*，此前页面没暴露入口。 */
 const CORPORATE_NEWS_INDEX = `<template>
   <PageContainer title="新闻管理" description="管理已发布与草稿新闻">
@@ -750,101 +1139,179 @@ const CORPORATE_NEWS_INDEX = `<template>
       <el-form inline :model="filters" @submit.prevent="load(1)">
         <el-form-item><el-input v-model="filters.keyword" placeholder="按标题搜索" clearable class="ctrl" /></el-form-item>
         <el-form-item><el-button type="primary" @click="load(1)">查询</el-button></el-form-item>
-        <el-form-item><el-button type="primary" @click="dialog = true">新增新闻</el-button></el-form-item>
+        <el-form-item><el-button type="primary" @click="openCreate">新增新闻</el-button></el-form-item>
       </el-form>
     </template>
     <el-table :data="list" v-loading="loading" border>
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="title" label="标题" />
-      <el-table-column prop="status" label="状态" width="120" />
+      <el-table-column label="状态" width="100"><template #default="{ row }"><StatusTag kind="news" :value="row.status" /></template></el-table-column>
       <el-table-column prop="published_at" label="发布时间" width="180" />
+      <el-table-column label="操作" width="140">
+        <template #default="{ row }">
+          <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+          <el-button link type="danger" @click="remove(row)">删除</el-button>
+        </template>
+      </el-table-column>
     </el-table>
     <template #footer><PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" /></template>
   </PageContainer>
-  <el-dialog v-model="dialog" title="新增新闻" width="520px">
+  <el-dialog v-model="dialog" :title="editing ? '编辑新闻' : '新增新闻'" width="520px">
     <el-form :model="form" label-width="80px">
       <el-form-item label="标题"><el-input v-model="form.title" /></el-form-item>
       <el-form-item label="内容"><el-input v-model="form.content" type="textarea" :rows="4" /></el-form-item>
+      <el-form-item label="分类">
+        <el-select v-model="form.category_id" style="width:100%">
+          <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="状态"><el-select v-model="form.status" style="width:100%"><el-option label="草稿" value="draft" /><el-option label="发布" value="published" /></el-select></el-form-item>
     </el-form>
     <template #footer><el-button @click="dialog = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">确定</el-button></template>
   </el-dialog>
 </template>
 <script setup>
-import { reactive, ref } from 'vue';
-import { ElMessage } from 'element-plus';
+import { reactive, ref, onMounted } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
+import StatusTag from '../../components/StatusTag.vue';
 import { useTable } from '../../composables/useTable';
-import { listNews, createNews } from '../../api/news.api';
+import { listNews, createNews, updateNews, deleteNews } from '../../api/news.api';
+import { listCategories } from '../../api/category.api';
 const filters = reactive({ keyword: '' });
 const { list, total, page, pageSize, loading, load } = useTable((params) => listNews({ ...params, ...filters }), 10);
 const dialog = ref(false);
 const saving = ref(false);
-const form = reactive({ title: '', content: '', status: 'draft' });
+const editing = ref(null);
+const categories = ref([]);
+const form = reactive({ title: '', content: '', category_id: 0, status: 'draft' });
+onMounted(async () => {
+  const res = await listCategories();
+  categories.value = res.data || [];
+  if (categories.value.length) form.category_id = categories.value[0].id;
+});
+function openCreate() {
+  editing.value = null;
+  form.title = ''; form.content = ''; form.status = 'draft';
+  form.category_id = categories.value[0]?.id || 0;
+  dialog.value = true;
+}
+function openEdit(row) {
+  editing.value = row.id;
+  form.title = row.title || '';
+  form.content = row.content || '';
+  form.category_id = Number(row.category_id) || 0;
+  form.status = row.status || 'draft';
+  dialog.value = true;
+}
 async function save() {
   if (!form.title) { ElMessage.warning('请填写标题'); return; }
   saving.value = true;
-  try { await createNews({ ...form }); ElMessage.success('已新增'); dialog.value = false; form.title = ''; form.content = ''; load(1); }
-  catch (e) { ElMessage.error(e.message); }
+  try {
+    if (editing.value) await updateNews(editing.value, { ...form });
+    else await createNews({ ...form });
+    ElMessage.success(editing.value ? '已更新' : '已新增');
+    dialog.value = false;
+    load(1);
+  } catch (e) { ElMessage.error(e.message); }
   finally { saving.value = false; }
+}
+async function remove(row) {
+  await ElMessageBox.confirm('确认删除新闻「' + row.title + '」？', '提示', { type: 'warning' });
+  await deleteNews(row.id);
+  ElMessage.success('已删除');
+  load(1);
 }
 </script>
 `;
 
 const CORPORATE_PRODUCTS_INDEX = `<template>
   <PageContainer title="产品管理" description="管理上架产品">
-    <template #search><el-button type="primary" @click="dialog = true">新增产品</el-button></template>
+    <template #search><el-button type="primary" @click="openCreate">新增产品</el-button></template>
     <el-table :data="list" v-loading="loading" border>
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="name" label="产品名称" />
       <el-table-column prop="category" label="分类" />
-      <el-table-column prop="status" label="状态" width="120" />
+      <el-table-column label="状态" width="100"><template #default="{ row }"><StatusTag kind="product" :value="row.status" /></template></el-table-column>
+      <el-table-column label="操作" width="140">
+        <template #default="{ row }">
+          <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+          <el-button link type="danger" @click="remove(row)">删除</el-button>
+        </template>
+      </el-table-column>
     </el-table>
     <template #footer><PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" /></template>
   </PageContainer>
-  <el-dialog v-model="dialog" title="新增产品" width="520px">
+  <el-dialog v-model="dialog" :title="editing ? '编辑产品' : '新增产品'" width="520px">
     <el-form :model="form" label-width="80px">
       <el-form-item label="名称"><el-input v-model="form.name" /></el-form-item>
       <el-form-item label="分类"><el-input v-model="form.category" /></el-form-item>
-      <el-form-item label="状态"><el-select v-model="form.status" style="width:100%"><el-option label="上架" value="on" /><el-option label="下架" value="off" /></el-select></el-form-item>
+      <el-form-item label="状态"><el-select v-model="form.status" style="width:100%"><el-option label="上架" value="on_sale" /><el-option label="下架" value="off_sale" /></el-select></el-form-item>
     </el-form>
     <template #footer><el-button @click="dialog = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">确定</el-button></template>
   </el-dialog>
 </template>
 <script setup>
 import { reactive, ref } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
+import StatusTag from '../../components/StatusTag.vue';
 import { useTable } from '../../composables/useTable';
-import { listProducts, createProduct } from '../../api/product.api';
+import { listProducts, createProduct, updateProduct, deleteProduct } from '../../api/product.api';
 const { list, total, page, pageSize, loading, load } = useTable((params) => listProducts(params), 10);
 const dialog = ref(false);
 const saving = ref(false);
-const form = reactive({ name: '', category: '', status: 'on' });
+const editing = ref(null);
+const form = reactive({ name: '', category: '', status: 'on_sale' });
+function openCreate() {
+  editing.value = null;
+  form.name = ''; form.category = ''; form.status = 'on_sale';
+  dialog.value = true;
+}
+function openEdit(row) {
+  editing.value = row.id;
+  form.name = row.name || ''; form.category = row.category || ''; form.status = row.status || 'on_sale';
+  dialog.value = true;
+}
 async function save() {
   if (!form.name) { ElMessage.warning('请填写名称'); return; }
   saving.value = true;
-  try { await createProduct({ ...form }); ElMessage.success('已新增'); dialog.value = false; form.name = ''; form.category = ''; load(1); }
-  catch (e) { ElMessage.error(e.message); }
+  try {
+    if (editing.value) await updateProduct(editing.value, { ...form });
+    else await createProduct({ ...form });
+    ElMessage.success(editing.value ? '已更新' : '已新增');
+    dialog.value = false; load(1);
+  } catch (e) { ElMessage.error(e.message); }
   finally { saving.value = false; }
+}
+async function remove(row) {
+  await ElMessageBox.confirm('确认删除产品「' + row.name + '」？', '提示', { type: 'warning' });
+  await deleteProduct(row.id);
+  ElMessage.success('已删除'); load(1);
 }
 </script>
 `;
 
 const CORPORATE_CASES_INDEX = `<template>
   <PageContainer title="案例管理" description="管理客户案例">
-    <template #search><el-button type="primary" @click="dialog = true">新增案例</el-button></template>
+    <template #search><el-button type="primary" @click="openCreate">新增案例</el-button></template>
     <el-table :data="list" v-loading="loading" border>
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="title" label="案例标题" />
       <el-table-column prop="client" label="客户" />
-      <el-table-column prop="status" label="状态" width="120" />
+      <el-table-column label="状态" width="100"><template #default="{ row }"><StatusTag kind="case" :value="row.status" /></template></el-table-column>
+      <el-table-column label="操作" width="140">
+        <template #default="{ row }">
+          <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+          <el-button link type="danger" @click="remove(row)">删除</el-button>
+        </template>
+      </el-table-column>
     </el-table>
     <template #footer><PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" /></template>
   </PageContainer>
-  <el-dialog v-model="dialog" title="新增案例" width="520px">
+  <el-dialog v-model="dialog" :title="editing ? '编辑案例' : '新增案例'" width="520px">
     <el-form :model="form" label-width="80px">
       <el-form-item label="标题"><el-input v-model="form.title" /></el-form-item>
       <el-form-item label="客户"><el-input v-model="form.client" /></el-form-item>
@@ -855,35 +1322,62 @@ const CORPORATE_CASES_INDEX = `<template>
 </template>
 <script setup>
 import { reactive, ref } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
+import StatusTag from '../../components/StatusTag.vue';
 import { useTable } from '../../composables/useTable';
-import { listCases, createCase } from '../../api/case.api';
+import { listCases, createCase, updateCase, deleteCase } from '../../api/case.api';
 const { list, total, page, pageSize, loading, load } = useTable((params) => listCases(params), 10);
 const dialog = ref(false);
 const saving = ref(false);
+const editing = ref(null);
 const form = reactive({ title: '', client: '', status: 'published' });
+function openCreate() {
+  editing.value = null;
+  form.title = ''; form.client = ''; form.status = 'published';
+  dialog.value = true;
+}
+function openEdit(row) {
+  editing.value = row.id;
+  form.title = row.title || ''; form.client = row.client || ''; form.status = row.status || 'published';
+  dialog.value = true;
+}
 async function save() {
   if (!form.title) { ElMessage.warning('请填写标题'); return; }
   saving.value = true;
-  try { await createCase({ ...form }); ElMessage.success('已新增'); dialog.value = false; form.title = ''; form.client = ''; load(1); }
-  catch (e) { ElMessage.error(e.message); }
+  try {
+    if (editing.value) await updateCase(editing.value, { ...form });
+    else await createCase({ ...form });
+    ElMessage.success(editing.value ? '已更新' : '已新增');
+    dialog.value = false; load(1);
+  } catch (e) { ElMessage.error(e.message); }
   finally { saving.value = false; }
+}
+async function remove(row) {
+  await ElMessageBox.confirm('确认删除案例「' + row.title + '」？', '提示', { type: 'warning' });
+  await deleteCase(row.id);
+  ElMessage.success('已删除'); load(1);
 }
 </script>
 `;
 
 const CORPORATE_CATEGORIES_INDEX = `<template>
   <PageContainer title="新闻分类" description="管理新闻分类">
-    <template #search><el-button type="primary" @click="dialog = true">新增分类</el-button></template>
+    <template #search><el-button type="primary" @click="openCreate">新增分类</el-button></template>
     <el-table :data="list" v-loading="loading" border>
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="name" label="分类名称" />
       <el-table-column prop="sort" label="排序" width="100" />
+      <el-table-column label="操作" width="140">
+        <template #default="{ row }">
+          <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+          <el-button link type="danger" @click="remove(row)">删除</el-button>
+        </template>
+      </el-table-column>
     </el-table>
   </PageContainer>
-  <el-dialog v-model="dialog" title="新增分类" width="420px">
+  <el-dialog v-model="dialog" :title="editing ? '编辑分类' : '新增分类'" width="420px">
     <el-form :model="form" label-width="80px">
       <el-form-item label="名称"><el-input v-model="form.name" /></el-form-item>
       <el-form-item label="排序"><el-input-number v-model="form.sort" /></el-form-item>
@@ -893,25 +1387,41 @@ const CORPORATE_CATEGORIES_INDEX = `<template>
 </template>
 <script setup>
 import { onMounted, reactive, ref } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
-import { listCategories, createCategory } from '../../api/category.api';
+import { listCategories, createCategory, updateCategory, deleteCategory } from '../../api/category.api';
 const list = ref([]);
 const loading = ref(false);
 const dialog = ref(false);
 const saving = ref(false);
+const editing = ref(null);
 const form = reactive({ name: '', sort: 0 });
 async function load() {
   loading.value = true;
   try { const res = await listCategories(); list.value = res.data; }
   finally { loading.value = false; }
 }
+function openCreate() {
+  editing.value = null; form.name = ''; form.sort = 0; dialog.value = true;
+}
+function openEdit(row) {
+  editing.value = row.id; form.name = row.name || ''; form.sort = Number(row.sort) || 0; dialog.value = true;
+}
 async function save() {
   if (!form.name) { ElMessage.warning('请填写名称'); return; }
   saving.value = true;
-  try { await createCategory({ ...form }); ElMessage.success('已新增'); dialog.value = false; form.name = ''; await load(); }
-  catch (e) { ElMessage.error(e.message); }
+  try {
+    if (editing.value) await updateCategory(editing.value, { ...form });
+    else await createCategory({ ...form });
+    ElMessage.success(editing.value ? '已更新' : '已新增');
+    dialog.value = false; await load();
+  } catch (e) { ElMessage.error(e.message); }
   finally { saving.value = false; }
+}
+async function remove(row) {
+  await ElMessageBox.confirm('确认删除分类「' + row.name + '」？', '提示', { type: 'warning' });
+  await deleteCategory(row.id);
+  ElMessage.success('已删除'); await load();
 }
 onMounted(load);
 </script>
@@ -1354,9 +1864,15 @@ export function injectSkeleton(files, options = {}) {
     ['resources/admin/src/views/Login.vue', CORPORATE_ADMIN_LOGIN],
     ['resources/admin/src/layouts/AdminLayout.vue', CORPORATE_ADMIN_LAYOUT],
     ['resources/admin/src/utils/request.js', CORPORATE_REQUEST_JS],
+    ['app/validate/BaseValidate.php', CORPORATE_BASE_VALIDATE],
+    ['app/controller/api/News.php', CORPORATE_NEWS_CONTROLLER],
+    ['app/controller/api/Product.php', CORPORATE_PRODUCT_CONTROLLER],
+    ['app/controller/api/CaseController.php', CORPORATE_CASE_CONTROLLER],
     ['app/controller/api/User.php', CORPORATE_USER_CONTROLLER],
     ['route/app.php', CORPORATE_ROUTE],
     ['resources/admin/src/router.js', CORPORATE_ROUTER],
+    ['resources/admin/src/utils/status.js', CORPORATE_STATUS_UTIL],
+    ['resources/admin/src/components/StatusTag.vue', CORPORATE_STATUS_TAG],
     ['resources/admin/src/api/users.api.js', CORPORATE_USERS_API],
     ['resources/admin/src/views/users/index.vue', CORPORATE_USERS_VIEW],
     ['resources/admin/src/views/news/index.vue', CORPORATE_NEWS_INDEX],

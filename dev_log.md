@@ -1403,3 +1403,83 @@ v0.9（MCP 落地：D4 部分实施）
 - 修法：包层 `skeleton.corporate.js` 新增 `CORPORATE_ADMIN_LAYOUT`（菜单对齐实际路由、标题改企业官网后台、移除库存预警/操作日志）与 `CORPORATE_REQUEST_JS`（method 统一大写、GET/HEAD 用 `URLSearchParams` 拼 query 且不带 body、其余方法才 JSON body），加入 injectSkeleton 覆盖；实例两份文件同步；测试补菜单路由一致性与 GET body 断言；契约补两条约定；实例 `npm run build` 重建（未装依赖）。公共层不改，避免影响云仓。
 - 验收：专项 18/18；全量 122/122；契约 26 文件退出码 0；构建成功（1476 模块）；dist 中 `AdminLayout-*.js` 含 `/admin/news` 且无 `/admin/warnings`、`/admin/logs`，`index-*.js` 含 `URLSearchParams`。浏览器需强刷。
 - 边界：未连数据库、未改管理员数据、未装依赖、未 git commit/push/reset。
+
+### 19.45 补齐用户管理页与栏目新增按钮（2026-12-03）
+
+- 现象：后台没有用户管理页面；新闻/分类/产品/案例列表页没有“新增”按钮（只有只读表格）。
+- 根因：用户管理后端控制器、API 路由、前端页面/API 全部缺失；各栏目 API 层已有 `create*` 方法且后端已注册 POST 路由，但页面没暴露入口（旧 `NewsForm.vue` 等未被路由引用，属死代码）。
+- 修法：包层 `skeleton.corporate.js` 新增 13 个覆盖常量（`CORPORATE_USER_CONTROLLER` / `CORPORATE_ROUTE` / `CORPORATE_ROUTER` / `CORPORATE_USERS_API` / `CORPORATE_USERS_VIEW` / 四个栏目 `*_INDEX` / 更新菜单与请求封装），注入列表补齐 10 个文件；用户管理含列表、新增（用户名/密码/角色多选）、删除，角色绑定写 `yc_admin_role`，不删改已有管理员；四个栏目列表页加“新增”按钮 + 弹窗，调用现成 `create*` API。用 `injectSkeleton()` 直接把 11 个文件逐字同步到实例（`mkdir -p` 处理新建 `views/users`），未手工重复内容。契约补条款，测试补断言，实例 `npm run build` 重建（未装依赖）。
+- 验收：专项 18/18；全量 122/122；契约 26 文件退出码 0；`php -l` 新增控制器与路由通过；构建成功（1478 模块，产出 `users-*.js`）；运行时 `/admin/users` 200、`/api/admin/users` 与 `/api/admin/roles` 401（路由存在、未登录）、`/api/admin/not-exist` 404；产物含用户菜单与 `users` chunk；lint 0。浏览器需强刷。
+- 边界：未连数据库、未改管理员数据、未装依赖、未 git commit/push/reset。
+
+### 19.46 新增用户 419：me() 未返回 CSRF token（2026-12-03）
+
+- 现象：`POST /api/admin/users`，参数 `{"username":"xiaolizi","password":"1234567890","role_ids":[2]}` 返回 `{"code":419,"message":"CSRF 校验失败"}`。
+- 根因：`router.js` 的 `beforeEach` 每次导航都用 `me()` 返回值调 `setCsrfToken(res.data.csrf_token)`；但包层 `CORPORATE_AUTH_SERVICE` 的 `me()` 只返回 `id`/`username`，`csrf_token` 为 undefined → 前端 token 被清空 → 写操作无 `X-CSRF-Token` → `AdminAuth` 419。登录时 `login()` 已正确设置 token，但随后被守卫覆盖。
+- 修法：`me()` 从 session 读 `csrf_token`，为空则生成并写回，响应 data 带上 `csrf_token`；包层常量与实例 `AuthService.php` 同步；测试补断言；契约补“CSRF token 全链路”条款。前端未改，无需重建 SPA。
+- 验收：专项 18/18；全量 122/122；契约 26 文件退出码 0；`php -l AuthService.php` 通过。用户需退出后重新登录（让路由守卫重新拿到 token）再新增用户。
+- 边界：未连数据库、未改管理员数据、未装依赖、未 git commit/push/reset。
+
+### 19.47 419 复现：双 CSRF token 源（2026-12-03）
+
+- 现象：§19.46 修复后用户重新登录，新增用户仍返回 419。
+- 诊断（只读）：`playwright-cli` 未安装，按约定不装依赖；用 Node fetch 模拟登录时发现用户贴的是**新用户密码**而非登录密码，无法代登录。改从源码链路定位，找到确定的双 token 源：`Login.vue` 的 `setCsrfToken` 从遗留 `../api`（`api.js`）导入，而 `users.api.js` 的 `request` 从 `../utils/request` 导入，两者各有私有 `csrfToken` 变量。登录页设置的 token 与写操作实际使用的不是同一个；只有路由守卫把 token 设进 `utils/request`，一旦守卫未重跑，POST 必 419。构建产物已确认含 `X-CSRF-Token`，排除产物缺失。
+- 修法：`Login.vue` 改为 `import { setCsrfToken } from '../utils/request'`，登录成功即把 token 设进写操作使用的同一模块；`me()` 返回 token 的修复保留作为双保险。包层常量 + 实例同步（`injectSkeleton` 直接写文件），测试补单一 token 源断言，契约补约束，`npm run build` 重建 SPA。
+- 验收：专项 18/18；全量 122/122；契约 26 文件退出码 0；构建成功（1478 模块，新 `Login-*` chunk）。用户需**强刷 + 退出重新登录**（让登录页重新设置 token）。
+- 边界：未连数据库、未改管理员数据、未装依赖、未 git commit/push/reset。
+
+### 19.48 补齐用户完整操作与新闻分类选择（2026-12-03）
+
+- 用户要求：用户管理不能只有删除，要有基本操作；新闻管理要能选已存在的分类；明确不要询问确认。
+- 后端：`User` 控制器 `index()` 列表带回 `role_ids`，新增 `update()`（用户名 + 角色）、`resetPassword()`（新密码至少 10 位）；`route/app.php` 加 `PUT users/<id>`、`POST users/<id>/password`。
+- 前端：`users.api.js` 加 `updateUser`/`resetPassword`；用户页操作列加“编辑”“重置密码”“删除”，编辑弹窗回填角色、隐藏密码项；新闻页加分类下拉（`category_id`，数据来自 `listCategories`），默认选中首个分类，新建成功后保留有效分类。
+- 三层同步：包层常量 → `injectSkeleton()` 逐字同步 5 份实例文件 → 测试断言（用户完整操作、列表角色回填、新闻分类下拉）→ 契约条款 → `npm run build` 重建（未装依赖）。
+- 验收：专项 18/18；全量 122/122；契约 26 文件退出码 0；`php -l` 控制器+路由通过；构建成功（1478 模块，产出新 `users-*` 与 `news-*` chunk）；运行时 `PUT /api/admin/users/1`、`POST /api/admin/users/1/password`、`DELETE /api/admin/users/999999` 均 401（路由存在、未登录）；lint 0。浏览器需强刷。
+- 边界：未连数据库、未改管理员数据、未装依赖、未 git commit/push/reset。
+
+### 19.49 新增新闻 500：验证器基类缺 goCheck（2026-12-03）
+
+- 现象：`POST /api/admin/news` 新增新闻返回 `{"code":500,"message":"Call to undefined method app\\validate\\NewsValidate::goCheck()"}`。用户明确要求：新生成项目的基本新增不能报错，必要时把基本功能固化。
+- 根因：`NewsController`/`ProductController`/`CaseController` 的 store/update 调 `(new XxxValidate())->goCheck($data)`，但 `BaseValidate` 只提供 `fail`/`requireText` 等 protected 辅助方法，**没有 goCheck**；子校验器只是 ThinkPHP 风格的 `$rule`/`$message` 数组，三者全部新增/编辑都会 500。
+- 修法（固化）：包层 `skeleton.corporate.js` 新增 `CORPORATE_BASE_VALIDATE` 覆盖常量，在 `BaseValidate` 补通用 `goCheck(array $data)`：按 `$rule`/`$message` 支持 `require`/`max:n`/`number`/`in:a,b`，失败抛 `ApiException(422)`；保留原有辅助方法。通过 injectSkeleton 同步实例；测试补 goCheck 及四种规则断言；契约补“验证器基本能力固化”条款。公共层不改，避免影响云仓。
+- 验收：专项 18/18；全量 122/122；契约 26 文件退出码 0；`php -l BaseValidate.php` 通过；PHP CLI 行为验证 `VALID_OK` 与 `INVALID_CAUGHT: app\exception\ApiException - 标题不能为空`。未连数据库、未登录、未装依赖。
+- 边界：未改管理员数据、未 git commit/push/reset。
+
+### 19.50 列表白屏：分页契约错位 + 基本 CRUD 固化（2026-12-03）
+
+- 现象：新闻新增成功但列表空白。用户强烈反馈生成项目“靠猜测、开盲盒”，要求把 yun_cang 已验证的基本功能固化，以后生成项目直接可用。
+- 根因：`News`/`Product`/`CaseController` 的 `index()` 用裸 `->paginate(['list_rows'=>10])`，序列化为 ThinkPHP 的 `{total,per_page,current_page,data:[...]}`；前端 `useTable` 读 `res.data.list`，永远拿不到数据 → 表格空白。之前固化的 `User` 控制器用 `$this->paginate()` 输出 `{list,total,page,page_size}` 才是正确契约。
+- 修法（固化基本功能）：包层新增 `CORPORATE_NEWS_CONTROLLER`/`CORPORATE_PRODUCT_CONTROLLER`/`CORPORATE_CASE_CONTROLLER`，字段按 schema 实读（news: title/category_id/summary/content/status；products: name/category/summary/content/status；cases: title/client/summary/content/status），`index()` 统一走 `$this->paginate()`，store/update 走 `goCheck()`，delete 走软删除；通过 injectSkeleton 同步实例；测试补分页契约断言（必须含 `$this->paginate(`、禁止 `->paginate([`)；契约补“分页契约”与“企业官网 preset 固化基线”条款，把已验证的后端/前端/样式文件清单写死，消除开盲盒。
+- 验收：专项 18/18；全量 122/122；契约 26 文件退出码 0；`php -l` 三个控制器通过；运行时四个列表 API 均 401（路由存在、未登录）。未连数据库、未装依赖。
+- 边界：未改管理员数据、未 git commit/push/reset。
+
+### 19.51 列表操作与状态映射一次性固化（2026-12-03）
+
+- 用户要求：新闻列表必须有编辑/删除；状态不能显示 `published` 原值，必须有中文映射；明确反对“我说一步改一步”，要求把 yun_cang 经验一次性固化。
+- 新增固化文件：`resources/admin/src/utils/status.js`（`STATUS_META`/`statusMeta`，news/product/case 三类状态映射）、`components/StatusTag.vue`（`el-tag` 统一渲染）。
+- 四个页面常量重做：新闻/产品/案例/分类列表全部加「编辑/删除」操作列与新增/编辑共用弹窗（编辑回填、软删除确认），状态列统一用 `StatusTag`；顺手修正产品状态枚举为 schema 实际的 `on_sale`/`off_sale`（此前误用 `on`/`off`）。
+- 三层同步：包层 → `injectSkeleton()` 逐字同步 6 份实例文件 → 测试逐页断言（编辑/删除/StatusTag/中文映射）→ 契约补“列表页基本操作 + 状态映射”条款与基线清单 → `npm run build` 重建（未装依赖）。
+- 验收：专项 18/18；全量 122/122；契约 26 文件退出码 0；构建成功（1480 模块，产出 `StatusTag-*` chunk）；产物 `news-*.js` 含编辑/删除/StatusTag；lint 0。浏览器需强刷。
+- 边界：未连数据库、未改管理员数据、未 git commit/push/reset。
+
+### 19.52 生成结果固化为纪律（2026-12-03）
+
+- 用户要求（原话要点）：以后生成的项目代码有意义的都要固化下来；不能每创建一个新项目就从头开始，还容易出现各种报错；之前踩过的坑不要再踩；把这条当纪律写进文档。
+- 落地：`AI-CODE-DISCIPLINE.md` 新增 §4.10「生成结果固化纪律」——已验证即固化、新项目不从头猜、同一坑只踩一次、固化四步闭环（包层 → 实例 → 测试 → 契约/纪律）、基本能力默认具备、有意义判定、例外登记。
+- 同步：`CODEBUDDY.md` 最高优先级纪律补第 4 条「固化优先」并更新必读区段；`HANDOFF-2026-12-03-RUNTIME-CLOSED.md` 交接确认清单补固化纪律确认项；纪律/交接的必读区段统一扩到 §4.10。
+- 依据：§19.43–§19.51 的逐轮运行期缺陷已全部按“包层固化 + 实例同步 + 测试断言 + 契约回写”闭环，本次只把该工作方式升级为明文纪律，不新增代码修复。
+- 边界：本次只改 4 份文档，未改生成器/实例代码、未连数据库、未装依赖、未 git commit/push/reset。
+
+### 19.53 开源参考边界修订：自有已验证模块优先（2026-12-03）
+
+- 用户澄清：之前要求借鉴 GitHub 开源项目，仅适用于"遇到不知道方向的时候"；现在已经生成大量模块和代码，没有问题的部分应直接成为智能体自身的一部分。
+- 落地：`AI-CODE-DISCIPLINE.md` §4.8 修订为"自有基线 > 本地资料 > 外部开源"：先在骨架/preset 与契约查已验证实现，命中即复用；本地资料兜底；仅方向未知且本地无命中才爬，爬完落盘并固化；外部开源只借原则不照搬代码，不替换已验证自有实现。§4.10 新增第 8 条优先级。
+- 同步：`CODEBUDDY.md` 必读清单与最高纪律第 3 条、`HANDOFF-2026-12-03-RUNTIME-CLOSED.md` 事实确认与交接清单、`NEW-SESSION-PROMPT.md` 开场提示统一为新口径。
+- 边界：本次只改 5 份文档；未改生成器/实例代码、未连数据库、未装依赖、未 git commit/push/reset。
+
+### 19.54 生成边界纪律：已生成模块作为经验与复用源（2026-12-03）
+
+- 用户要求（原话要点）：智能体虽用于生成项目代码，但不能没有边界任性发挥；已生成好的模块要作为经验参考，有些地方甚至可以直接复用。
+- 落地：`AI-CODE-DISCIPLINE.md` 新增 §4.11「生成是受边界约束的复用」——生成 ≠ 自由创作；已生成模块分"经验参考"与"直接复用"两种用法；直接复用前核对 preset/字段/路由/状态/权限/依赖边界；列明禁止任性发挥清单；交付必须可回溯复用/适配/新写。最小必要读取区段同步扩到 §4.11。
+- 同步：`CODEBUDDY.md` 最高纪律第 4 条改为"固化优先，边界内复用"；`HANDOFF-2026-12-03-RUNTIME-CLOSED.md` 事实确认、必读区段与交接清单补充；`NEW-SESSION-PROMPT.md` 开场提示补充。
+- 边界：本次只改 5 份文档；未改生成器/实例代码、未连数据库、未装依赖、未 git commit/push/reset。

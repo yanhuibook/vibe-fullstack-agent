@@ -27,8 +27,9 @@
 - 2026-12-03 上午：企业官网 `corporate-site` preset 补全闭环（7 模块模板全固化 + 真实生成 125 文件 + build 成功）；不要重做。
 - 2026-12-03 下午：企业官网真实建库与浏览器验收暴露的 6 类运行期缺陷已全部闭环：BaseController 命名空间、MySQL/`.env`、`deleted_at`、空白页/类名冲突、模板源码直出、README/`.env.example`/`composer.json` 三项遗留。生成器源头 + 生成实例 + 测试均已同步，当前测试 110/110 fail=0。
 - 地基优先：一处修复同步生成器源头 + 实例 + 文档/契约/测试三层。跨文件错位不能只修实例。
+- 生成是受边界约束的复用：已生成模块优先作为经验参考，边界一致处直接复用；不在已验证边界外任性发挥。
 - 新增项目类型只加包不改 `src/` 内核；本次两处内核地基例外已授权：`init.js` `.svg` 白名单、`skeleton.js` 可选 `allowedCommands`。
-- 界面/样式先读本地参考（REFERENCE-*.md / REFERENCE-vue3-element-admin-raw.scss / REFERENCE-corporate-site-*）；本地没有才爬，爬完必落盘。
+- 界面/样式先复用骨架/preset 与契约中已验证的自有基线；再读本地参考（REFERENCE-*.md / REFERENCE-vue3-element-admin-raw.scss / REFERENCE-corporate-site-*）；两者都没有且方向未知才爬，爬完落盘并固化。
 - TypeScript 仅规划未执行，执行档①需我明确授权装依赖。
 - 生成后自检脚本（P1 #5）仅入计划未执行，执行需我点名。
 
@@ -114,6 +115,13 @@ node scripts/validate-project.js D:\software\corporate-site-full --preset corpor
 **2026-12-03 默认角色体系实测（覆盖上行方案）**：`node --test test/*.test.js` **122/122 fail=0**；专项 18/18；`php -l` 4 份实例文件通过；契约 26 文件退出码 0；lint 0。schema 10 表含 RBAC 四表且全部带 `deleted_at`，默认「普通用户」/「管理员」，存量管理员首次登录自动绑定管理员角色。用户需执行 `cd D:\software\corporate-site-full; php think migrate` 导入 `database/migrations/001_rbac.sql` 后重新登录；详见 `dev_log.md` §19.42。
 **2026-12-03 登录白屏修复实测**：专项 18/18、全量 122/122、契约 26 文件通过；`/dashboard` 404、`/admin/dashboard` 200；实例 `npm run build` 成功，产物 `Login-*.js` 含 `/admin/dashboard`、无裸 `push('/dashboard')`。浏览器强刷后重新登录验证；详见 `dev_log.md` §19.43。
 **2026-12-03 后台菜单/GET 修复实测**：专项 18/18、全量 122/122、契约 26 文件通过；实例 `npm run build` 成功；产物 `AdminLayout-*.js` 含 `/admin/news`、无 `/admin/warnings`/`/admin/logs`，`index-*.js` 含 `URLSearchParams`。菜单只列已注册路由；GET/HEAD 参数拼 query 不带 body。详见 `dev_log.md` §19.44。
+**2026-12-03 用户管理/新增按钮实测**：专项 18/18、全量 122/122、契约 26 文件通过；`php -l` 控制器+路由通过；构建成功（1478 模块，产出 `users-*.js`）；`/admin/users` 200、`/api/admin/users` 与 `/api/admin/roles` 401、`/api/admin/not-exist` 404；产物含用户菜单与 `users` chunk。详见 `dev_log.md` §19.45。
+**2026-12-03 新增用户 419 修复实测**：专项 18/18、全量 122/122、契约 26 文件通过、`php -l AuthService.php` 通过。`me()` 现在返回并兜底生成 `csrf_token`；用户需退出重新登录后再新增用户。详见 `dev_log.md` §19.46。
+**2026-12-03 419 复现修复（双 token 源）**：专项 18/18、全量 122/122、契约 26 文件通过；`npm run build` 成功。`Login.vue` 改为从 `utils/request` 导入 `setCsrfToken`，登录即设进写操作使用的同一 token 模块；用户需强刷并退出重新登录。详见 `dev_log.md` §19.47。
+**2026-12-03 用户操作/新闻分类补齐实测**：专项 18/18、全量 122/122、契约 26 文件通过；`php -l` 控制器+路由通过；构建成功（1478 模块）；`PUT /api/admin/users/1`、`POST /api/admin/users/1/password` 均 401（路由存在、未登录）。用户管理具备编辑/重置密码/删除，新闻表单有真实分类下拉。详见 `dev_log.md` §19.48。
+**2026-12-03 验证器 goCheck 固化实测**：专项 18/18、全量 122/122、契约 26 文件通过；`php -l BaseValidate.php` 通过；PHP CLI 行为验证合法数据通过、非法数据抛 `ApiException(422)`「标题不能为空」。新闻/产品/案例的新增与编辑不再因 `goCheck()` 未定义返回 500。详见 `dev_log.md` §19.49。
+**2026-12-03 列表白屏修复 + 固化基线实测**：专项 18/18、全量 122/122、契约 26 文件通过；`php -l` 三个控制器通过；四个列表 API 均 401（路由存在、未登录）。`index()` 统一走 `BaseController::paginate()` 输出 `{list,total,page,page_size}`；契约新增“企业官网 preset 固化基线”清单，生成结果可预期。详见 `dev_log.md` §19.50。
+**2026-12-03 列表操作/状态映射固化实测**：专项 18/18、全量 122/122、契约 26 文件通过；构建成功（1480 模块，含 `StatusTag-*` chunk）；产物 `news-*.js` 含编辑/删除/StatusTag。四个列表页默认具备新增/编辑/删除，状态统一中文映射。详见 `dev_log.md` §19.51。
 
 ---
 
@@ -163,12 +171,14 @@ node scripts/validate-project.js D:\software\corporate-site-full --preset corpor
 
 ## 六、交接确认清单（接手人逐项打勾）
 
-- [ ] 已读本文、复盘归档、纪律 §4.6/§4.7/§4.8/§7.7 与契约 §5.1/§5.2/§8.3
+- [ ] 已读本文、复盘归档、纪律 §4.6/§4.7/§4.8/§4.9/§4.10/§4.11/§7.7 与契约 §5.1/§5.2/§8.3
 - [ ] 已确认 12-01/12-02/12-03 上午/12-03 下午完成项不重做
 - [ ] 已跑本文 §三 验收命令：110/110、契约 26 文件退出码 0、企业官网 build 成功、6 页冒烟通过
 - [ ] 明白"地基优先"：一处修复同步生成器源头 + 实例 + 文档/契约/测试三层，跨文件错位不能只修实例
+- [ ] 明白"生成结果固化"：已验证功能/修过的坑必须提升到骨架/preset + 测试 + 契约/纪律，新项目直接复用基线，禁止从头猜或重复踩坑
+- [ ] 明白生成是受边界约束的复用：已生成模块作为经验参考或直接复用，不任性发挥；复用前核对 preset/字段/路由/状态/权限边界，不匹配则显式适配并登记
 - [ ] 明白模板引擎事实：`think-template` 是独立 `Template` 类，不是 `view.type` 驱动；公开站走 `PublicView::fetch()`
-- [ ] 明白界面/样式问题先读本地参考，本地没有才爬且爬完必落盘
+- [ ] 明白界面/样式先复用自有已验证基线，再读本地参考；GitHub 开源仅方向未知时兜底，爬完落盘并固化
 - [ ] 明白 TypeScript 仅规划未执行，档①执行需用户授权装依赖
 - [ ] 明白生成后自检脚本（P1 #5）已于 2026-12-03 落地：写盘前与事后体检共用同一纯函数；TS 档①与 P2 #8 仍未执行
 - [ ] 明白 `get_routes` 平替用 HTTP 状态码探测优先，不信 `explain_url`/`run_php` 对组内路由的输出
