@@ -286,7 +286,19 @@ const REQUIRED_FILES = [
   'resources/admin/src/views/news-categories/index.vue',
   'resources/admin/src/views/news/index.vue',
   'resources/admin/src/views/news/form.vue',
-  'resources/admin/src/views/files/index.vue'
+  'resources/admin/src/views/files/index.vue',
+  'app/controller/api/Log.php',
+  'app/model/OperationLog.php',
+  'app/command/OperationLogCleanup.php',
+  'database/migrations/004_operation_logs.sql',
+  'resources/admin/src/api/log.api.js',
+  'resources/admin/src/views/logs/index.vue',
+  'app/controller/api/SystemSettings.php',
+  'app/service/SystemSettingsService.php',
+  'app/validate/SystemSettingsValidate.php',
+  'database/migrations/005_system_settings.sql',
+  'resources/admin/src/api/system-settings.api.js',
+  'resources/admin/src/views/system-settings/index.vue'
 ];
 
 /** public/ 下允许出现的路径（其余视为源码误入 Web 根）。 */
@@ -373,10 +385,10 @@ export function validateGeneratedStructure(files) {
     }
   }
 
-  // 所有项目强制三栏目：路由与后台菜单都必须出现，preset 只允许增强覆盖。
+  // 所有项目强制五栏目：路由与后台菜单都必须出现，preset 只允许增强覆盖。
   const routerText = byPath.get('resources/admin/src/router.js');
   if (routerText) {
-    for (const path of ['news-categories', 'news', 'files']) {
+    for (const path of ['news-categories', 'news', 'files', 'logs', 'system-settings']) {
       if (!routerText.includes(`path: '${path}'`)) {
         problems.push(`后台路由缺少强制栏目 ${path}`);
       }
@@ -420,7 +432,7 @@ export function validateGeneratedStructure(files) {
       );
     }
 
-    for (const path of ['news-categories', 'news', 'files']) {
+    for (const path of ['news-categories', 'news', 'files', 'logs', 'system-settings']) {
       if (!routeText.includes(`Route::get('${path}'`)) {
         problems.push(`API 路由缺少强制栏目 ${path}`);
       }

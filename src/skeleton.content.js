@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace app\\controller\\api;
 
 use app\\BaseController;
+use app\\service\\OperationLogger;
 use app\\validate\\NewsCategoryValidate;
 use think\\facade\\Db;
 use think\\Response;
@@ -37,6 +38,7 @@ class NewsCategory extends BaseController
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        OperationLogger::log(request(), 'news_category.create', 'news_category', $id, ['name' => $name]);
 
         return $this->success(['id' => $id], '已新增');
     }
@@ -53,6 +55,7 @@ class NewsCategory extends BaseController
             'name' => $name,
             'updated_at' => now(),
         ]);
+        OperationLogger::log(request(), 'news_category.update', 'news_category', $id, ['name' => $name]);
 
         return $this->success(null, '已更新');
     }
@@ -73,6 +76,7 @@ class NewsCategory extends BaseController
             'deleted_at' => now(),
             'updated_at' => now(),
         ]);
+        OperationLogger::log(request(), 'news_category.delete', 'news_category', $id, ['id' => $id]);
 
         return $this->success(null, '已删除');
     }
@@ -85,6 +89,7 @@ declare(strict_types=1);
 namespace app\\controller\\api;
 
 use app\\BaseController;
+use app\\service\\OperationLogger;
 use app\\validate\\NewsValidate;
 use think\\facade\\Db;
 use think\\Response;
@@ -134,6 +139,7 @@ class News extends BaseController
         $data['created_at'] = now();
         $data['updated_at'] = now();
         $id = (int) Db::name('news')->insertGetId($data);
+        OperationLogger::log(request(), 'news.create', 'news', $id, ['title' => $data['title']]);
 
         return $this->success(['id' => $id], '已新增');
     }
@@ -148,6 +154,7 @@ class News extends BaseController
         $data = (new NewsValidate())->forUpdate(request()->post());
         $data['updated_at'] = now();
         Db::name('news')->where('id', $id)->update($data);
+        OperationLogger::log(request(), 'news.update', 'news', $id, ['title' => $data['title']]);
 
         return $this->success(null, '已更新');
     }
@@ -163,6 +170,7 @@ class News extends BaseController
             'deleted_at' => now(),
             'updated_at' => now(),
         ]);
+        OperationLogger::log(request(), 'news.delete', 'news', $id, ['id' => $id]);
 
         return $this->success(null, '已删除');
     }
@@ -176,6 +184,7 @@ namespace app\\controller\\api;
 
 use app\\BaseController;
 use app\\service\\FileService;
+use app\\service\\OperationLogger;
 
 class File extends BaseController
 {
@@ -205,6 +214,7 @@ class File extends BaseController
     {
         $category = (string) request()->param('category', '');
         $row = $this->service->upload(request()->file('file'), $category, $this->currentAdminId());
+        OperationLogger::log(request(), 'file.upload', 'file', (int) ($row['id'] ?? 0), ['name' => $row['original_name'] ?? '', 'category' => $row['category'] ?? '']);
 
         return $this->success($row, '上传成功');
     }
@@ -212,6 +222,7 @@ class File extends BaseController
     public function delete(int $id): Response
     {
         $this->service->delete($id);
+        OperationLogger::log(request(), 'file.delete', 'file', $id, ['id' => $id]);
 
         return $this->success(null, '已删除');
     }
@@ -314,12 +325,7 @@ class FileService extends BaseService
 
     public function categories(): array
     {
-        $result = [];
-        foreach (self::CATEGORIES as $value => $config) {
-            $result[] = ['value' => $value, 'label' => $config['label'], 'accept' => $config['accept'], 'max_size' => $config['max_size'], 'ext' => $config['ext']];
-        }
-
-        return $result;
+        return SystemSettingsService::categoryOptions();
     }
 
     public function paginate(array $input): array
@@ -330,7 +336,7 @@ class FileService extends BaseService
             $query->whereLike('f.original_name', '%' . $keyword . '%');
         }
         $category = (string) ($input['category'] ?? '');
-        if (isset(self::CATEGORIES[$category])) {
+        if ($category !== '') {
             $query->where('f.category', $category);
         }
 
@@ -355,21 +361,31 @@ class FileService extends BaseService
             throw ApiException::param('请选择有效的上传文件');
         }
 
+        $global = SystemSettingsService::all()[SystemSettingsService::KEY_UPLOAD_GLOBAL];
+        if (!$global['enabled']) {
+            throw ApiException::param('系统已关闭文件上传');
+        }
+
         $originalName = basename((string) $file->getOriginalName());
         $ext = strtolower((string) pathinfo($originalName, PATHINFO_EXTENSION));
         $category = $this->resolveCategory($category, $ext);
-        $config = self::CATEGORIES[$category];
-        if (!in_array($ext, $config['ext'], true)) {
-            throw ApiException::param($config['label'] . '仅支持：' . implode('、', $config['ext']));
+        $config = SystemSettingsService::categoryConfig($category);
+        if (!$config) {
+            throw ApiException::param('文件分类已停用：' . $category);
+        }
+        if (!in_array($ext, $config['formats'], true)) {
+            throw ApiException::param($config['label'] . '仅支持：' . implode('、', $config['formats']));
         }
 
         $mime = strtolower(strtok((string) $file->getMime(), ';') ?: '');
-        if (!in_array($mime, $config['mime'], true)) {
+        $expectedMime = SystemSettingsService::mimeForExt($category, $ext);
+        if ($expectedMime === '' || $mime !== $expectedMime) {
             throw ApiException::param('文件类型与扩展名不匹配');
         }
 
+        $maxSize = min((int) $config['max_size'], (int) $global['max_file_size_mb'] * 1048576);
         $size = (int) $file->getSize();
-        if ($size <= 0 || $size > $config['max_size']) {
+        if ($size <= 0 || $size > $maxSize) {
             throw ApiException::param('文件过大或内容为空');
         }
 
@@ -377,9 +393,11 @@ class FileService extends BaseService
         if ($hash === false) {
             throw ApiException::param('无法读取文件内容');
         }
-        $existing = Db::name('files')->where('hash', $hash)->whereNull('deleted_at')->find();
-        if ($existing) {
-            return $existing->toArray();
+        if ($global['hash_dedupe']) {
+            $existing = Db::name('files')->where('hash', $hash)->whereNull('deleted_at')->find();
+            if ($existing) {
+                return $existing->toArray();
+            }
         }
 
         $date = date('Ymd');
@@ -455,16 +473,19 @@ class FileService extends BaseService
 
     private function resolveCategory(string $category, string $ext): string
     {
+        $options = SystemSettingsService::categoryOptions();
         $category = trim($category);
         if ($category !== '') {
-            if (!isset(self::CATEGORIES[$category])) {
-                throw ApiException::param('未知的文件分类');
+            foreach ($options as $option) {
+                if ($option['value'] === $category) {
+                    return $category;
+                }
             }
-            return $category;
+            throw ApiException::param('文件分类不存在或已停用');
         }
-        foreach (self::CATEGORIES as $value => $config) {
-            if (in_array($ext, $config['ext'], true)) {
-                return $value;
+        foreach ($options as $option) {
+            if (in_array($ext, $option['formats'], true)) {
+                return $option['value'];
             }
         }
 
@@ -796,7 +817,7 @@ onBeforeUnmount(() => { if (editorRef.value) editorRef.value.destroy(); });
 import { computed, ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import PaginationBar from './PaginationBar.vue';
-import { listFiles, uploadFile } from '../api/file.api';
+import { listFileCategories, listFiles, uploadFile } from '../api/file.api';
 import { acceptForCategory, fileCategoryLabel, FILE_CATEGORY_OPTIONS, formatFileSize } from '../utils/files';
 import { formatDateTime } from '../utils/datetime';
 const props = defineProps({ title: { type: String, default: '选择文件' }, categories: { type: Array, default: () => [] } });
@@ -813,12 +834,30 @@ const uploading = ref(false);
 const selected = ref(null);
 const pending = ref(null);
 const uploadRef = ref(null);
-const availableCategories = computed(() => props.categories && props.categories.length ? FILE_CATEGORY_OPTIONS.filter((item) => props.categories.includes(item.value)) : FILE_CATEGORY_OPTIONS);
-const currentAccept = computed(() => acceptForCategory(category.value));
+const categoryOptions = ref(FILE_CATEGORY_OPTIONS);
+const availableCategories = computed(() => {
+  const options = categoryOptions.value.length ? categoryOptions.value : FILE_CATEGORY_OPTIONS;
+  if (!props.categories || props.categories.length === 0) return options;
+  return options.filter((item) => props.categories.includes(item.value));
+});
+const currentAccept = computed(() => {
+  const current = availableCategories.value.find((item) => item.value === category.value);
+  return current?.accept || acceptForCategory(category.value);
+});
 function isSelected(row) { return Boolean(selected.value && row && selected.value.id === row.id); }
 function chooseRow(row) { selected.value = row; }
 function rowClassName({ row }) { return isSelected(row) ? 'picker-selected-row' : ''; }
-function open(preferred = '') {
+async function loadCategoryOptions() {
+  try {
+    const res = await listFileCategories();
+    const categories = res.data?.['list'] || [];
+    categoryOptions.value = categories.length ? categories : FILE_CATEGORY_OPTIONS;
+  } catch (e) {
+    categoryOptions.value = FILE_CATEGORY_OPTIONS;
+  }
+}
+async function open(preferred = '') {
+  await loadCategoryOptions();
   const wanted = String(preferred || '');
   category.value = availableCategories.value.some((item) => item.value === wanted) ? wanted : (availableCategories.value[0]?.value || 'image');
   keyword.value = '';
@@ -1111,16 +1150,16 @@ async function save() {
   <PageContainer title="文件管理" description="统一管理图片、视频、音频和文档">
     <template #search>
       <el-select v-model="filters.category" class="ctrl" placeholder="全部分类" clearable>
-        <el-option v-for="item in FILE_CATEGORY_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+        <el-option v-for="item in categoryOptions" :key="item.value" :label="item.label" :value="item.value" />
       </el-select>
       <el-input v-model="filters.keyword" class="ctrl" placeholder="搜索文件名" clearable @keyup.enter="search" />
       <el-button @click="search">查询</el-button>
     </template>
     <template #toolbar>
       <el-radio-group v-model="uploadCategory">
-        <el-radio-button v-for="item in FILE_CATEGORY_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</el-radio-button>
+        <el-radio-button v-for="item in categoryOptions" :key="item.value" :value="item.value">{{ item.label }}</el-radio-button>
       </el-radio-group>
-      <el-upload ref="uploadRef" :auto-upload="false" :show-file-list="false" :accept="acceptForCategory(uploadCategory)" :on-change="handleFileChange">
+      <el-upload ref="uploadRef" :auto-upload="false" :show-file-list="false" :accept="currentAccept" :on-change="handleFileChange">
         <template #trigger><el-button type="primary">选择文件</el-button></template>
       </el-upload>
       <el-button type="success" :disabled="!pending" :loading="uploading" @click="uploadPending">上传</el-button>
@@ -1145,20 +1184,39 @@ async function save() {
   </PageContainer>
 </template>
 <script setup>
-import { reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
 import { useTable } from '../../composables/useTable';
-import { deleteFile, listFiles, uploadFile } from '../../api/file.api';
-import { acceptForCategory, fileCategoryLabel, FILE_CATEGORY_OPTIONS, formatFileSize } from '../../utils/files';
+import { deleteFile, listFileCategories, listFiles, uploadFile } from '../../api/file.api';
+import { fileCategoryLabel, FILE_CATEGORY_OPTIONS, formatFileSize } from '../../utils/files';
 import { formatDateTime } from '../../utils/datetime';
 const filters = reactive({ category: '', keyword: '' });
 const { list, total, page, pageSize, loading, load, setPageSize } = useTable((params) => listFiles(Object.assign({}, params, filters)), 12);
+const categoryOptions = ref(FILE_CATEGORY_OPTIONS);
 const uploadCategory = ref('image');
 const pending = ref(null);
 const uploading = ref(false);
 const uploadRef = ref(null);
+const currentAccept = computed(() => {
+  const current = categoryOptions.value.find((item) => item.value === uploadCategory.value);
+  return current?.accept || '*/*';
+});
+onMounted(async () => {
+  try {
+    const res = await listFileCategories();
+    const categories = res.data?.['list'] || [];
+    if (categories.length) {
+      categoryOptions.value = categories;
+      if (!categories.some((item) => item.value === uploadCategory.value)) {
+        uploadCategory.value = categories[0].value;
+      }
+    }
+  } catch (e) {
+    categoryOptions.value = FILE_CATEGORY_OPTIONS;
+  }
+});
 function search() { page.value = 1; return load(1); }
 function handleFileChange(file) { pending.value = file.raw || null; }
 async function uploadPending() {
@@ -1188,4 +1246,461 @@ async function remove(row) {
 </style>
 `,
 
+  'app/controller/api/Log.php': `<?php
+declare(strict_types=1);
+
+namespace app\\controller\\api;
+
+use app\\BaseController;
+use think\\facade\\Db;
+
+class Log extends BaseController
+{
+    public function index(): \\think\\Response
+    {
+        $query = Db::name('operation_logs')->alias('l')
+            ->leftJoin('admins a', 'a.id = l.admin_id')
+            ->field('l.*, a.username AS admin_username')
+            ->whereNull('l.deleted_at');
+
+        $keyword = trim((string) request()->get('keyword', ''));
+        if ($keyword !== '') {
+            $query->where(function ($q) use ($keyword) {
+                $q->whereLike('l.action', '%' . $keyword . '%')
+                    ->whereOr('l.detail', 'like', '%' . $keyword . '%')
+                    ->whereOr('a.username', 'like', '%' . $keyword . '%');
+            });
+        }
+
+        $action = trim((string) request()->get('action', ''));
+        if ($action !== '') {
+            $query->whereLike('l.action', '%' . $action . '%');
+        }
+
+        $adminId = (int) request()->get('admin_id', 0);
+        if ($adminId > 0) {
+            $query->where('l.admin_id', $adminId);
+        }
+
+        $start = trim((string) request()->get('start_date', ''));
+        if ($start !== '') {
+            $query->where('l.created_at', '>=', $start . ' 00:00:00');
+        }
+        $end = trim((string) request()->get('end_date', ''));
+        if ($end !== '') {
+            $query->where('l.created_at', '<=', $end . ' 23:59:59');
+        }
+
+        $query->order('l.id', 'desc');
+        $data = $this->paginate($query, 10);
+        foreach ($data['list'] as &$row) {
+            $detail = json_decode((string) ($row['detail'] ?? ''), true);
+            $row['detail_text'] = is_array($detail) ? implode('，', array_map('strval', array_values($detail))) : (string) ($row['detail'] ?? '');
+        }
+        unset($row);
+
+        return $this->success($data);
+    }
+}
+`,
+
+  'app/model/OperationLog.php': `<?php
+declare(strict_types=1);
+
+namespace app\\model;
+
+class OperationLog extends BaseModel
+{
+    protected $name = 'operation_logs';
+
+    protected $type = ['id' => 'integer', 'admin_id' => 'integer', 'target_id' => 'integer'];
+}
+`,
+
+  'app/command/OperationLogCleanup.php': `<?php
+declare(strict_types=1);
+
+namespace app\\command;
+
+use app\\service\\SystemSettingsService;
+use think\\console\\Command;
+use think\\facade\\Db;
+use Throwable;
+
+class OperationLogCleanup extends Command
+{
+    protected function configure(): void
+    {
+        $this->setName('log:cleanup')->setDescription('清理超过保留天数的操作日志');
+    }
+
+    protected function execute($input, $output): int
+    {
+        $days = 180;
+        try {
+            $maintenance = SystemSettingsService::all()[SystemSettingsService::KEY_MAINTENANCE];
+            if ((int) ($maintenance['log_retention_days'] ?? 0) > 0) {
+                $days = (int) $maintenance['log_retention_days'];
+            }
+        } catch (Throwable $e) {
+            $days = 180;
+        }
+
+        $count = Db::name('operation_logs')
+            ->where('created_at', '<', date('Y-m-d H:i:s', time() - $days * 86400))
+            ->delete();
+
+        $output->writeln('cleaned operation logs: ' . $count);
+        return self::SUCCESS;
+    }
+}
+`,
+
+  'database/migrations/004_operation_logs.sql': `-- 所有项目强制日志管理：后台操作日志（2026-12-03）
+CREATE TABLE IF NOT EXISTS \`yc_operation_logs\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`admin_id\` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '操作管理员ID',
+  \`action\` VARCHAR(100) NOT NULL COMMENT '操作动作',
+  \`target_type\` VARCHAR(50) DEFAULT NULL COMMENT '对象类型',
+  \`target_id\` BIGINT UNSIGNED DEFAULT NULL COMMENT '对象ID',
+  \`detail\` TEXT COMMENT '操作摘要JSON',
+  \`ip\` VARCHAR(64) DEFAULT NULL,
+  \`created_at\` DATETIME DEFAULT NULL,
+  \`updated_at\` DATETIME DEFAULT NULL,
+  \`deleted_at\` DATETIME DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  KEY \`idx_operation_logs_admin\` (\`admin_id\`),
+  KEY \`idx_operation_logs_created\` (\`created_at\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='后台操作日志';
+`,
+
+  'resources/admin/src/api/log.api.js': `import { request } from '../utils/request';
+
+export function listLogs(params) { return request('get', '/api/admin/logs', params); }
+`,
+
+  'resources/admin/src/views/logs/index.vue': `<template>
+  <PageContainer title="日志管理" description="查看后台关键操作记录">
+    <template #search>
+      <el-form inline :model="filters" class="log-search" @submit.prevent="search">
+        <el-form-item><el-input v-model="filters.keyword" class="ctrl log-keyword" placeholder="搜索动作/管理员/摘要" clearable @keyup.enter="search" /></el-form-item>
+        <el-form-item><el-input v-model="filters.action" class="ctrl log-action" placeholder="动作，例如 news.create" clearable @keyup.enter="search" /></el-form-item>
+        <el-form-item><el-input v-model="filters.admin_id" class="ctrl log-admin" placeholder="管理员 ID" clearable @keyup.enter="search" /></el-form-item>
+        <el-form-item><el-date-picker v-model="dateRange" class="log-date" type="daterange" value-format="YYYY-MM-DD" start-placeholder="开始日期" end-placeholder="结束日期" /></el-form-item>
+        <el-form-item><el-button type="primary" @click="search">查询</el-button><el-button @click="reset">重置</el-button></el-form-item>
+      </el-form>
+    </template>
+    <el-table :data="list" v-loading="loading" border>
+      <el-table-column prop="id" label="ID" width="90" />
+      <el-table-column prop="admin_username" label="操作人" width="130"><template #default="{ row }">{{ row.admin_username || ('管理员 #' + row.admin_id) }}</template></el-table-column>
+      <el-table-column prop="action" label="动作" width="180" />
+      <el-table-column label="对象" width="150"><template #default="{ row }">{{ row.target_type || '-' }}{{ row.target_id ? ' #' + row.target_id : '' }}</template></el-table-column>
+      <el-table-column prop="detail_text" label="摘要" min-width="220" show-overflow-tooltip />
+      <el-table-column prop="ip" label="IP" width="140" />
+      <el-table-column label="操作时间" width="160"><template #default="{ row }">{{ formatDateTime(row.created_at) }}</template></el-table-column>
+    </el-table>
+    <template #footer><PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" @size-change="setPageSize" /></template>
+  </PageContainer>
+</template>
+<script setup>
+import { onMounted, reactive, ref } from 'vue';
+import PageContainer from '../../components/PageContainer.vue';
+import PaginationBar from '../../components/PaginationBar.vue';
+import { useTable } from '../../composables/useTable';
+import { listLogs } from '../../api/log.api';
+import { formatDateTime } from '../../utils/datetime';
+const filters = reactive({ keyword: '', action: '', admin_id: '', start_date: '', end_date: '' });
+const dateRange = ref([]);
+const { list, total, page, pageSize, loading, load, setPageSize } = useTable((params) => listLogs(Object.assign({}, params, filters)));
+function applyDates() {
+  filters.start_date = dateRange.value?.[0] || '';
+  filters.end_date = dateRange.value?.[1] || '';
+}
+function search() { applyDates(); page.value = 1; return load(1); }
+function reset() {
+  filters.keyword = '';
+  filters.action = '';
+  filters.admin_id = '';
+  filters.start_date = '';
+  filters.end_date = '';
+  dateRange.value = [];
+  search();
+}
+onMounted(() => load(1));
+</script>
+<style scoped>
+.log-search { display: flex; flex-wrap: wrap; align-items: center; row-gap: 12px; }
+.log-search :deep(.el-form-item) { margin-right: 20px; margin-bottom: 0; }
+.log-search :deep(.el-form-item:last-child) { margin-right: 0; }
+.log-search :deep(.el-form-item__content) { display: flex; align-items: center; gap: 8px; }
+.log-keyword { width: 220px; }
+.log-action { width: 200px; }
+.log-admin { width: 140px; }
+.log-date { width: 260px; }
+</style>
+`,
+
+  'app/service/SystemSettingsService.php': `<?php
+declare(strict_types=1);
+
+namespace app\\service;
+
+use think\\facade\\Db;
+
+class SystemSettingsService extends BaseService
+{
+    public const KEY_UPLOAD_GLOBAL = 'system.upload.global';
+    public const KEY_UPLOAD_CATEGORIES = 'system.upload.categories';
+    public const KEY_MAINTENANCE = 'system.maintenance';
+    public const CATEGORY_META = [
+        'image' => ['label' => '图片', 'dir' => 'images', 'formats' => ['jpg', 'jpeg', 'png', 'gif', 'webp'], 'max_size_mb' => 5, 'mime' => ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp']],
+        'video' => ['label' => '视频', 'dir' => 'videos', 'formats' => ['mp4'], 'max_size_mb' => 100, 'mime' => ['mp4' => 'video/mp4']],
+        'audio' => ['label' => '音频', 'dir' => 'audios', 'formats' => ['mp3'], 'max_size_mb' => 20, 'mime' => ['mp3' => 'audio/mpeg', 'mpeg' => 'audio/mpeg']],
+        'document' => ['label' => '文档', 'dir' => 'documents', 'formats' => ['txt', 'docx', 'xlsx', 'pdf'], 'max_size_mb' => 20, 'mime' => ['txt' => 'text/plain', 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'pdf' => 'application/pdf']],
+    ];
+
+    public static function defaults(): array
+    {
+        $categories = [];
+        foreach (self::CATEGORY_META as $value => $meta) {
+            $categories[$value] = ['enabled' => true, 'formats' => $meta['formats'], 'max_size_mb' => $meta['max_size_mb']];
+        }
+        return [
+            self::KEY_UPLOAD_GLOBAL => ['enabled' => true, 'max_file_size_mb' => 100, 'max_files' => 5, 'hash_dedupe' => true],
+            self::KEY_UPLOAD_CATEGORIES => $categories,
+            self::KEY_MAINTENANCE => ['log_retention_days' => 180, 'log_settings_changes' => true],
+        ];
+    }
+
+    public static function all(): array
+    {
+        $result = self::defaults();
+        $rows = Db::name('settings')->whereIn('setting_key', array_keys($result))->whereNull('deleted_at')->select();
+        foreach ($rows as $row) {
+            $key = (string) ($row['setting_key'] ?? '');
+            if (!array_key_exists($key, $result)) continue;
+            $decoded = json_decode((string) ($row['setting_value'] ?? ''), true);
+            if (is_array($decoded)) $result[$key] = array_replace_recursive($result[$key], $decoded);
+        }
+        return $result;
+    }
+
+    public static function uploadConfig(): array
+    {
+        return ['global' => self::all()[self::KEY_UPLOAD_GLOBAL], 'categories' => self::categoryOptions()];
+    }
+
+    public static function categoryOptions(): array
+    {
+        $configured = self::all()[self::KEY_UPLOAD_CATEGORIES];
+        $options = [];
+        foreach (self::CATEGORY_META as $value => $meta) {
+            $setting = $configured[$value] ?? [];
+            if (!(bool) ($setting['enabled'] ?? true)) continue;
+            $formats = array_values(array_intersect((array) ($setting['formats'] ?? $meta['formats']), $meta['formats']));
+            if (empty($formats)) $formats = $meta['formats'];
+            $maxMb = max(1, (int) ($setting['max_size_mb'] ?? $meta['max_size_mb']));
+            $mimes = [];
+            foreach ($formats as $ext) { $mimes[] = $meta['mime'][$ext] ?? 'application/octet-stream'; }
+            $options[] = ['value' => $value, 'label' => $meta['label'], 'dir' => $meta['dir'], 'enabled' => true, 'formats' => $formats, 'ext' => $formats, 'mime' => array_values(array_unique($mimes)), 'accept' => '.' . implode(',.', $formats), 'max_size' => $maxMb * 1048576, 'max_size_mb' => $maxMb];
+        }
+        return $options;
+    }
+
+    public static function categoryConfig(string $category): ?array
+    {
+        foreach (self::categoryOptions() as $option) { if ($option['value'] === $category) return $option; }
+        return null;
+    }
+
+    public static function mimeForExt(string $category, string $ext): string
+    {
+        $ext = strtolower($ext);
+        return (string) (self::CATEGORY_META[$category]['mime'][$ext] ?? '');
+    }
+
+    public static function save(array $payload): array
+    {
+        foreach ($payload as $key => $value) {
+            $json = json_encode($value, JSON_UNESCAPED_UNICODE);
+            $existing = Db::name('settings')->where('setting_key', $key)->whereNull('deleted_at')->find();
+            if ($existing) {
+                Db::name('settings')->where('id', (int) $existing['id'])->update(['setting_value' => $json, 'updated_at' => now()]);
+            } else {
+                Db::name('settings')->insert(['setting_key' => $key, 'setting_value' => $json, 'created_at' => now(), 'updated_at' => now()]);
+            }
+        }
+        return self::all();
+    }
+}
+`,
+
+  'app/validate/SystemSettingsValidate.php': `<?php
+declare(strict_types=1);
+
+namespace app\\validate;
+
+use app\\service\\SystemSettingsService;
+
+class SystemSettingsValidate extends BaseValidate
+{
+    public function forSave(array $input): array
+    {
+        $globalInput = is_array($input['global'] ?? null) ? $input['global'] : [];
+        $maxFileMb = $this->boundInt($globalInput['max_file_size_mb'] ?? 100, 1, 1024, '全局单文件上限需在 1-1024MB 之间');
+        $global = ['enabled' => $this->boolValue($globalInput['enabled'] ?? true), 'max_file_size_mb' => $maxFileMb, 'max_files' => $this->boundInt($globalInput['max_files'] ?? 5, 1, 20, '单次上传数量需在 1-20 之间'), 'hash_dedupe' => $this->boolValue($globalInput['hash_dedupe'] ?? true)];
+
+        $categories = [];
+        $categoriesInput = is_array($input['categories'] ?? null) ? $input['categories'] : [];
+        foreach (SystemSettingsService::CATEGORY_META as $value => $meta) {
+            $item = is_array($categoriesInput[$value] ?? null) ? $categoriesInput[$value] : [];
+            $rawFormats = is_array($item['formats'] ?? null) ? $item['formats'] : $meta['formats'];
+            $formats = [];
+            foreach ($rawFormats as $format) {
+                $format = strtolower(trim((string) $format));
+                if (in_array($format, $meta['formats'], true) && !in_array($format, $formats, true)) $formats[] = $format;
+            }
+            if (empty($formats)) $this->fail($meta['label'] . '至少保留一种允许格式');
+            $categories[$value] = ['enabled' => $this->boolValue($item['enabled'] ?? true), 'formats' => $formats, 'max_size_mb' => $this->boundInt($item['max_size_mb'] ?? $meta['max_size_mb'], 1, $maxFileMb, $meta['label'] . '单文件大小不能超过全局上限')];
+        }
+
+        $maintenanceInput = is_array($input['maintenance'] ?? null) ? $input['maintenance'] : [];
+        $maintenance = ['log_retention_days' => $this->boundInt($maintenanceInput['log_retention_days'] ?? 180, 1, 3650, '日志保留天数需在 1-3650 之间'), 'log_settings_changes' => $this->boolValue($maintenanceInput['log_settings_changes'] ?? true)];
+
+        return [SystemSettingsService::KEY_UPLOAD_GLOBAL => $global, SystemSettingsService::KEY_UPLOAD_CATEGORIES => $categories, SystemSettingsService::KEY_MAINTENANCE => $maintenance];
+    }
+
+    private function boolValue($value): bool
+    {
+        if (is_bool($value)) return $value;
+        return in_array(strtolower((string) $value), ['1', 'true', 'yes', 'on'], true);
+    }
+
+    private function boundInt($value, int $min, int $max, string $message): int
+    {
+        $int = $this->intValue($value);
+        if ($int < $min || $int > $max) $this->fail($message);
+        return $int;
+    }
+}
+`,
+
+  'app/controller/api/SystemSettings.php': `<?php
+declare(strict_types=1);
+
+namespace app\\controller\\api;
+
+use app\\service\\OperationLogger;
+use app\\service\\SystemSettingsService;
+use app\\validate\\SystemSettingsValidate;
+
+class SystemSettings extends \\app\\BaseController
+{
+    public function index()
+    {
+        return $this->success(SystemSettingsService::all());
+    }
+
+    public function upload()
+    {
+        return $this->success(SystemSettingsService::uploadConfig());
+    }
+
+    public function save()
+    {
+        $before = SystemSettingsService::all();
+        $payload = (new SystemSettingsValidate())->forSave(request()->param());
+        $settings = SystemSettingsService::save($payload);
+        if (!empty($before[SystemSettingsService::KEY_MAINTENANCE]['log_settings_changes'])) {
+            OperationLogger::log(request(), 'system_settings.update', 'settings', 0, ['keys' => array_keys($payload)]);
+        }
+        return $this->success($settings, '已保存');
+    }
+}
+`,
+
+  'database/migrations/005_system_settings.sql': `-- 所有项目强制系统设置默认值（2026-12-03）
+INSERT IGNORE INTO \`yc_settings\` (\`setting_key\`, \`setting_value\`, \`created_at\`, \`updated_at\`) VALUES
+('system.upload.global', '{"enabled":true,"max_file_size_mb":100,"max_files":5,"hash_dedupe":true}', NOW(), NOW()),
+('system.upload.categories', '{"image":{"enabled":true,"formats":["jpg","jpeg","png","gif","webp"],"max_size_mb":5},"video":{"enabled":true,"formats":["mp4"],"max_size_mb":100},"audio":{"enabled":true,"formats":["mp3"],"max_size_mb":20},"document":{"enabled":true,"formats":["txt","docx","xlsx","pdf"],"max_size_mb":20}}', NOW(), NOW()),
+('system.maintenance', '{"log_retention_days":180,"log_settings_changes":true}', NOW(), NOW());
+`,
+
+  'resources/admin/src/api/system-settings.api.js': `import { request } from '../utils/request';
+
+export function getSystemSettings() { return request('get', '/api/admin/system-settings'); }
+export function getUploadSettings() { return request('get', '/api/admin/system-settings/upload'); }
+export function saveSystemSettings(payload) { return request('post', '/api/admin/system-settings', payload); }
+`,
+
+  'resources/admin/src/views/system-settings/index.vue': `<template>
+  <PageContainer title="系统设置" description="配置后台运行规则与上传限制">
+    <el-tabs v-model="activeTab">
+      <el-tab-pane label="文件上传" name="upload">
+        <el-form :model="form" label-width="160px" class="settings-form">
+          <div class="section-title">全局上传设置</div>
+          <el-form-item label="允许文件上传"><el-switch v-model="form.global.enabled" /></el-form-item>
+          <el-form-item label="全局单文件上限"><el-input-number v-model="form.global.max_file_size_mb" :min="1" :max="1024" :disabled="!form.global.enabled" /><span class="unit">MB</span></el-form-item>
+          <el-form-item label="单次最多上传"><el-input-number v-model="form.global.max_files" :min="1" :max="20" :disabled="!form.global.enabled" /><span class="unit">个</span></el-form-item>
+          <el-form-item label="相同文件去重"><el-switch v-model="form.global.hash_dedupe" :disabled="!form.global.enabled" /></el-form-item>
+          <div class="section-title">分类上传设置</div>
+          <div class="category-grid">
+            <div v-for="meta in categoryMeta" :key="meta.value" class="category-card">
+              <div class="card-header"><span>{{ meta.label }}</span><el-switch v-model="form.categories[meta.value].enabled" :disabled="!form.global.enabled" /></div>
+              <el-form-item label="允许格式" label-width="86px">
+                <el-checkbox-group v-model="form.categories[meta.value].formats" :disabled="!form.global.enabled || !form.categories[meta.value].enabled">
+                  <el-checkbox v-for="format in meta.formats" :key="format" :value="format">{{ format }}</el-checkbox>
+                </el-checkbox-group>
+              </el-form-item>
+              <el-form-item label="单文件上限" label-width="86px"><el-input-number v-model="form.categories[meta.value].max_size_mb" :min="1" :max="form.global.max_file_size_mb" :disabled="!form.global.enabled || !form.categories[meta.value].enabled" /><span class="unit">MB</span></el-form-item>
+            </div>
+          </div>
+        </el-form>
+      </el-tab-pane>
+      <el-tab-pane label="运行维护" name="maintenance">
+        <el-form :model="form" label-width="180px" class="settings-form">
+          <el-form-item label="日志保留天数"><el-input-number v-model="form.maintenance.log_retention_days" :min="1" :max="3650" /><span class="unit">天</span></el-form-item>
+          <el-form-item label="记录系统设置变更"><el-switch v-model="form.maintenance.log_settings_changes" /></el-form-item>
+          <el-alert type="info" :closable="false" title="日志清理" description="日志保留天数由 log:cleanup 命令读取；禁用分类或格式只影响新上传，不影响已有文件访问。" />
+        </el-form>
+      </el-tab-pane>
+    </el-tabs>
+    <template #footer><el-button type="primary" :loading="saving" @click="save">保存设置</el-button></template>
+  </PageContainer>
+</template>
+<script setup>
+import { onMounted, reactive, ref } from 'vue';
+import { ElMessage } from 'element-plus';
+import PageContainer from '../../components/PageContainer.vue';
+import { getSystemSettings, saveSystemSettings } from '../../api/system-settings.api';
+const categoryMeta = [{ value: 'image', label: '图片', formats: ['jpg', 'jpeg', 'png', 'gif', 'webp'] }, { value: 'video', label: '视频', formats: ['mp4'] }, { value: 'audio', label: '音频', formats: ['mp3'] }, { value: 'document', label: '文档', formats: ['txt', 'docx', 'xlsx', 'pdf'] }];
+const activeTab = ref('upload');
+const saving = ref(false);
+const form = reactive({ global: { enabled: true, max_file_size_mb: 100, max_files: 5, hash_dedupe: true }, categories: { image: { enabled: true, formats: ['jpg', 'jpeg', 'png', 'gif', 'webp'], max_size_mb: 5 }, video: { enabled: true, formats: ['mp4'], max_size_mb: 100 }, audio: { enabled: true, formats: ['mp3'], max_size_mb: 20 }, document: { enabled: true, formats: ['txt', 'docx', 'xlsx', 'pdf'], max_size_mb: 20 } }, maintenance: { log_retention_days: 180, log_settings_changes: true } });
+onMounted(async () => {
+  const res = await getSystemSettings();
+  const data = res.data || {};
+  Object.assign(form.global, data['system.upload.global'] || {});
+  for (const meta of categoryMeta) Object.assign(form.categories[meta.value], (data['system.upload.categories'] || {})[meta.value] || {});
+  Object.assign(form.maintenance, data['system.maintenance'] || {});
+});
+async function save() {
+  saving.value = true;
+  try {
+    await saveSystemSettings({ global: form.global, categories: form.categories, maintenance: form.maintenance });
+    ElMessage.success('已保存');
+  } catch (e) { ElMessage.error(e.message || '保存失败'); }
+  finally { saving.value = false; }
+}
+</script>
+<style scoped>
+.settings-form { max-width: 960px; }
+.section-title { margin: 4px 0 16px; padding-left: 10px; border-left: 3px solid var(--el-color-primary); font-weight: 600; }
+.category-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; width: 100%; }
+.category-card { padding: 16px; border: 1px solid var(--border-color); border-radius: var(--card-radius); background: var(--el-fill-color-lighter); }
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-weight: 600; }
+.unit { margin-left: 8px; color: var(--el-text-color-secondary); }
+.settings-form :deep(.el-input-number) { width: 220px; }
+</style>
+`
 };

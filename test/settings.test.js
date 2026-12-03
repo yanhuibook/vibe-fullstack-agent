@@ -55,7 +55,8 @@ test('profile defines scheduled daily low-stock email and log cleanup', async ()
   assert.match(emailTask.behavior, /stock_quantity <= warning_threshold/);
   const cleanupTask = tasks.find((task) => task.name === 'operation-log-cleanup');
   assert.ok(cleanupTask);
-  assert.match(cleanupTask.command, /php think operation-log:cleanup/);
+  assert.match(cleanupTask.command, /php think log:cleanup/);
+  assert.match(cleanupTask.behavior, /system\.maintenance\.log_retention_days/);
 });
 
 test('profile keeps SMTP credentials out of the repository', async () => {

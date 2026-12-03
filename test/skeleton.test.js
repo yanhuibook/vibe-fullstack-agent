@@ -23,6 +23,8 @@ Route::group('api/admin', function () {
     Route::get('news-categories', [Auth::class, 'me']);
     Route::get('news', [Auth::class, 'me']);
     Route::get('files', [Auth::class, 'me']);
+    Route::get('logs', [Auth::class, 'me']);
+    Route::get('system-settings', [Auth::class, 'me']);
 })->middleware([AdminAuth::class])->completeMatch();
 `
     },
@@ -31,7 +33,9 @@ Route::group('api/admin', function () {
       content: `export default { routes: [
   { path: 'news-categories' },
   { path: 'news' },
-  { path: 'files' }
+  { path: 'files' },
+  { path: 'logs' },
+  { path: 'system-settings' }
 ] };\n`
     },
     {
@@ -351,7 +355,7 @@ test('Vue 插值不被误判为模板占位符', () => {
   assert.ok(!problems.some((p) => p.includes('未渲染的模板占位符')), problems.join('\n'));
 });
 
-test('所有项目强制注入新闻分类、新闻管理和文件管理', async () => {
+test('所有项目强制注入新闻分类、新闻管理、文件管理、日志管理和系统设置', async () => {
   const fs = await import('node:fs/promises');
   const path = await import('node:path');
   const { fileURLToPath } = await import('node:url');
@@ -370,7 +374,19 @@ test('所有项目强制注入新闻分类、新闻管理和文件管理', async
     'resources/admin/src/views/news-categories/index.vue',
     'resources/admin/src/views/news/index.vue',
     'resources/admin/src/views/news/form.vue',
-    'resources/admin/src/views/files/index.vue'
+    'resources/admin/src/views/files/index.vue',
+    'app/controller/api/Log.php',
+    'app/model/OperationLog.php',
+    'app/command/OperationLogCleanup.php',
+    'database/migrations/004_operation_logs.sql',
+    'resources/admin/src/api/log.api.js',
+    'resources/admin/src/views/logs/index.vue',
+    'app/controller/api/SystemSettings.php',
+    'app/service/SystemSettingsService.php',
+    'app/validate/SystemSettingsValidate.php',
+    'database/migrations/005_system_settings.sql',
+    'resources/admin/src/api/system-settings.api.js',
+    'resources/admin/src/views/system-settings/index.vue'
   ]) {
     assert.ok(rel in SKELETON_FILES, `核心骨架缺少强制栏目文件 ${rel}`);
   }
@@ -380,14 +396,29 @@ test('所有项目强制注入新闻分类、新闻管理和文件管理', async
     assert.ok(migration.includes(table), `迁移缺少表 ${table}`);
   }
 
+  const logMigration = SKELETON_FILES['database/migrations/004_operation_logs.sql'];
+  assert.ok(logMigration.includes('yc_operation_logs'), '迁移缺少表 yc_operation_logs');
+
+  const settingsMigration = SKELETON_FILES['database/migrations/005_system_settings.sql'];
+  for (const key of ['system.upload.global', 'system.upload.categories', 'system.maintenance']) {
+    assert.ok(settingsMigration.includes(key), `迁移缺少设置 ${key}`);
+  }
+
   const service = SKELETON_FILES['app/service/FileService.php'];
   for (const category of ["'image'", "'video'", "'audio'", "'document'"]) {
     assert.ok(service.includes(category), `文件管理缺少分类 ${category}`);
   }
+  for (const needle of ['SystemSettingsService::categoryOptions()', 'KEY_UPLOAD_GLOBAL', 'mimeForExt', 'hash_dedupe']) {
+    assert.ok(service.includes(needle), `FileService 必须接入系统设置：${needle}`);
+  }
+
+  for (const rel of ['app/controller/api/News.php', 'app/controller/api/NewsCategory.php', 'app/controller/api/File.php']) {
+    assert.ok(SKELETON_FILES[rel].includes('OperationLogger::log'), `${rel} 必须写入操作日志`);
+  }
 
   const routeProfile = await fs.readFile(path.join(root, 'src/templates/route/profile.json'), 'utf8');
   const viewProfile = await fs.readFile(path.join(root, 'src/templates/view/profile.json'), 'utf8');
-  for (const needle of ['news-categories', "'news'", 'files']) {
+  for (const needle of ['news-categories', "'news'", 'files', 'logs', 'system-settings']) {
     assert.ok(routeProfile.includes(needle), `默认路由模板缺少 ${needle}`);
     assert.ok(viewProfile.includes(needle), `默认菜单模板缺少 ${needle}`);
   }

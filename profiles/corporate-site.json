@@ -50,6 +50,13 @@
       "component_library": "Element Plus 2.13.2",
       "route_prefix": "/admin",
       "api_prefix": "/api/admin",
+      "mandatory_modules": [
+        "news categories",
+        "news management",
+        "file management",
+        "log management",
+        "system settings (upload format/size rules and log retention)"
+      ],
       "build": {
         "source_dir": "resources/admin; SPA source must live outside the web root, never under public/",
         "entry_html": "resources/admin/index.html must reference ./src/main.js as a relative path",

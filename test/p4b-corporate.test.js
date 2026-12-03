@@ -211,11 +211,13 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   const menuIcons = byPath.get('resources/admin/src/utils/menuIcons.js');
   assert.ok(menuIcons && menuIcons.includes('resolveMenuIcon') && menuIcons.includes('settings: Tools'), '图标兜底必须为站点设置提供可见图标');
   assert.ok(menuIcons.includes('files: FolderOpened'), '图标兜底必须为文件管理提供可见图标');
+  assert.ok(menuIcons.includes('logs: Tickets'), '图标兜底必须为日志管理提供可见图标');
+  assert.ok(menuIcons.includes("'system-settings': Setting"), '图标兜底必须为系统设置提供可见图标');
   assert.ok(layout.includes('.admin-menu .el-menu-item .el-icon svg'), '菜单图标必须有尺寸与显示兜底样式');
 
   const routerJs = byPath.get('resources/admin/src/router.js');
   assert.ok(routerJs.includes("from '@element-plus/icons-vue'"), '路由必须引入真实图标组件');
-  for (const route of ['dashboard', 'news', 'categories', 'products', 'cases', 'files', 'settings', 'users']) {
+  for (const route of ['dashboard', 'news', 'categories', 'products', 'cases', 'files', 'logs', 'settings', 'system-settings', 'users']) {
     assert.ok(routerJs.includes(`path: '${route}'`), `路由缺少 ${route}`);
   }
   for (const route of ['news/create', 'news/edit/:id', 'products/create', 'products/edit/:id']) {
@@ -333,8 +335,9 @@ test('企业官网 schema 含 deleted_at 且 SettingService 用 setting_key（�
   const { files: skeletonFiles } = module.injectSkeleton([{ path: 'README.md', content: '# Demo' }]);
   const schema = skeletonFiles.find((file) => file.path === 'database/schema.sql');
   assert.ok(schema, '骨架应固化 database/schema.sql');
-  assert.equal((schema.content.match(/deleted_at/g) || []).length, 11, '11 张表都必须有 deleted_at（BaseModel SoftDelete）');
+  assert.equal((schema.content.match(/deleted_at/g) || []).length, 12, '12 张表都必须有 deleted_at（BaseModel SoftDelete）');
   assert.match(schema.content, /yc_files/, 'schema 必须包含文件资源表 yc_files');
+  assert.match(schema.content, /yc_operation_logs/, 'schema 必须包含操作日志表 yc_operation_logs');
   assert.ok(!/\$row\['key'\]/.test(schema.content), 'schema 不应出现 key 字段');
 
   const { files: rendered } = await injectTemplates([{ path: 'README.md', content: '# Demo' }], appRoot, preset.templatesDir);
@@ -464,8 +467,8 @@ test('企业官网文件管理必须覆盖四类资源、统一上传和引用�
   for (const category of ["'image'", "'video'", "'audio'", "'document'"]) {
     assert.ok(service.includes(category), `FileService 缺少分类 ${category}`);
   }
-  for (const ext of ['mp4', 'mp3', 'txt', 'docx', 'xlsx', 'pdf']) {
-    assert.ok(service.includes(ext), `FileService 缺少扩展名 ${ext}`);
+  for (const needle of ['SystemSettingsService::categoryOptions()', 'SystemSettingsService::categoryConfig(', 'SystemSettingsService::mimeForExt(', 'KEY_UPLOAD_GLOBAL', 'hash_dedupe']) {
+    assert.ok(service.includes(needle), `FileService 必须按系统设置校验上传：${needle}`);
   }
   assert.ok(service.includes('isReferenced') && service.includes('cover_image') && service.includes('content'), '删除文件必须检查正文与封面引用');
   assert.ok(service.includes('random_bytes(16)') && service.includes("md5_file"), '上传必须随机文件名并支持 hash 去重');
@@ -509,4 +512,92 @@ test('企业官网仪表盘必须使用带令牌样式的统计卡片', async ()
   assert.ok(dashboard.includes('--stat-color') && dashboard.includes('--stat-soft'), '统计卡片必须使用统一配色变量');
   assert.ok(dashboard.includes('var(--card-radius)') && dashboard.includes('var(--card-shadow)'), '统计卡片必须复用后台卡片令牌');
   assert.ok(!dashboard.includes('<div class="card"><div class="card-body">'), '仪表盘不得保留无样式的旧卡片结构');
+});
+
+test('企业官网必须自带日志管理并写入关键操作', async () => {
+  const preset = await loadPreset(appRoot, 'corporate-site');
+  const module = await loadSkeletonModule(preset);
+  const { files } = module.injectSkeleton([{ path: 'README.md', content: '# Demo' }]);
+  const byPath = new Map(files.map((file) => [file.path, file.content]));
+
+  for (const rel of [
+    'app/controller/api/Log.php',
+    'app/model/OperationLog.php',
+    'app/command/OperationLogCleanup.php',
+    'database/migrations/004_operation_logs.sql',
+    'resources/admin/src/api/log.api.js',
+    'resources/admin/src/views/logs/index.vue'
+  ]) {
+    assert.ok(byPath.has(rel), `企业官网缺少日志管理文件：${rel}`);
+  }
+
+  assert.ok(byPath.get('route/app.php').includes("Route::get('logs', [ApiLog::class, 'index'])"), '企业官网缺少日志管理 API 路由');
+  assert.match(byPath.get('database/schema.sql').content || byPath.get('database/schema.sql'), /yc_operation_logs/, '企业官网 schema 必须包含操作日志表');
+  assert.ok(byPath.get('config/console.php').includes('log:cleanup'), '企业官网必须注册日志清理命令');
+
+  const logView = byPath.get('resources/admin/src/views/logs/index.vue');
+  assert.ok(logView.includes('日志管理') && logView.includes('操作人') && logView.includes('操作时间'), '日志页面必须展示完整字段');
+  assert.ok(logView.includes('keyword') && logView.includes('start_date') && logView.includes('PaginationBar'), '日志页面必须支持搜索、日期筛选与分页');
+  assert.ok(logView.includes('<el-form inline') && logView.includes('log-search') && logView.includes('log-date'), '日志搜索项必须使用 inline 表单并有间距/宽度样式');
+
+  for (const rel of [
+    'app/controller/api/News.php',
+    'app/controller/api/Product.php',
+    'app/controller/api/CaseController.php',
+    'app/controller/api/File.php',
+    'app/controller/api/User.php'
+  ]) {
+    assert.ok(byPath.get(rel).includes('OperationLogger::log'), `${rel} 必须写入操作日志`);
+  }
+});
+
+test('企业官网必须自带系统设置并让上传规则真正生效', async () => {
+  const preset = await loadPreset(appRoot, 'corporate-site');
+  const module = await loadSkeletonModule(preset);
+  const { files } = module.injectSkeleton([{ path: 'README.md', content: '# Demo' }]);
+  const byPath = new Map(files.map((file) => [file.path, file.content]));
+
+  for (const rel of [
+    'app/controller/api/SystemSettings.php',
+    'app/service/SystemSettingsService.php',
+    'app/validate/SystemSettingsValidate.php',
+    'database/migrations/005_system_settings.sql',
+    'resources/admin/src/api/system-settings.api.js',
+    'resources/admin/src/views/system-settings/index.vue'
+  ]) {
+    assert.ok(byPath.has(rel), `企业官网缺少系统设置文件：${rel}`);
+  }
+
+  const routePhp = byPath.get('route/app.php');
+  for (const needle of [
+    "Route::get('system-settings', [SystemSettings::class, 'index'])",
+    "Route::get('system-settings/upload', [SystemSettings::class, 'upload'])",
+    "Route::post('system-settings', [SystemSettings::class, 'save'])"
+  ]) {
+    assert.ok(routePhp.includes(needle), `路由缺少系统设置接口：${needle}`);
+  }
+  assert.ok(byPath.get('resources/admin/src/router.js').includes("path: 'system-settings'"), '后台缺少系统设置菜单路由');
+
+  const settingsMigration = byPath.get('database/migrations/005_system_settings.sql');
+  for (const key of ['system.upload.global', 'system.upload.categories', 'system.maintenance']) {
+    assert.ok(settingsMigration.includes(key), `系统设置迁移缺少 ${key}`);
+  }
+
+  const service = byPath.get('app/service/SystemSettingsService.php');
+  assert.ok(service.includes('KEY_UPLOAD_GLOBAL') && service.includes('KEY_UPLOAD_CATEGORIES') && service.includes('KEY_MAINTENANCE'), '系统设置服务必须提供三类配置键');
+  assert.ok(service.includes('categoryOptions') && service.includes('mimeForExt'), '系统设置服务必须提供上传配置读取方法');
+
+  const uploadService = byPath.get('app/service/FileService.php');
+  for (const needle of ['SystemSettingsService::categoryOptions()', 'SystemSettingsService::categoryConfig(', 'SystemSettingsService::mimeForExt(', 'KEY_UPLOAD_GLOBAL', 'hash_dedupe']) {
+    assert.ok(uploadService.includes(needle), `上传服务必须读取系统设置：${needle}`);
+  }
+
+  const settingsView = byPath.get('resources/admin/src/views/system-settings/index.vue');
+  assert.ok(settingsView.includes('文件上传') && settingsView.includes('允许格式') && settingsView.includes('单文件上限'), '系统设置页必须可配置上传格式与大小');
+  assert.ok(settingsView.includes('log_retention_days') && settingsView.includes('log_settings_changes'), '系统设置页必须可配置日志保留与记录开关');
+
+  const cleanup = byPath.get('app/command/OperationLogCleanup.php');
+  assert.ok(cleanup.includes('SystemSettingsService::KEY_MAINTENANCE') && cleanup.includes('log_retention_days'), '日志清理必须读取系统设置中的保留天数');
+  const controller = byPath.get('app/controller/api/SystemSettings.php');
+  assert.ok(controller.includes("['log_settings_changes']"), '系统设置保存必须受记录开关控制');
 });

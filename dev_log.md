@@ -1561,3 +1561,24 @@ v0.9（MCP 落地：D4 部分实施）
 - 文档同步：`init-prompt.md`、warehouse profile、`FRONTEND-CONTRACT.md` §8.5、`AI-CODE-DISCIPLINE.md` §4.12、`CODEBUDDY.md`、`NEW-SESSION-PROMPT.md`、`HANDOFF-2026-12-03-RUNTIME-CLOSED.md` 均改为“所有项目强制三栏目”。
 - 验收：`node --test test/*.test.js` **125/125 fail=0**（新增“所有项目强制注入三栏目”专项）；`node --check src/skeleton.content.js`、`node --check src/skeleton.js` 通过；`node scripts/build-skeleton-public.js --check` 29 条逐字节一致；lint 0。
 - 边界：未改 `yun_cang` 业务代码，未 git commit/push/reset。
+
+### 19.65 日志管理加入 corporate-site-full 与所有新项目（2026-12-03）
+
+- 用户决策：`yun_cang` 里的“日志管理”必须在 `corporate-site-full` 中存在，并作为以后所有新建项目的强制栏目固化下来。
+- 内核落地：`src/skeleton.content.js` 新增 `app/controller/api/Log.php`、`app/model/OperationLog.php`、`app/command/OperationLogCleanup.php`、`database/migrations/004_operation_logs.sql`、`resources/admin/src/api/log.api.js`、`resources/admin/src/views/logs/index.vue`；`src/skeleton.js` 将它们加入 `REQUIRED_FILES` 并强制校验 `logs` API/菜单。
+- 写入闭环：通用新闻分类、新闻、文件控制器与企业官网新闻/产品/案例/文件/用户/站点设置控制器统一调用 `OperationLogger::log()`；日志页面支持关键词、动作、管理员、日期范围筛选和分页。
+- 企业官网实例：新增日志控制器、模型、清理命令、迁移、API、页面；`route/app.php` 加 `logs` 接口，`router.js` 与 `menuIcons.js` 加“日志管理 / Tickets”，`schema.sql` 加 `yc_operation_logs`，`config/console.php` 注册 `log:cleanup`。
+- 固化同步：`skeleton.corporate.js` 对应 route/router/menuIcons/schema/console/控制器模板同步；`init-prompt.md`、`init-prompt-corporate.md`、`FRONTEND-CONTRACT.md`、`AI-CODE-DISCIPLINE.md`、`CODEBUDDY.md`、`NEW-SESSION-PROMPT.md`、`HANDOFF-2026-12-03-RUNTIME-CLOSED.md`、warehouse profile 全部改为四栏目强制基线。
+- UI 收口：日志管理搜索区从裸控件改为与其他栏目一致的 `el-form inline` + `el-form-item` 布局，补充关键词/动作/管理员/日期选择器宽度和 20px 水平间距；实例与全局骨架同步。
+- 验收：`php -l` 日志相关及被改控制器全部通过；`node --check` 三个骨架文件通过；`node --test test/*.test.js` **126/126 fail=0**（新增企业官网日志管理专项、全局四栏目专项）；`node scripts/build-skeleton-public.js --check` 29 条逐字节一致；契约与前台 build 见会话最终验收；lint 0。
+- 边界：未改 `yun_cang` 业务代码，未 git commit/push/reset。
+
+### 19.66 系统设置栏目与上传规则单一来源（2026-12-03）
+
+- 用户决策：新增“系统设置”栏目，集中维护文件上传设置（格式、大小等），并作为第五个强制栏目固化到以后所有新建项目。
+- 实例落地：`corporate-site-full` 新增 `SystemSettingsService`、`SystemSettingsValidate`、`api/SystemSettings`、`005_system_settings.sql`、`system-settings.api.js`、`views/system-settings/index.vue`；`route/app.php`、`router.js`、`menuIcons.js` 加入系统设置路由/菜单/`Setting` 图标。设置采用 `yc_settings` 三个 JSON 键：`system.upload.global`、`system.upload.categories`、`system.maintenance`，不新增复杂业务表。
+- 规则生效：`FileService` 改为读取系统设置，校验上传总开关、分类启用、扩展名白名单、精确 MIME、分类/全局大小取小值与 hash 去重；文件管理页和 `FilePicker` 的分类与 `accept` 改从 `GET /api/admin/files/categories` 读取，不再以页面硬编码白名单为准。
+- 日志联动：`log:cleanup` 改读 `system.maintenance.log_retention_days`（默认 180）；系统设置保存是否写 `OperationLogger` 由 `log_settings_changes` 控制，使用保存前配置判断，可记录“关闭记录”这一变更本身。
+- 固化：`src/skeleton.content.js` 新增系统设置全套模板并同步通用 `FileService`；`src/skeleton.js` 将系统设置文件加入 `REQUIRED_FILES` 并强制路由/菜单包含 `system-settings`；`src/skeleton.corporate.js` 的 `CORPORATE_FILE_SERVICE` 同步改为系统设置驱动，并补齐企业官网 route/router/menuIcons；默认 route/view 模板、契约、纪律、CODEBUDDY、新会话提示词、交接清单、两个 init prompt、两个 profile 全部改为五栏目基线。
+- 验收：`node --test test/*.test.js` **127/127 fail=0**（新增系统设置全局专项与企业官网系统设置专项）；6 份修改 PHP `php -l` 全部通过；3 个骨架 `node --check` 通过；`node scripts/build-skeleton-public.js --check` 29 条逐字节一致；契约校验 41 源文件通过；`npm run build` 成功（1536 modules，仅既有 chunk 体积警告）；改动 lint 0 错误。数据库迁移未代执行，需运行 `cd D:\software\corporate-site-full; php think migrate` 建 `yc_operation_logs` 与系统设置默认行。
+- 边界：未改 `yun_cang` 业务代码，未 git commit/push/reset。

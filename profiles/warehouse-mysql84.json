@@ -188,6 +188,19 @@
       "admin_menu": "文件管理",
       "required": true
     },
+    "log_management": {
+      "scope": ["list", "search by keyword", "filter by action", "filter by admin", "filter by date range", "pagination"],
+      "table": "yc_operation_logs",
+      "admin_menu": "日志管理",
+      "required": true
+    },
+    "system_settings": {
+      "scope": ["upload enable switch", "global single-file size limit", "max files per upload", "hash dedupe", "per-category enabled state", "per-category formats", "per-category size limit", "log retention days", "log settings changes", "save"],
+      "table": "yc_settings",
+      "keys": ["system.upload.global", "system.upload.categories", "system.maintenance"],
+      "admin_menu": "系统设置",
+      "required": true
+    },
     "inventory": [
       "show current stock",
       "configurable low-stock threshold",
@@ -224,7 +237,8 @@
       "operation_logs",
       "news_categories",
       "news",
-      "files"
+      "files",
+      "operation_logs"
     ],
     "product_fields": [
       "id",
@@ -326,8 +340,8 @@
     {
       "name": "operation-log-cleanup",
       "time": "03:00 local",
-      "command": "php think operation-log:cleanup",
-      "behavior": "delete operation_logs rows older than operation_log_retention_days; default 90 days"
+      "command": "php think log:cleanup",
+      "behavior": "delete operation_logs rows older than system.maintenance.log_retention_days; default 180 days"
     }
   ],
   "mail": {

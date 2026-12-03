@@ -155,6 +155,7 @@ return [
         'migrate' => app\\command\\Migrate::class,
         'rule:scan' => app\\command\\RuleScan::class,
         'rule:grant' => app\\command\\RuleGrant::class,
+        'log:cleanup' => app\\command\\OperationLogCleanup::class,
     ],
 ];
 `;
@@ -567,6 +568,7 @@ declare(strict_types=1);
 
 namespace app\\controller\\api;
 
+use app\\service\\OperationLogger;
 use app\\validate\\NewsValidate;
 use think\\facade\\Db;
 
@@ -594,6 +596,7 @@ class News extends \\app\\BaseController
             'status'      => (string) ($data['status'] ?? 'draft'),
             'created_at'  => date('Y-m-d H:i:s'),
         ]);
+        OperationLogger::log(request(), 'news.create', 'news', (int) $id, ['title' => (string) ($data['title'] ?? '')]);
         return json(['code' => 0, 'data' => ['id' => $id]]);
     }
 
@@ -609,12 +612,14 @@ class News extends \\app\\BaseController
             'status'      => (string) ($data['status'] ?? 'draft'),
             'updated_at'  => date('Y-m-d H:i:s'),
         ]);
+        OperationLogger::log(request(), 'news.update', 'news', (int) $id, ['title' => (string) ($data['title'] ?? '')]);
         return json(['code' => 0, 'message' => 'ok']);
     }
 
     public function delete($id)
     {
         Db::name('news')->where('id', (int) $id)->update(['deleted_at' => date('Y-m-d H:i:s')]);
+        OperationLogger::log(request(), 'news.delete', 'news', (int) $id, ['id' => (int) $id]);
         return json(['code' => 0, 'message' => 'ok']);
     }
 }
@@ -625,6 +630,7 @@ declare(strict_types=1);
 
 namespace app\\controller\\api;
 
+use app\\service\\OperationLogger;
 use app\\validate\\ProductValidate;
 use think\\facade\\Db;
 
@@ -652,6 +658,7 @@ class Product extends \\app\\BaseController
             'status'     => (string) ($data['status'] ?? 'on_sale'),
             'created_at' => date('Y-m-d H:i:s'),
         ]);
+        OperationLogger::log(request(), 'product.create', 'product', (int) $id, ['name' => (string) ($data['name'] ?? '')]);
         return json(['code' => 0, 'data' => ['id' => $id]]);
     }
 
@@ -667,12 +674,14 @@ class Product extends \\app\\BaseController
             'status'     => (string) ($data['status'] ?? 'on_sale'),
             'updated_at' => date('Y-m-d H:i:s'),
         ]);
+        OperationLogger::log(request(), 'product.update', 'product', (int) $id, ['name' => (string) ($data['name'] ?? '')]);
         return json(['code' => 0, 'message' => 'ok']);
     }
 
     public function delete($id)
     {
         Db::name('products')->where('id', (int) $id)->update(['deleted_at' => date('Y-m-d H:i:s')]);
+        OperationLogger::log(request(), 'product.delete', 'product', (int) $id, ['id' => (int) $id]);
         return json(['code' => 0, 'message' => 'ok']);
     }
 }
@@ -683,6 +692,7 @@ declare(strict_types=1);
 
 namespace app\\controller\\api;
 
+use app\\service\\OperationLogger;
 use app\\validate\\CaseValidate;
 use think\\facade\\Db;
 
@@ -710,6 +720,7 @@ class CaseController extends \\app\\BaseController
             'status'     => (string) ($data['status'] ?? 'published'),
             'created_at' => date('Y-m-d H:i:s'),
         ]);
+        OperationLogger::log(request(), 'case.create', 'case', (int) $id, ['title' => (string) ($data['title'] ?? '')]);
         return json(['code' => 0, 'data' => ['id' => $id]]);
     }
 
@@ -725,12 +736,14 @@ class CaseController extends \\app\\BaseController
             'status'     => (string) ($data['status'] ?? 'published'),
             'updated_at' => date('Y-m-d H:i:s'),
         ]);
+        OperationLogger::log(request(), 'case.update', 'case', (int) $id, ['title' => (string) ($data['title'] ?? '')]);
         return json(['code' => 0, 'message' => 'ok']);
     }
 
     public function delete($id)
     {
         Db::name('cases')->where('id', (int) $id)->update(['deleted_at' => date('Y-m-d H:i:s')]);
+        OperationLogger::log(request(), 'case.delete', 'case', (int) $id, ['id' => (int) $id]);
         return json(['code' => 0, 'message' => 'ok']);
     }
 }
@@ -854,6 +867,7 @@ declare(strict_types=1);
 
 namespace app\\controller\\api;
 
+use app\\service\\OperationLogger;
 use think\\facade\\Db;
 
 class User extends \\app\\BaseController
@@ -892,6 +906,7 @@ class User extends \\app\\BaseController
             'created_at'    => date('Y-m-d H:i:s'),
         ]);
         $this->syncRoles($id, is_array($roleIds) ? $roleIds : []);
+        OperationLogger::log(request(), 'user.create', 'admin', $id, ['username' => $username]);
         return json(['code' => 0, 'data' => ['id' => $id]]);
     }
 
@@ -911,6 +926,7 @@ class User extends \\app\\BaseController
             'updated_at' => date('Y-m-d H:i:s'),
         ]);
         $this->syncRoles($id, is_array($roleIds) ? $roleIds : []);
+        OperationLogger::log(request(), 'user.update', 'admin', $id, ['username' => $username]);
         return json(['code' => 0, 'message' => 'ok']);
     }
 
@@ -924,6 +940,7 @@ class User extends \\app\\BaseController
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
             'updated_at'    => date('Y-m-d H:i:s'),
         ]);
+        OperationLogger::log(request(), 'user.password.reset', 'admin', (int) $id, ['id' => (int) $id]);
         return json(['code' => 0, 'message' => 'ok']);
     }
 
@@ -932,6 +949,7 @@ class User extends \\app\\BaseController
         $id = (int) $id;
         Db::name('admins')->where('id', $id)->update(['deleted_at' => date('Y-m-d H:i:s')]);
         Db::name('admin_role')->where('admin_id', $id)->delete();
+        OperationLogger::log(request(), 'user.delete', 'admin', $id, ['id' => $id]);
         return json(['code' => 0, 'message' => 'ok']);
     }
 
@@ -967,10 +985,12 @@ use app\\controller\\api\\Auth;
 use app\\controller\\api\\CaseController as ApiCase;
 use app\\controller\\api\\Dashboard;
 use app\\controller\\api\\File as ApiFile;
+use app\\controller\\api\\Log as ApiLog;
 use app\\controller\\api\\News as ApiNews;
 use app\\controller\\api\\NewsCategory;
 use app\\controller\\api\\Product as ApiProduct;
 use app\\controller\\api\\Settings;
+use app\\controller\\api\\SystemSettings;
 use app\\controller\\api\\User as ApiUser;
 use app\\middleware\\AdminAuth;
 use think\\facade\\Route;
@@ -1028,18 +1048,24 @@ Route::group('api/admin', function () {
     Route::get('settings', [Settings::class, 'index']);
     Route::post('settings', [Settings::class, 'save']);
 
+    Route::get('system-settings', [SystemSettings::class, 'index']);
+    Route::get('system-settings/upload', [SystemSettings::class, 'upload']);
+    Route::post('system-settings', [SystemSettings::class, 'save']);
+
     Route::get('users', [ApiUser::class, 'index']);
     Route::get('roles', [ApiUser::class, 'roles']);
     Route::post('users', [ApiUser::class, 'store']);
     Route::put('users/<id>', [ApiUser::class, 'update']);
     Route::post('users/<id>/password', [ApiUser::class, 'resetPassword']);
     Route::delete('users/<id>', [ApiUser::class, 'delete']);
+
+    Route::get('logs', [ApiLog::class, 'index']);
 })->middleware([AdminAuth::class])->completeMatch();
 `;
 
 /** 企业官网后台路由：在六项基础上加用户管理。 */
 const CORPORATE_ROUTER = `import { createRouter, createWebHistory } from 'vue-router';
-import { Odometer, Document, Files, FolderOpened, Goods, Picture, Tools, User } from '@element-plus/icons-vue';
+import { Odometer, Document, Files, FolderOpened, Goods, Picture, Setting, Tickets, Tools, User } from '@element-plus/icons-vue';
 import { me } from './api/auth.api';
 import { setCsrfToken } from './utils/request';
 import { setCurrentAdmin } from './utils/admin';
@@ -1062,7 +1088,9 @@ const routes = [
       { path: 'cases', component: () => import('./views/cases/index.vue'), meta: { title: '案例管理', icon: Picture } },
       { path: 'files', component: () => import('./views/files/index.vue'), meta: { title: '文件管理', icon: FolderOpened } },
       { path: 'settings', component: () => import('./views/settings/index.vue'), meta: { title: '站点设置', icon: Tools } },
-      { path: 'users', component: () => import('./views/users/index.vue'), meta: { title: '用户管理', icon: User } }
+      { path: 'system-settings', component: () => import('./views/system-settings/index.vue'), meta: { title: '系统设置', icon: Setting } },
+      { path: 'users', component: () => import('./views/users/index.vue'), meta: { title: '用户管理', icon: User } },
+      { path: 'logs', component: () => import('./views/logs/index.vue'), meta: { title: '日志管理', icon: Tickets } }
     ]
   }
 ];
@@ -1509,9 +1537,9 @@ async function save() {
 `;
 
 /** 菜单图标兜底：meta.icon 优先，路径映射其次，最后统一 Document。 */
-const CORPORATE_MENU_ICONS = `import { Odometer, Document, Files, FolderOpened, Goods, Picture, Tools, User } from '@element-plus/icons-vue';
+const CORPORATE_MENU_ICONS = `import { Odometer, Document, Files, FolderOpened, Goods, Picture, Setting, Tickets, Tools, User } from '@element-plus/icons-vue';
 
-const ICONS = { dashboard: Odometer, news: Document, categories: Files, products: Goods, cases: Picture, files: FolderOpened, settings: Tools, users: User };
+const ICONS = { dashboard: Odometer, news: Document, categories: Files, products: Goods, cases: Picture, files: FolderOpened, settings: Tools, 'system-settings': Setting, users: User, logs: Tickets };
 
 export function resolveMenuIcon(item) {
   const icon = item?.meta?.icon;
@@ -2025,6 +2053,22 @@ CREATE TABLE IF NOT EXISTS \`yc_files\` (
   KEY \`idx_files_created\` (\`created_at\`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文件资源库';
 
+CREATE TABLE IF NOT EXISTS \`yc_operation_logs\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`admin_id\` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '操作管理员ID',
+  \`action\` VARCHAR(100) NOT NULL COMMENT '操作动作',
+  \`target_type\` VARCHAR(50) DEFAULT NULL COMMENT '对象类型',
+  \`target_id\` BIGINT UNSIGNED DEFAULT NULL COMMENT '对象ID',
+  \`detail\` TEXT COMMENT '操作摘要JSON',
+  \`ip\` VARCHAR(64) DEFAULT NULL,
+  \`created_at\` DATETIME DEFAULT NULL,
+  \`updated_at\` DATETIME DEFAULT NULL,
+  \`deleted_at\` DATETIME DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  KEY \`idx_operation_logs_admin\` (\`admin_id\`),
+  KEY \`idx_operation_logs_created\` (\`created_at\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='后台操作日志';
+
 CREATE TABLE IF NOT EXISTS \`yc_settings\` (
   \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   \`setting_key\` VARCHAR(100) NOT NULL,
@@ -2287,13 +2331,6 @@ class FileService extends ContentService
     protected string $table = 'files';
     protected string $alias = 'f';
 
-    private const CATEGORIES = [
-        'image' => ['label' => '图片', 'dir' => 'images', 'ext' => ['jpg', 'jpeg', 'png', 'gif', 'webp'], 'mime' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], 'max_size' => 5242880, 'accept' => '.jpg,.jpeg,.png,.gif,.webp,image/*'],
-        'video' => ['label' => '视频', 'dir' => 'videos', 'ext' => ['mp4'], 'mime' => ['video/mp4'], 'max_size' => 104857600, 'accept' => '.mp4,video/mp4'],
-        'audio' => ['label' => '音频', 'dir' => 'audios', 'ext' => ['mp3'], 'mime' => ['audio/mpeg', 'audio/mp3'], 'max_size' => 20971520, 'accept' => '.mp3,audio/mpeg'],
-        'document' => ['label' => '文档', 'dir' => 'documents', 'ext' => ['txt', 'docx', 'xlsx', 'pdf'], 'mime' => ['text/plain', 'application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'], 'max_size' => 20971520, 'accept' => '.txt,.docx,.xlsx,.pdf'],
-    ];
-
     protected array $filterRules = [
         'keyword' => ['field' => 'f.original_name', 'type' => 'like'],
         'category' => ['field' => 'f.category', 'type' => 'enum', 'values' => ['image', 'video', 'audio', 'document']],
@@ -2305,11 +2342,7 @@ class FileService extends ContentService
 
     public function categories(): array
     {
-        $result = [];
-        foreach (self::CATEGORIES as $value => $config) {
-            $result[] = ['value' => $value, 'label' => $config['label'], 'accept' => $config['accept'], 'max_size' => $config['max_size'], 'ext' => $config['ext']];
-        }
-        return $result;
+        return SystemSettingsService::categoryOptions();
     }
 
     public function upload($file, string $category, int $uploaderId): array
@@ -2317,27 +2350,38 @@ class FileService extends ContentService
         if (!$file instanceof UploadedFile || !$file->isValid()) {
             throw ApiException::param('请选择有效的上传文件');
         }
+        $global = SystemSettingsService::all()[SystemSettingsService::KEY_UPLOAD_GLOBAL];
+        if (!$global['enabled']) {
+            throw ApiException::param('系统已关闭文件上传');
+        }
         $originalName = basename((string) $file->getOriginalName());
         $ext = strtolower((string) pathinfo($originalName, PATHINFO_EXTENSION));
         $category = $this->resolveCategory($category, $ext);
-        $config = self::CATEGORIES[$category];
-        if (!in_array($ext, $config['ext'], true)) {
-            throw ApiException::param($config['label'] . '仅支持：' . implode('、', $config['ext']));
+        $config = SystemSettingsService::categoryConfig($category);
+        if (!$config) {
+            throw ApiException::param('文件分类已停用：' . $category);
+        }
+        if (!in_array($ext, $config['formats'], true)) {
+            throw ApiException::param($config['label'] . '仅支持：' . implode('、', $config['formats']));
         }
         $mime = strtolower(strtok((string) $file->getMime(), ';') ?: '');
-        if (!in_array($mime, $config['mime'], true)) {
+        $expectedMime = SystemSettingsService::mimeForExt($category, $ext);
+        if ($expectedMime === '' || $mime !== $expectedMime) {
             throw ApiException::param('文件类型与扩展名不匹配');
         }
+        $maxSize = min((int) $config['max_size'], (int) $global['max_file_size_mb'] * 1048576);
         $size = (int) $file->getSize();
-        if ($size <= 0 || $size > $config['max_size']) {
+        if ($size <= 0 || $size > $maxSize) {
             throw ApiException::param('文件过大或内容为空');
         }
         $hash = md5_file($file->getRealPath());
         if ($hash === false) {
             throw ApiException::param('无法读取文件内容');
         }
-        $existing = Db::name($this->table)->where('hash', $hash)->whereNull('deleted_at')->find();
-        if ($existing) return $existing->toArray();
+        if ($global['hash_dedupe']) {
+            $existing = Db::name($this->table)->where('hash', $hash)->whereNull('deleted_at')->find();
+            if ($existing) return $existing->toArray();
+        }
 
         $date = date('Ymd');
         $relativeDir = 'uploads/' . $config['dir'] . '/' . $date;
@@ -2395,13 +2439,16 @@ class FileService extends ContentService
 
     private function resolveCategory(string $category, string $ext): string
     {
+        $options = SystemSettingsService::categoryOptions();
         $category = trim($category);
         if ($category !== '') {
-            if (!isset(self::CATEGORIES[$category])) throw ApiException::param('未知的文件分类');
-            return $category;
+            foreach ($options as $option) {
+                if ($option['value'] === $category) return $category;
+            }
+            throw ApiException::param('文件分类不存在或已停用');
         }
-        foreach (self::CATEGORIES as $value => $config) {
-            if (in_array($ext, $config['ext'], true)) return $value;
+        foreach ($options as $option) {
+            if (in_array($ext, $option['formats'], true)) return $option['value'];
         }
         throw ApiException::param('不支持的文件类型');
     }
@@ -2423,6 +2470,7 @@ declare(strict_types=1);
 namespace app\\controller\\api;
 
 use app\\service\\FileService;
+use app\\service\\OperationLogger;
 
 class File extends \\app\\BaseController
 {
@@ -2455,6 +2503,7 @@ class File extends \\app\\BaseController
     public function delete($id)
     {
         $this->service->delete((int) $id);
+        OperationLogger::log(request(), 'file.delete', 'file', (int) $id, ['id' => (int) $id]);
         return $this->success(null, 'ok');
     }
 }
@@ -2591,7 +2640,7 @@ const CORPORATE_FILE_PICKER = `<template>
 import { computed, ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import PaginationBar from './PaginationBar.vue';
-import { listFiles, uploadFile } from '../api/file.api';
+import { listFileCategories, listFiles, uploadFile } from '../api/file.api';
 import { acceptForCategory, fileCategoryLabel, FILE_CATEGORY_OPTIONS, formatFileSize } from '../utils/files';
 import { formatDateTime } from '../utils/datetime';
 
@@ -2609,13 +2658,32 @@ const uploading = ref(false);
 const selected = ref(null);
 const pending = ref(null);
 const uploadRef = ref(null);
-const availableCategories = computed(() => props.categories && props.categories.length ? FILE_CATEGORY_OPTIONS.filter((item) => props.categories.includes(item.value)) : FILE_CATEGORY_OPTIONS);
-const currentAccept = computed(() => acceptForCategory(category.value));
+const categoryOptions = ref(FILE_CATEGORY_OPTIONS);
+const availableCategories = computed(() => {
+  const options = categoryOptions.value.length ? categoryOptions.value : FILE_CATEGORY_OPTIONS;
+  if (!props.categories || props.categories.length === 0) return options;
+  return options.filter((item) => props.categories.includes(item.value));
+});
+const currentAccept = computed(() => {
+  const current = availableCategories.value.find((item) => item.value === category.value);
+  return current?.accept || acceptForCategory(category.value);
+});
 function isSelected(row) { return Boolean(selected.value && row && selected.value.id === row.id); }
 function chooseRow(row) { selected.value = row; }
 function rowClassName({ row }) { return isSelected(row) ? 'picker-selected-row' : ''; }
 
-function open(preferred = '') {
+async function loadCategoryOptions() {
+  try {
+    const res = await listFileCategories();
+    const categories = res.data?.['list'] || [];
+    categoryOptions.value = categories.length ? categories : FILE_CATEGORY_OPTIONS;
+  } catch (e) {
+    categoryOptions.value = FILE_CATEGORY_OPTIONS;
+  }
+}
+
+async function open(preferred = '') {
+  await loadCategoryOptions();
   const wanted = String(preferred || '');
   category.value = availableCategories.value.some((item) => item.value === wanted) ? wanted : (availableCategories.value[0]?.value || 'image');
   keyword.value = '';
@@ -2676,7 +2744,7 @@ const CORPORATE_FILE_VIEW = `<template>
   <PageContainer title="文件管理" description="统一管理正文图片、封面图、视频、音频和文档">
     <template #search>
       <el-select v-model="filters.category" class="ctrl" placeholder="全部分类" clearable @change="search">
-        <el-option v-for="item in FILE_CATEGORY_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+        <el-option v-for="item in categoryOptions" :key="item.value" :label="item.label" :value="item.value" />
       </el-select>
       <el-input v-model="filters.keyword" class="ctrl" placeholder="搜索文件名" clearable @keyup.enter="search" />
       <el-button @click="search">查询</el-button>
@@ -2684,9 +2752,9 @@ const CORPORATE_FILE_VIEW = `<template>
     </template>
     <template #toolbar>
       <el-radio-group v-model="uploadCategory">
-        <el-radio-button v-for="item in FILE_CATEGORY_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</el-radio-button>
+        <el-radio-button v-for="item in categoryOptions" :key="item.value" :value="item.value">{{ item.label }}</el-radio-button>
       </el-radio-group>
-      <el-upload ref="uploadRef" :auto-upload="false" :show-file-list="false" :accept="acceptForCategory(uploadCategory)" :on-change="handleFileChange">
+      <el-upload ref="uploadRef" :auto-upload="false" :show-file-list="false" :accept="currentAccept" :on-change="handleFileChange">
         <template #trigger><el-button type="primary">选择文件</el-button></template>
       </el-upload>
       <el-button type="success" :disabled="!pending" :loading="uploading" @click="uploadPending">上传</el-button>
@@ -2726,23 +2794,43 @@ const CORPORATE_FILE_VIEW = `<template>
   </el-dialog>
 </template>
 <script setup>
-import { reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
 import { useTable } from '../../composables/useTable';
-import { deleteFile, listFiles, uploadFile } from '../../api/file.api';
-import { acceptForCategory, fileCategoryLabel, FILE_CATEGORY_OPTIONS, formatFileSize } from '../../utils/files';
+import { deleteFile, listFileCategories, listFiles, uploadFile } from '../../api/file.api';
+import { fileCategoryLabel, FILE_CATEGORY_OPTIONS, formatFileSize } from '../../utils/files';
 import { formatDateTime } from '../../utils/datetime';
 
 const filters = reactive({ category: '', keyword: '' });
 const { list, total, page, pageSize, loading, load, setPageSize } = useTable((params) => listFiles(Object.assign({}, params, filters)), 12);
+const categoryOptions = ref(FILE_CATEGORY_OPTIONS);
 const uploadCategory = ref('image');
 const pending = ref(null);
 const uploading = ref(false);
 const uploadRef = ref(null);
 const previewVisible = ref(false);
 const preview = ref(null);
+const currentAccept = computed(() => {
+  const current = categoryOptions.value.find((item) => item.value === uploadCategory.value);
+  return current?.accept || '*/*';
+});
+
+onMounted(async () => {
+  try {
+    const res = await listFileCategories();
+    const categories = res.data?.['list'] || [];
+    if (categories.length) {
+      categoryOptions.value = categories;
+      if (!categories.some((item) => item.value === uploadCategory.value)) {
+        uploadCategory.value = categories[0].value;
+      }
+    }
+  } catch (e) {
+    categoryOptions.value = FILE_CATEGORY_OPTIONS;
+  }
+});
 
 function search() { page.value = 1; return load(1); }
 function reset() { filters.category = ''; filters.keyword = ''; search(); }

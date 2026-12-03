@@ -20,6 +20,8 @@ Route::group('api/admin', function () {
     Route::get('news-categories', [Auth::class, 'me']);
     Route::get('news', [Auth::class, 'me']);
     Route::get('files', [Auth::class, 'me']);
+    Route::get('logs', [Auth::class, 'me']);
+    Route::get('system-settings', [Auth::class, 'me']);
 })->middleware([AdminAuth::class])->completeMatch();
 `
     },
@@ -38,7 +40,9 @@ return [
       content: `export default { routes: [
   { path: 'news-categories' },
   { path: 'news' },
-  { path: 'files' }
+  { path: 'files' },
+  { path: 'logs' },
+  { path: 'system-settings' }
 ] };\n`
     }
   ];

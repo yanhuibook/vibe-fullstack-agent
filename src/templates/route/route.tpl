@@ -9,6 +9,7 @@ use app\controller\api\News;
 use app\controller\api\NewsCategory;
 use app\controller\api\Product;
 use app\controller\api\Settings;
+use app\controller\api\SystemSettings;
 use app\controller\api\Warning;
 use app\controller\Index;
 use app\middleware\AdminAuth;

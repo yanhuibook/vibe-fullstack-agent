@@ -336,7 +336,11 @@ PageContainer(title="页面标题" description="可选描述")
 
 **文件管理/媒体资源库（2026-12-03）**：凡涉及正文图片、封面图、附件上传，必须提供后台“文件管理”栏目，分为图片、视频、音频、文档四类；图片支持 `jpg/jpeg/png/gif/webp`，视频支持 `mp4`，音频支持 `mp3`，文档支持 `txt/docx/xlsx/pdf`。所有上传统一走 `POST /api/admin/files/upload`，前端必须通过 `utils/request.js` 发送 `FormData`，以保持 CSRF token 单一来源；禁止 wangeditor 默认裸上传绕过统一请求层。上传即写入 `yc_files`，编辑器图片和文章封面必须引用文件库 URL，不得手填外站路径。文件删除必须检查正文与封面引用，禁止把被引用文件物理删除。文件管理页必须具备搜索、分类筛选、分页、预览、复制 URL、删除确认与空状态。
 
-**所有新项目强制三栏目（2026-12-03 用户决策）**：新闻分类、新闻管理、文件管理不再是企业官网专属能力，而是所有生成项目的后台基线；内核骨架必须无条件注入对应控制器、服务、迁移、API、页面、路由与菜单。任何 preset 不得移除这三个栏目，只允许在包层做增强覆盖。生成结构校验必须把三栏目关键文件列为必需文件。
+**所有新项目强制栏目（2026-12-03 用户决策）**：新闻分类、新闻管理、文件管理、日志管理、系统设置都是所有生成项目的后台基线；内核骨架必须无条件注入对应控制器、服务、迁移、API、页面、路由与菜单。任何 preset 不得移除这些栏目，只允许在包层做增强覆盖。生成结构校验必须把这些栏目关键文件列为必需文件。
+
+**日志管理契约（2026-12-03）**：后台必须提供 `/logs` 菜单与 `GET /api/admin/logs` 接口，读取 `yc_operation_logs`；页面至少支持关键词、动作、管理员、日期范围筛选和分页，展示操作人、动作、对象、摘要、IP、时间。关键新增/编辑/删除/上传操作必须通过统一 `OperationLogger::log()` 写入日志；日志表必须有 `deleted_at`，并提供 `log:cleanup` 清理命令。
+
+**系统设置契约（2026-12-03 用户决策）**：后台必须提供 `/system-settings` 菜单与 `/api/admin/system-settings` 接口，使用 `yc_settings` 的三个 JSON 键：`system.upload.global`（总开关、全局单文件上限、单次数量、hash 去重）、`system.upload.categories`（四类资源的启用状态、允许格式、分类大小）、`system.maintenance`（日志保留天数、是否记录系统设置变更）。前端文件管理页和 `FilePicker` 必须从 `GET /api/admin/files/categories` 读取启用分类与 `accept`，不得硬编码；后端 `FileService` 必须按同一配置校验上传总开关、分类启用、扩展名白名单、精确 MIME、分类/全局大小取小值和 hash 去重。`log:cleanup` 必须读取 `system.maintenance.log_retention_days`，系统设置保存是否写操作日志由 `log_settings_changes` 控制。
 
 ---
 
