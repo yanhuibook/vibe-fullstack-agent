@@ -459,7 +459,7 @@ const CORPORATE_ADMIN_LAYOUT = `<template>
       </div>
       <el-menu class="admin-menu" :default-active="route.path" router>
         <el-menu-item v-for="item in menuRoutes" :key="item.path" :index="item.fullPath">
-          <el-icon v-if="item.meta?.icon"><component :is="item.meta.icon" /></el-icon>
+          <el-icon><component :is="resolveMenuIcon(item)" /></el-icon>
           <span>{{ item.meta.title }}</span>
         </el-menu-item>
       </el-menu>
@@ -486,12 +486,13 @@ import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { logout as logoutApi } from '../api/auth.api';
 import { clearCurrentAdmin, currentAdmin } from '../utils/admin';
+import { resolveMenuIcon } from '../utils/menuIcons';
 
 const route = useRoute();
 const router = useRouter();
 
 const menuRoutes = computed(() =>
-  router.options.routes.find((r) => r.path === '/admin').children.filter((c) => c.meta?.title).map((c) => ({ ...c, fullPath: '/admin/' + c.path }))
+  router.options.routes.find((r) => r.path === '/admin').children.filter((c) => c.meta?.title && !c.meta?.hidden).map((c) => ({ ...c, fullPath: '/admin/' + c.path }))
 );
 
 async function logout() {
@@ -1042,8 +1043,12 @@ const routes = [
       { path: '', redirect: '/admin/dashboard' },
       { path: 'dashboard', component: () => import('./views/dashboard/index.vue'), meta: { title: '仪表盘', icon: Odometer } },
       { path: 'news', component: () => import('./views/news/index.vue'), meta: { title: '新闻管理', icon: Document } },
+      { path: 'news/create', component: () => import('./views/news/form.vue'), meta: { title: '新增新闻', hidden: true } },
+      { path: 'news/edit/:id', component: () => import('./views/news/form.vue'), meta: { title: '编辑新闻', hidden: true } },
       { path: 'categories', component: () => import('./views/categories/index.vue'), meta: { title: '新闻分类', icon: Files } },
       { path: 'products', component: () => import('./views/products/index.vue'), meta: { title: '产品管理', icon: Goods } },
+      { path: 'products/create', component: () => import('./views/products/form.vue'), meta: { title: '新增产品', hidden: true } },
+      { path: 'products/edit/:id', component: () => import('./views/products/form.vue'), meta: { title: '编辑产品', hidden: true } },
       { path: 'cases', component: () => import('./views/cases/index.vue'), meta: { title: '案例管理', icon: Picture } },
       { path: 'settings', component: () => import('./views/settings/index.vue'), meta: { title: '站点设置', icon: Setting } },
       { path: 'users', component: () => import('./views/users/index.vue'), meta: { title: '用户管理', icon: User } }
@@ -1195,6 +1200,160 @@ async function remove(row) {
 </script>
 `;
 
+/** 开源富文本编辑器：全局唯一配置与销毁，供新闻/产品表单复用。 */
+const CORPORATE_RICH_EDITOR = `<template>
+  <div class="rich-editor">
+    <Toolbar :editor="editorRef" :defaultConfig="toolbarConfig" mode="default" />
+    <Editor v-model="innerValue" :defaultConfig="editorConfig" mode="default" @onCreated="handleCreated" />
+  </div>
+</template>
+<script setup>
+import { computed, onBeforeUnmount, shallowRef } from 'vue';
+import { Editor, Toolbar } from '@wangeditor/editor-for-vue';
+const props = defineProps({ modelValue: { type: String, default: '' } });
+const emit = defineEmits(['update:modelValue']);
+const innerValue = computed({ get: () => props.modelValue, set: (value) => emit('update:modelValue', value) });
+const editorRef = shallowRef(null);
+const toolbarConfig = { excludeMenuKeys: ['uploadImage', 'uploadVideo'] };
+const editorConfig = { placeholder: '请输入详细内容…', MENU_CONF: {} };
+function handleCreated(editor) { editorRef.value = editor; }
+onBeforeUnmount(() => { if (editorRef.value) editorRef.value.destroy(); editorRef.value = null; });
+</script>
+<style scoped>
+.rich-editor { border: 1px solid var(--border-color); border-radius: var(--ctrl-radius); overflow: hidden; }
+.rich-editor :deep(.w-e-toolbar) { border-bottom: 1px solid var(--border-color); }
+.rich-editor :deep(.w-e-text-container) { min-height: 320px; }
+</style>
+`;
+
+/** 新闻独立表单页：完整字段 + 富文本编辑器。 */
+const CORPORATE_NEWS_FORM = `<template>
+  <PageContainer :title="isEdit ? '编辑新闻' : '新增新闻'" description="完整字段与富文本内容">
+    <template #actions>
+      <el-button @click="router.push('/admin/news')">返回列表</el-button>
+      <el-button type="primary" :loading="saving" @click="save">保存新闻</el-button>
+    </template>
+    <el-form :model="form" label-width="100px">
+      <el-form-item label="标题"><el-input v-model="form.title" maxlength="200" show-word-limit /></el-form-item>
+      <el-form-item label="分类"><el-select v-model="form.category_id" class="ctrl wide"><el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" /></el-select></el-form-item>
+      <el-form-item label="摘要"><el-input v-model="form.summary" type="textarea" :rows="3" maxlength="500" show-word-limit /></el-form-item>
+      <el-form-item label="封面图"><el-input v-model="form.cover_image" placeholder="/static/uploads/xxx.jpg" /></el-form-item>
+      <el-form-item label="状态"><el-select v-model="form.status" class="ctrl wide"><el-option v-for="opt in statusOptions('news')" :key="opt.value" :label="opt.label" :value="opt.value" /></el-select></el-form-item>
+      <el-form-item label="内容"><RichTextEditor v-model="form.content" /></el-form-item>
+    </el-form>
+  </PageContainer>
+</template>
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import PageContainer from '../../components/PageContainer.vue';
+import RichTextEditor from '../../components/RichTextEditor.vue';
+import { statusOptions } from '../../utils/status';
+import { getNews, createNews, updateNews } from '../../api/news.api';
+import { listCategories } from '../../api/category.api';
+const route = useRoute();
+const router = useRouter();
+const id = computed(() => Number(route.params.id || 0));
+const isEdit = computed(() => id.value > 0);
+const saving = ref(false);
+const categories = ref([]);
+const form = reactive({ title: '', category_id: 0, summary: '', cover_image: '', status: 'draft', content: '' });
+onMounted(async () => {
+  const catRes = await listCategories();
+  categories.value = catRes.data || [];
+  if (!isEdit.value && categories.value.length) form.category_id = categories.value[0].id;
+  if (isEdit.value) {
+    const res = await getNews(id.value);
+    Object.assign(form, {
+      title: res.data?.title || '', category_id: Number(res.data?.category_id) || 0,
+      summary: res.data?.summary || '', cover_image: res.data?.cover_image || '',
+      status: res.data?.status || 'draft', content: res.data?.content || ''
+    });
+  }
+});
+async function save() {
+  if (!form.title) { ElMessage.warning('请填写标题'); return; }
+  saving.value = true;
+  try {
+    if (isEdit.value) await updateNews(id.value, { ...form });
+    else await createNews({ ...form });
+    ElMessage.success(isEdit.value ? '已更新' : '已新增');
+    router.push('/admin/news');
+  } catch (e) { ElMessage.error(e.message || '保存失败'); }
+  finally { saving.value = false; }
+}
+</script>
+`;
+
+/** 产品独立表单页：完整字段 + 富文本编辑器。 */
+const CORPORATE_PRODUCT_FORM = `<template>
+  <PageContainer :title="isEdit ? '编辑产品' : '新增产品'" description="完整字段与富文本内容">
+    <template #actions>
+      <el-button @click="router.push('/admin/products')">返回列表</el-button>
+      <el-button type="primary" :loading="saving" @click="save">保存产品</el-button>
+    </template>
+    <el-form :model="form" label-width="100px">
+      <el-form-item label="名称"><el-input v-model="form.name" maxlength="200" show-word-limit /></el-form-item>
+      <el-form-item label="分类"><el-input v-model="form.category" maxlength="50" /></el-form-item>
+      <el-form-item label="摘要"><el-input v-model="form.summary" type="textarea" :rows="3" maxlength="500" show-word-limit /></el-form-item>
+      <el-form-item label="封面图"><el-input v-model="form.cover_image" placeholder="/static/uploads/xxx.jpg" /></el-form-item>
+      <el-form-item label="状态"><el-select v-model="form.status" class="ctrl wide"><el-option v-for="opt in statusOptions('product')" :key="opt.value" :label="opt.label" :value="opt.value" /></el-select></el-form-item>
+      <el-form-item label="推荐"><el-switch v-model="form.featured" :active-value="1" :inactive-value="0" /></el-form-item>
+      <el-form-item label="内容"><RichTextEditor v-model="form.content" /></el-form-item>
+    </el-form>
+  </PageContainer>
+</template>
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import PageContainer from '../../components/PageContainer.vue';
+import RichTextEditor from '../../components/RichTextEditor.vue';
+import { statusOptions } from '../../utils/status';
+import { getProduct, createProduct, updateProduct } from '../../api/product.api';
+const route = useRoute();
+const router = useRouter();
+const id = computed(() => Number(route.params.id || 0));
+const isEdit = computed(() => id.value > 0);
+const saving = ref(false);
+const form = reactive({ name: '', category: '', summary: '', cover_image: '', status: 'on_sale', featured: 0, content: '' });
+onMounted(async () => {
+  if (!isEdit.value) return;
+  const res = await getProduct(id.value);
+  Object.assign(form, {
+    name: res.data?.name || '', category: res.data?.category || '',
+    summary: res.data?.summary || '', cover_image: res.data?.cover_image || '',
+    status: res.data?.status || 'on_sale', featured: Number(res.data?.featured) || 0,
+    content: res.data?.content || ''
+  });
+});
+async function save() {
+  if (!form.name) { ElMessage.warning('请填写名称'); return; }
+  saving.value = true;
+  try {
+    if (isEdit.value) await updateProduct(id.value, { ...form });
+    else await createProduct({ ...form });
+    ElMessage.success(isEdit.value ? '已更新' : '已新增');
+    router.push('/admin/products');
+  } catch (e) { ElMessage.error(e.message || '保存失败'); }
+  finally { saving.value = false; }
+}
+</script>
+`;
+
+/** 菜单图标兜底：meta.icon 优先，路径映射其次，最后统一 Document。 */
+const CORPORATE_MENU_ICONS = `import { Odometer, Document, Files, Goods, Picture, Setting, User } from '@element-plus/icons-vue';
+
+const ICONS = { dashboard: Odometer, news: Document, categories: Files, products: Goods, cases: Picture, settings: Setting, users: User };
+
+export function resolveMenuIcon(item) {
+  const icon = item?.meta?.icon;
+  if (icon) return icon;
+  return ICONS[item?.path] || Document;
+}
+`;
+
 /** 当前管理员状态：路由守卫写入，布局读取，替代固定“管理员”。 */
 const CORPORATE_ADMIN_STATE = `import { reactive } from 'vue';
 
@@ -1246,16 +1405,16 @@ const meta = computed(() => statusMeta(props.kind, props.value));
 </script>
 `;
 
-/** 各栏目列表页补“新增”按钮：API 层已有 create*，此前页面没暴露入口。 */
+/** 新闻列表：写操作跳转独立表单页，列表只负责查询/删除。 */
 const CORPORATE_NEWS_INDEX = `<template>
   <PageContainer title="新闻管理" description="管理已发布与草稿新闻">
     <template #search>
       <el-form inline :model="filters" @submit.prevent="load(1)">
-        <el-form-item><el-input v-model="filters.keyword" placeholder="按标题搜索" clearable class="ctrl" /></el-form-item>
+        <el-form-item><el-input v-model="filters.keyword" placeholder="按标题搜索" clearable class="ctrl" @keyup.enter="load(1)" /></el-form-item>
         <el-form-item><el-button type="primary" @click="load(1)">查询</el-button></el-form-item>
-        <el-form-item><el-button type="primary" @click="openCreate">新增新闻</el-button></el-form-item>
       </el-form>
     </template>
+    <template #toolbar><el-button type="primary" @click="openCreate">新增新闻</el-button></template>
     <el-table :data="list" v-loading="loading" border>
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="title" label="标题" />
@@ -1268,82 +1427,41 @@ const CORPORATE_NEWS_INDEX = `<template>
         </template>
       </el-table-column>
     </el-table>
-    <template #footer><PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" /></template>
+    <template #footer><PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" @size-change="setPageSize" /></template>
   </PageContainer>
-  <el-dialog v-model="dialog" :title="editing ? '编辑新闻' : '新增新闻'" width="520px">
-    <el-form :model="form" label-width="80px">
-      <el-form-item label="标题"><el-input v-model="form.title" /></el-form-item>
-      <el-form-item label="内容"><el-input v-model="form.content" type="textarea" :rows="4" /></el-form-item>
-      <el-form-item label="分类">
-        <el-select v-model="form.category_id" style="width:100%">
-          <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="状态"><el-select v-model="form.status" style="width:100%"><el-option label="草稿" value="draft" /><el-option label="发布" value="published" /></el-select></el-form-item>
-    </el-form>
-    <template #footer><el-button @click="dialog = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">确定</el-button></template>
-  </el-dialog>
 </template>
 <script setup>
-import { reactive, ref, onMounted } from 'vue';
+import { reactive } from 'vue';
+import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
 import StatusTag from '../../components/StatusTag.vue';
-import { formatDateTime } from '../../utils/datetime';
 import { useTable } from '../../composables/useTable';
-import { listNews, createNews, updateNews, deleteNews } from '../../api/news.api';
-import { listCategories } from '../../api/category.api';
+import { formatDateTime } from '../../utils/datetime';
+import { listNews, deleteNews } from '../../api/news.api';
+const router = useRouter();
 const filters = reactive({ keyword: '' });
-const { list, total, page, pageSize, loading, load } = useTable((params) => listNews({ ...params, ...filters }), 10);
-const dialog = ref(false);
-const saving = ref(false);
-const editing = ref(null);
-const categories = ref([]);
-const form = reactive({ title: '', content: '', category_id: 0, status: 'draft' });
-onMounted(async () => {
-  const res = await listCategories();
-  categories.value = res.data || [];
-  if (categories.value.length) form.category_id = categories.value[0].id;
-});
-function openCreate() {
-  editing.value = null;
-  form.title = ''; form.content = ''; form.status = 'draft';
-  form.category_id = categories.value[0]?.id || 0;
-  dialog.value = true;
-}
-function openEdit(row) {
-  editing.value = row.id;
-  form.title = row.title || '';
-  form.content = row.content || '';
-  form.category_id = Number(row.category_id) || 0;
-  form.status = row.status || 'draft';
-  dialog.value = true;
-}
-async function save() {
-  if (!form.title) { ElMessage.warning('请填写标题'); return; }
-  saving.value = true;
-  try {
-    if (editing.value) await updateNews(editing.value, { ...form });
-    else await createNews({ ...form });
-    ElMessage.success(editing.value ? '已更新' : '已新增');
-    dialog.value = false;
-    load(1);
-  } catch (e) { ElMessage.error(e.message); }
-  finally { saving.value = false; }
-}
+const { list, total, page, pageSize, loading, load, setPageSize } = useTable((params) => listNews({ ...params, ...filters }), 10);
+function openCreate() { router.push('/admin/news/create'); }
+function openEdit(row) { router.push('/admin/news/edit/' + row.id); }
 async function remove(row) {
-  await ElMessageBox.confirm('确认删除新闻「' + row.title + '」？', '提示', { type: 'warning' });
-  await deleteNews(row.id);
-  ElMessage.success('已删除');
-  load(1);
+  try {
+    await ElMessageBox.confirm('确认删除新闻「' + row.title + '」？', '提示', { type: 'warning' });
+    await deleteNews(row.id);
+    ElMessage.success('已删除');
+    load(page.value);
+  } catch (e) {
+    if (e !== 'cancel' && e !== 'close') ElMessage.error(e.message || '操作失败');
+  }
 }
 </script>
 `;
 
+/** 产品列表：写操作跳转独立表单页，列表只负责查询/删除。 */
 const CORPORATE_PRODUCTS_INDEX = `<template>
   <PageContainer title="产品管理" description="管理上架产品">
-    <template #search><el-button type="primary" @click="openCreate">新增产品</el-button></template>
+    <template #toolbar><el-button type="primary" @click="openCreate">新增产品</el-button></template>
     <el-table :data="list" v-loading="loading" border>
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="name" label="产品名称" />
@@ -1357,56 +1475,31 @@ const CORPORATE_PRODUCTS_INDEX = `<template>
         </template>
       </el-table-column>
     </el-table>
-    <template #footer><PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" /></template>
+    <template #footer><PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" @size-change="setPageSize" /></template>
   </PageContainer>
-  <el-dialog v-model="dialog" :title="editing ? '编辑产品' : '新增产品'" width="520px">
-    <el-form :model="form" label-width="80px">
-      <el-form-item label="名称"><el-input v-model="form.name" /></el-form-item>
-      <el-form-item label="分类"><el-input v-model="form.category" /></el-form-item>
-      <el-form-item label="状态"><el-select v-model="form.status" style="width:100%"><el-option label="上架" value="on_sale" /><el-option label="下架" value="off_sale" /></el-select></el-form-item>
-    </el-form>
-    <template #footer><el-button @click="dialog = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">确定</el-button></template>
-  </el-dialog>
 </template>
 <script setup>
-import { reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
 import StatusTag from '../../components/StatusTag.vue';
-import { formatDateTime } from '../../utils/datetime';
 import { useTable } from '../../composables/useTable';
-import { listProducts, createProduct, updateProduct, deleteProduct } from '../../api/product.api';
-const { list, total, page, pageSize, loading, load } = useTable((params) => listProducts(params), 10);
-const dialog = ref(false);
-const saving = ref(false);
-const editing = ref(null);
-const form = reactive({ name: '', category: '', status: 'on_sale' });
-function openCreate() {
-  editing.value = null;
-  form.name = ''; form.category = ''; form.status = 'on_sale';
-  dialog.value = true;
-}
-function openEdit(row) {
-  editing.value = row.id;
-  form.name = row.name || ''; form.category = row.category || ''; form.status = row.status || 'on_sale';
-  dialog.value = true;
-}
-async function save() {
-  if (!form.name) { ElMessage.warning('请填写名称'); return; }
-  saving.value = true;
-  try {
-    if (editing.value) await updateProduct(editing.value, { ...form });
-    else await createProduct({ ...form });
-    ElMessage.success(editing.value ? '已更新' : '已新增');
-    dialog.value = false; load(1);
-  } catch (e) { ElMessage.error(e.message); }
-  finally { saving.value = false; }
-}
+import { formatDateTime } from '../../utils/datetime';
+import { listProducts, deleteProduct } from '../../api/product.api';
+const router = useRouter();
+const { list, total, page, pageSize, loading, load, setPageSize } = useTable((params) => listProducts(params), 10);
+function openCreate() { router.push('/admin/products/create'); }
+function openEdit(row) { router.push('/admin/products/edit/' + row.id); }
 async function remove(row) {
-  await ElMessageBox.confirm('确认删除产品「' + row.name + '」？', '提示', { type: 'warning' });
-  await deleteProduct(row.id);
-  ElMessage.success('已删除'); load(1);
+  try {
+    await ElMessageBox.confirm('确认删除产品「' + row.name + '」？', '提示', { type: 'warning' });
+    await deleteProduct(row.id);
+    ElMessage.success('已删除');
+    load(page.value);
+  } catch (e) {
+    if (e !== 'cancel' && e !== 'close') ElMessage.error(e.message || '操作失败');
+  }
 }
 </script>
 `;
@@ -2025,12 +2118,16 @@ export function injectSkeleton(files, options = {}) {
     ['resources/admin/src/router.js', CORPORATE_ROUTER],
     ['resources/admin/src/utils/status.js', CORPORATE_STATUS_UTIL],
     ['resources/admin/src/utils/admin.js', CORPORATE_ADMIN_STATE],
+    ['resources/admin/src/utils/menuIcons.js', CORPORATE_MENU_ICONS],
     ['resources/admin/src/utils/datetime.js', CORPORATE_DATETIME_UTIL],
     ['resources/admin/src/components/StatusTag.vue', CORPORATE_STATUS_TAG],
     ['resources/admin/src/api/users.api.js', CORPORATE_USERS_API],
     ['resources/admin/src/views/users/index.vue', CORPORATE_USERS_VIEW],
+    ['resources/admin/src/components/RichTextEditor.vue', CORPORATE_RICH_EDITOR],
     ['resources/admin/src/views/news/index.vue', CORPORATE_NEWS_INDEX],
+    ['resources/admin/src/views/news/form.vue', CORPORATE_NEWS_FORM],
     ['resources/admin/src/views/products/index.vue', CORPORATE_PRODUCTS_INDEX],
+    ['resources/admin/src/views/products/form.vue', CORPORATE_PRODUCT_FORM],
     ['resources/admin/src/views/cases/index.vue', CORPORATE_CASES_INDEX],
     ['resources/admin/src/views/categories/index.vue', CORPORATE_CATEGORIES_INDEX]
   ]) {

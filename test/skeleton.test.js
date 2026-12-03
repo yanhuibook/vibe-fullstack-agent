@@ -104,6 +104,8 @@ test('骨架内容不含会导致构建或启动失败的写法', () => {
   const pkg = JSON.parse(SKELETON_FILES['resources/admin/package.json']);
   assert.equal(pkg.dependencies['@es-plus/vue3'], '^1.9.0');
   assert.equal(pkg.dependencies['@element-plus/icons-vue'], '^2.3.2');
+  assert.equal(pkg.dependencies['@wangeditor/editor'], '^5.1.23');
+  assert.equal(pkg.dependencies['@wangeditor/editor-for-vue'], '^5.1.12');
 });
 
 test('合规产出通过校验', () => {

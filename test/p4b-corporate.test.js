@@ -203,15 +203,24 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
 
   const layout = byPath.get('resources/admin/src/layouts/AdminLayout.vue');
   assert.ok(!layout.includes('/admin/warnings') && !layout.includes('/admin/logs'), '菜单不应含无路由的库存预警/操作日志');
-  assert.ok(layout.includes('<component :is="item.meta.icon" />'), '侧边栏菜单必须渲染图标');
+  assert.ok(layout.includes('<component :is="resolveMenuIcon(item)" />'), '侧边栏菜单必须渲染兜底图标');
+  assert.ok(layout.includes('!c.meta?.hidden'), '隐藏表单页不得进入菜单');
   assert.ok(layout.includes('--el-menu-bg-color: var(--aside-bg)'), '菜单背景色必须对齐 yun_cang 令牌');
   assert.ok(layout.includes('menuRoutes'), '菜单必须由路由生成');
+
+  const menuIcons = byPath.get('resources/admin/src/utils/menuIcons.js');
+  assert.ok(menuIcons && menuIcons.includes('resolveMenuIcon') && menuIcons.includes('settings: Setting'), '图标兜底必须覆盖站点设置');
 
   const routerJs = byPath.get('resources/admin/src/router.js');
   assert.ok(routerJs.includes("from '@element-plus/icons-vue'"), '路由必须引入真实图标组件');
   for (const route of ['dashboard', 'news', 'categories', 'products', 'cases', 'settings', 'users']) {
     assert.ok(routerJs.includes(`path: '${route}'`), `路由缺少 ${route}`);
   }
+  for (const route of ['news/create', 'news/edit/:id', 'products/create', 'products/edit/:id']) {
+    assert.ok(routerJs.includes(`path: '${route}'`), `缺少独立表单路由 ${route}`);
+  }
+  assert.ok(byPath.has('resources/admin/src/components/RichTextEditor.vue'), '必须固化富文本编辑器组件');
+  assert.ok(byPath.has('resources/admin/src/views/news/form.vue') && byPath.has('resources/admin/src/views/products/form.vue'), '新闻/产品必须有独立表单页');
   const requestJs = byPath.get('resources/admin/src/utils/request.js');
   assert.ok(requestJs.includes("verb !== 'GET' && verb !== 'HEAD'"), '方法应统一大写后判断');
   assert.ok(!requestJs.includes('body: body ? JSON.stringify(body) : undefined'), 'GET 不得带 body');
@@ -233,8 +242,8 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   assert.ok(usersApi.includes('updateUser') && usersApi.includes('resetPassword'));
   const usersView = byPath.get('resources/admin/src/views/users/index.vue');
   assert.ok(usersView.includes('编辑') && usersView.includes('重置密码') && usersView.includes('删除'));
-  const newsView = byPath.get('resources/admin/src/views/news/index.vue');
-  assert.ok(newsView.includes('category_id') && newsView.includes('listCategories'), '新闻表单应有真实分类下拉');
+  const newsForm = byPath.get('resources/admin/src/views/news/form.vue');
+  assert.ok(newsForm.includes('category_id') && newsForm.includes('listCategories'), '新闻独立表单应有真实分类下拉');
 
   const baseValidate = byPath.get('app/validate/BaseValidate.php');
   assert.ok(baseValidate.includes('public function goCheck('), '验证器基类必须提供 goCheck，否则新增/编辑全 500');

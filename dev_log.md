@@ -1520,3 +1520,10 @@ v0.9（MCP 落地：D4 部分实施）
 - 落地：`FRONTEND-CONTRACT.md` §8.5 记录已验收 UI 基线（左右品牌登录页 + 路由生成带图标侧栏 + `--el-menu-*` 令牌），并声明后续新项目按此生成；`init-prompt-corporate.md` 增 `Admin UI baseline`；`CODEBUDDY.md`、`HANDOFF`、`NEW-SESSION-PROMPT` 必读契约扩到 §8.5。
 - 测试：专项测试补登录分栏/图标输入框、`utils/admin.js` 管理员状态模块断言，继续保护侧栏图标与配色令牌。
 - 边界：本次只做文档、提示与测试固化，未再改 `corporate-site-full` UI 代码，未 git commit/push/reset。
+
+### 19.60 菜单图标兜底 + 新闻/产品富文本独立表单（2026-12-03）
+
+- 用户指示：侧边栏“站点设置”没有图标，必须加图标兜底；新闻和产品的添加/编辑改到新页面，因为字段多且要引入开源编辑器。
+- 落地：新增 `utils/menuIcons.js`，解析顺序 `meta.icon` → 路径映射（含 `settings: Setting`）→ 默认 `Document`，`AdminLayout` 始终渲染图标并过滤 `meta.hidden`；新闻/产品列表改为跳转独立隐藏路由，新增 `views/news/form.vue` 与 `views/products/form.vue`，复用 `components/RichTextEditor.vue`（wangeditor）。字段补齐标题/名称、分类、摘要、封面图、状态、正文，产品另有推荐开关；后端写入 `cover_image`/`featured` 并修正产品状态枚举。
+- 固化：`skeleton.js` 核心依赖加 `@wangeditor/editor@^5.1.23` 与 `@wangeditor/editor-for-vue@^5.1.12`；`skeleton.corporate.js` 新增 `CORPORATE_MENU_ICONS`/`CORPORATE_RICH_EDITOR`/`CORPORATE_NEWS_FORM`/`CORPORATE_PRODUCT_FORM` 并注入，同步列表、布局、路由；`FRONTEND-CONTRACT.md` §8.5 与 `init-prompt-corporate.md` 固化兜底链和独立表单/编辑器规则。
+- 验收：安装 52 个包；`npm run build` 成功；契约校验通过；全量测试 122/122；未改 `yun_cang` 业务代码、未 git commit/push/reset。
