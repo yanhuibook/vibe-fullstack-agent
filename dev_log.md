@@ -1351,3 +1351,55 @@ v0.9（MCP 落地：D4 部分实施）
 - 同步：README、CODEBUDDY.md、NEW-SESSION-PROMPT.md、KNOWLEDGE-SEDIMENTATION.md、FRONTEND-CONTRACT.md、PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md 及旧 HANDOFF 的主入口指针；AI-CODE-DISCIPLINE.md §4.7 验收数字改为以当前主交接为准，并新增 §4.9 跨文件契约自检。
 - 验收：`node --test test/*.test.js` 110/110 fail=0；6 个公开页 HTTP 200、`Doctype=True`、`RawTag=False`；新文档无 lint 错误。
 - 边界：未 git commit/push/reset；未执行 P1 #5 自检脚本，未开始 TS 档①。
+
+### 19.39 生成后跨文件自检脚本落地（2026-12-03，P1 #5）
+
+- 用户点名"本轮只做 P1 #5"，明确不装依赖、不写 `yun_cang`、不碰 TS 档①与 P2 #8；执行前先读完五份基线文档并确认已完成项不重做。
+- 新增 **`src/cross-file-checks.js`**：零依赖、零 fs 的纯函数 `runCrossFileChecks(files, options)`，7 类 preset-aware 规则——`.env.example` ↔ `config/database.php`（区分顶层扁平 `DB_*` 与段内无效键）、`schema.sql` ↔ `BaseModel`/`SoftDelete`（`deleted_at`）、Service 字段 ↔ schema 列、控制器 view/`PublicView::fetch()` 路径 ↔ `view/*.html`、同名模型导入 ↔ `class` 别名、`composer.json` ↔ `think\Template` 运行时引用、README `php think` 命令 ↔ `config/console.php`/`setName()`。
+- 规则选项留在包里：`src/skeleton.corporate.js` 导出 `crossFileChecks`（`requireDeletedAt: true`、`SettingService → yc_settings`）；云仓骨架默认不强制所有表带 `deleted_at`，避免 RBAC 关联表历史结构误报。内核只提供默认值与执行器，符合纪律 §4.4「新增项目类型只加包」。
+- 两个入口共用同一实现：`src/init.js` 把结构校验与跨文件自检合并为写盘前一道拦截（有问题零写入）；`scripts/validate-project.js` 独立报告两类问题并设置退出码，保留骨架 drift 提示（只读不改文件）。
+- 新增 `test/cross-file-checks.test.js` 10 条（7 类正反例 + 默认选项零回归 + 双入口接线 + preset 选项差异）。首轮 3 条失败是测试写法问题（夹具把 `use/class` 写在同一行、断言把「未在…注册」写成连续「未注册」、Windows 动态 `import` 需 URL），规则输出经单条诊断确认正确后定点修正，重跑 10/10 通过；未连试、未换方案。
+- 只读体检 `corporate-site-full`：`node scripts/validate-project.js D:\software\corporate-site-full --preset corporate-site` → 128 文本文件、跨文件问题 0、`✅ 结构校验与跨文件自检通过`；`tokens.css` 与骨架有差异是既有历史人工改动，未修改实例。
+- 验收（实际执行）：`node --test test/*.test.js` **120/120 fail=0**（110 → +10）；`node scripts/validate-contract.js D:\software\yun_cang\resources\admin\src` 26 文件退出码 0；跨文件实例体检通过。未跑企业官网 build / 6 页冒烟（本轮未改前端与实例，避免无关失败）。
+- 文档回写：纪律 §4.9 从规划改落地、主交接 §二/§三/§五/§六 同步、`FRONTEND-CONTRACT.md` 相关文档索引加 §4.9 指引、`project_steps.md` 进度同步。
+- 边界：未装依赖、未写 `yun_cang`、未改 `corporate-site-full`、未 git commit/push/reset；TS 档①与 P2 #8 保持未执行。
+
+### 19.40 公开站样式补全（2026-12-03，用户反馈"生成出来连草稿都不如"）
+
+- 诊断（只读）：CSS 加载正常（首页 `/static/site.css` link + HTTP 200），但骨架 `site.css` 只有 33 行/约 12 个类；模板实际使用 21 个类，`hero-inner`/`site-header-inner`/`site-brand`/`site-footer-inner`/`card-cover`/`contact-list`/`detail-*`/`filter-bar`/`pagination` 均无定义，也没有容器宽度、导航排版、卡片交互、页脚分栏与响应式层级。根因是模板类名 ↔ CSS 选择器的跨文件契约缺口，不是模板引擎或静态路径问题。
+- 依据本地已落盘参考（`REFERENCE-corporate-site-STYLE-ANALYSIS.md` + Agency raw CSS）：只借分区、网格、断点与令牌模式，不引 Bootstrap/CDN/JS（纪律 §4.8）。
+- 三层同步：`src/skeleton.corporate.js` 的 `PUBLIC_SITE_CSS` 从令牌骨架补成完整布局（容器、粘性导航、hero、交替分区、卡片 hover、详情、筛选条、分页、页脚、768px 响应式）；用户明确授权后同步 `corporate-site-full/public/static/site.css`；契约 §5.2 回写类名对齐规则；`test/p4b-corporate.test.js` 新增"模板类名 − CSS 选择器差集为空 + 布局规则存在"断言。
+- 验收（实际执行）：`node --test test/p4b-corporate.test.js` 17/17；`node --test test/*.test.js` **121/121 fail=0**；契约 26 文件退出码 0；`/static/site.css` 200、6126 字节、含 `--public-max` 与 `.pagination`；6 个公开页全部 200、`Doctype=true`、`RawTag=false`；lint 0。
+- 边界：未装依赖、未写 `yun_cang`、未 git commit/push/reset。浏览器最终视觉由用户确认（建议 Ctrl+F5 避免 CSS 缓存）。
+
+### 19.41 企业官网登录 500：移除无谓的 RBAC 依赖（2026-12-03）
+
+- 现象：用户手工在 `yc_admins` 添加管理员后，`/api/admin/me` 返回 500 `Table 'corporate_site.yc_admin_role' doesn't exist`。用户明确不添加“管理后台”入口，本轮不做入口改动。
+- 根因（只读诊断）：实例 schema 只有 6 表、无 `yc_role`/`yc_admin_role`/`yc_role_rule`/`yc_rule`，但骨架公共层的 `AdminAuth` → `PermissionService::can()` 仍按云仓 RBAC 查角色表；`AdminBootstrap` 也尝试绑定 super 角色。企业官网 profile 本就不含 RBAC，这是包层复用云仓公共层造成的跨文件错位。
+- 修法：不新建角色表、不动用户手工数据。包层 `skeleton.corporate.js` 覆盖 `app/middleware/AdminAuth.php`（仅登录态 + CSRF）、`app/command/AdminBootstrap.php`（不绑角色），`config/console.php` 移除 `rule:scan`/`rule:grant`；三份文件同步到实例；契约 §5.2 回写“后台无 RBAC”约定；测试新增“代码/命令/schema 均无角色表依赖”断言。
+- 验收：`node --test test/p4b-corporate.test.js` 18/18；`node --test test/*.test.js` **122/122 fail=0**；`php -l` 三份文件无语法错误；契约 26 文件退出码 0；运行时 `/admin/login` 200、`/api/admin/me` 未登录 401、`/api/admin/not-exist` 404；lint 0。登录后是否仍有 500 需用户用真实密码确认（AI 不硬编码凭据）。
+- 边界：未连数据库、未改管理员数据、未装依赖、未 git commit/push/reset。**注**：此方案随后被用户推翻，见 §19.42。
+
+### 19.42 默认 RBAC 四表 + 两个默认角色（2026-12-03，需求变更）
+
+- 用户确认：应有完整 RBAC 四表（`yc_role`/`yc_admin_role`/`yc_rule`/`yc_role_rule`），默认角色「普通用户」与「管理员」，以后从后台新增角色；存量手工管理员在首次登录时自动绑定管理员角色（用户不执行 SQL 绑定）。覆盖 §19.41 的"无 RBAC"方案。
+- 三层同步：包层 `src/skeleton.corporate.js` 的 schema 从 6 表扩到 10 表（全部带 `deleted_at`），种子 `('普通用户','user')` / `('管理员','super')`（沿用 `PermissionService::SUPER_ROLE='super'` 常量）；恢复 `AdminAuth` 节点校验、`AdminBootstrap` 绑定 super、`rule:scan`/`rule:grant` 注册；新增包层 `AuthService` 覆盖常量——登录成功后若管理员无角色则 `roleIdByCode(SUPER_ROLE)` + `bindRole()` 自动绑定。实例 4 份 PHP + schema 同步；新增 `database/migrations/001_rbac.sql` 供用户执行 `php think migrate` 补表；契约 §5.2 改写；测试断言改为四表 + 默认角色 + 自动绑定。
+- 首轮验收失败 2 条，已定点修复：① 新断言写成字面 `PermissionService::can`，实际调用是 `$this->permission->can(`（测试写法）；② 新增的 `yc_admin_role`/`yc_role_rule` 漏了 `deleted_at`，违反全表软删除契约（实质缺陷，已在源头/实例/迁移同步补齐），既有断言表数 6→10。诊断后修一次、重跑一次通过，未连试、未换方案。
+- 验收：`node --test test/p4b-corporate.test.js` 18/18；`node --test test/*.test.js` **122/122 fail=0**；契约 26 文件退出码 0；`php -l` 4 份实例文件通过；lint 0。数据库未连、未执行迁移——需用户自行执行 `cd D:\software\corporate-site-full; php think migrate`，再重新登录。
+- 边界：未连数据库、未改管理员数据、未装依赖、未 git commit/push/reset。
+
+### 19.43 登录后跳 /dashboard 白屏（2026-12-03）
+
+- 现象：用户登录 `/admin/login` 成功后跳到 `/dashboard`，页面空白。HTTP 探测：`/dashboard` 404，`/admin/dashboard` 200（SPA 入口），`/admin/login` 200。
+- 根因：`router.js` 用 `createWebHistory()` 且父路由 `/admin`，但 `resources/admin/src/views/Login.vue` 登录后 `router.push('/dashboard')` 少了前缀；其余被路由引用的子页无 `router.push`，故只影响登录跳转。旧的无前缀页面（NewsList/ProductList 等）未被路由引用，属死代码，本轮不扩面。
+- 修法：包层 `skeleton.corporate.js` 新增 `CORPORATE_ADMIN_LOGIN` 覆盖常量并加入 injectSkeleton 覆盖列表；实例 `Login.vue` 同步改为 `router.push('/admin/dashboard')`；契约补“后台 SPA 路由前缀”条款；测试在 RBAC 断言中补跳转路径正反断言；实例 `npm run build` 重建 `public/admin/dist`（未装依赖）。
+- 验收：专项 18/18；全量 122/122；契约 26 文件退出码 0；`npm run build` 成功（1476 模块，产物含新 Login chunk）；dist 中 `Login-*.js` 含 `/admin/dashboard` 且无裸 `push('/dashboard')`。浏览器需强刷避免旧 JS 缓存。
+- 边界：未连数据库、未改管理员数据、未装依赖、未 git commit/push/reset。
+
+### 19.44 后台菜单白屏与商品管理 GET 报错（2026-12-03）
+
+- 现象：后台「操作日志」「库存预警」白屏；「产品管理」报 `TypeError: Failed to execute 'fetch' on 'Window': Request with GET/HEAD method cannot have body`。用户明确不需要库存预警栏目。
+- 根因：① 菜单沿用了云仓的 `/admin/warnings`、`/admin/logs`，但企业官网 `router.js` 只注册 dashboard/news/categories/products/cases/settings，菜单指向无路由路径 → SPA 空路由白屏；② `api/product.api.js` 用 `request('get', url, params)`，`request.js` 无条件把 `body` 塞进 `fetch` 的 body（GET 禁止），且 CSRF 判断只认大写 `GET`，小写 `post/put/delete` 还会漏 `X-CSRF-Token`。
+- 修法：包层 `skeleton.corporate.js` 新增 `CORPORATE_ADMIN_LAYOUT`（菜单对齐实际路由、标题改企业官网后台、移除库存预警/操作日志）与 `CORPORATE_REQUEST_JS`（method 统一大写、GET/HEAD 用 `URLSearchParams` 拼 query 且不带 body、其余方法才 JSON body），加入 injectSkeleton 覆盖；实例两份文件同步；测试补菜单路由一致性与 GET body 断言；契约补两条约定；实例 `npm run build` 重建（未装依赖）。公共层不改，避免影响云仓。
+- 验收：专项 18/18；全量 122/122；契约 26 文件退出码 0；构建成功（1476 模块）；dist 中 `AdminLayout-*.js` 含 `/admin/news` 且无 `/admin/warnings`、`/admin/logs`，`index-*.js` 含 `URLSearchParams`。浏览器需强刷。
+- 边界：未连数据库、未改管理员数据、未装依赖、未 git commit/push/reset。

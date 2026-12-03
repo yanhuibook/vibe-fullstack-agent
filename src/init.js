@@ -5,6 +5,7 @@ import { formatUsageReport } from './usage.js';
 import { injectSkeleton as defaultInjectSkeleton, validateGeneratedStructure as defaultValidateGeneratedStructure } from './skeleton.js';
 import { loadSkeletonModule } from './preset-loader.js';
 import { loadTemplates, renderTemplates } from './render.js';
+import { runCrossFileChecks } from './cross-file-checks.js';
 
 const MAX_FILES = 200;
 const MAX_FILE_BYTES = 80_000;
@@ -158,7 +159,10 @@ export async function generateProject({ targetInput, profile, profilePath, prese
   const validateGeneratedStructure = skeletonModule?.validateGeneratedStructure ?? defaultValidateGeneratedStructure;
   const templated = await injectTemplates(modelFiles, appRoot, preset?.templatesDir);
   const { files, injected, overwritten, removed } = injectSkeleton(templated.files);
-  const problems = validateGeneratedStructure(files);
+  const problems = [
+    ...validateGeneratedStructure(files),
+    ...runCrossFileChecks(files, skeletonModule?.crossFileChecks)
+  ];
 
   const manualSteps = Array.isArray(parsed.manual_steps) ? parsed.manual_steps.map(String) : [];
   console.log(`\n=== 方案 ===\n${String(parsed.summary ?? '商品与库存管理平台')}`);
@@ -177,12 +181,12 @@ export async function generateProject({ targetInput, profile, profilePath, prese
   if (removed.length) console.log(`\n=== 剔除模型多余产出 ===\n- ${removed.join('、')}`);
 
   if (problems.length) {
-    console.log('\n=== 生成结果未通过结构校验 ===');
+    console.log('\n=== 生成结果未通过结构校验 / 跨文件自检 ===');
     for (const problem of problems) console.log(`- ${problem}`);
     console.log('\n已中止，目标目录未写入任何文件。请调整规格或更换模型后重试。');
     return;
   }
-  console.log('\n结构校验通过（骨架完整、路由与会话接线、后台构建路径、源码不在 Web 根内）。');
+  console.log('\n结构校验与跨文件自检通过（骨架完整、路由与会话接线、env/schema/service/view/composer/README 同族文件对齐）。');
 
   console.log('\n=== 将创建的文件 ===');
   for (const file of files) console.log(`- ${file.path}`);

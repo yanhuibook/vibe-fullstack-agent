@@ -11,6 +11,12 @@ import { SKELETON_FILES, injectSkeleton as baseInjectSkeleton } from './skeleton
 
 export { SKELETON_FILES };
 
+/** 企业官网 preset 的跨文件自检选项（纪律 §4.9）：软删除列全表必备，SettingService 字段对齐 yc_settings。 */
+export const crossFileChecks = {
+  requireDeletedAt: true,
+  serviceTables: { 'app/service/SettingService.php': 'yc_settings' }
+};
+
 /**
  * 公开站统一样式（契约 §5.2）。只声明令牌与布局类，色值由 visual_spec 注入到 :root；
  * 模板只引用类名，禁止逐页 <style>/inline style。借鉴来源见 REFERENCE-corporate-site-STYLE-ANALYSIS.md。
@@ -21,32 +27,89 @@ const PUBLIC_SITE_CSS = `:root {
   --public-text-muted: __PUBLIC_TEXT_MUTED__;
   --public-section-y: __PUBLIC_SECTION_Y__;
   --card-grid-min: __CARD_GRID_MIN__;
+  --public-max: 1140px;
+  --public-gutter: 1.5rem;
+  --public-surface: #fff;
+  --public-bg-alt: #f8f9fa;
+  --public-border: #e5e7eb;
+  --public-radius: 12px;
+  --public-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; color: var(--public-text); }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--public-surface); color: var(--public-text); font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; line-height: 1.65; -webkit-font-smoothing: antialiased; }
 a { color: var(--public-brand); text-decoration: none; }
-a:hover { text-decoration: underline; }
-img { max-width: 100%; height: auto; }
+a:hover { text-decoration: none; filter: brightness(0.95); }
+img { display: block; max-width: 100%; height: auto; }
 
-.site-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 0; border-bottom: 1px solid #e5e7eb; }
-.site-nav a { margin-left: 1.25rem; }
+.site-header-inner, .site-footer-inner, .hero-inner, .detail-content, .filter-bar, .pagination {
+  max-width: var(--public-max);
+  margin-inline: auto;
+  padding-inline: var(--public-gutter);
+}
+.page-section > .section-heading,
+.page-section > .section-subheading,
+.page-section > .card-grid,
+.page-section > .contact-list,
+.page-section > p { max-width: var(--public-max); margin-inline: auto; padding-inline: var(--public-gutter); }
+
+.site-header { position: sticky; top: 0; z-index: 10; background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid var(--public-border); }
+.site-header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 72px; }
+.site-brand { color: var(--public-text); font-size: 1.25rem; font-weight: 800; letter-spacing: 0.02em; }
+.site-brand:hover { color: var(--public-brand); filter: none; }
+.site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; }
+.site-nav a { color: var(--public-text); font-size: 0.95rem; font-weight: 600; padding: 0.35rem 0; border-bottom: 2px solid transparent; }
+.site-nav a:hover { color: var(--public-brand); border-bottom-color: var(--public-brand); filter: none; }
+
+.hero { padding: calc(var(--public-section-y) * 1.5) 0; text-align: center; background: linear-gradient(180deg, var(--public-surface), var(--public-bg-alt)); border-bottom: 1px solid var(--public-border); }
+.hero-inner { max-width: 860px; }
+.hero h1 { margin: 0 0 1rem; font-size: clamp(2.25rem, 5vw, 3.75rem); line-height: 1.15; letter-spacing: -0.02em; }
+.hero p { max-width: 680px; margin: 0 auto; color: var(--public-text-muted); font-size: clamp(1.05rem, 2vw, 1.35rem); }
+
 .page-section { padding: var(--public-section-y) 0; }
-.section-heading { margin: 0 0 0.5rem; font-size: 2rem; }
-.section-subheading { margin: 0 0 2rem; color: var(--public-text-muted); font-size: 1.1rem; }
-.hero { padding: calc(var(--public-section-y) * 1.6) 0; text-align: center; background: var(--public-brand); color: #212529; }
-.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-grid-min), 1fr)); gap: 1.25rem; }
-.card { border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; background: #fff; }
-.card-body { padding: 1rem; }
-.card-title { margin: 0 0 0.5rem; font-size: 1.15rem; }
-.card-meta { color: var(--public-text-muted); font-size: 0.9rem; }
-.detail-content { max-width: 820px; margin: 0 auto; line-height: 1.8; }
-.site-footer { padding: 2rem 0; border-top: 1px solid #e5e7eb; color: var(--public-text-muted); font-size: 0.9rem; }
+.page-section:nth-of-type(even) { background: var(--public-bg-alt); }
+.section-heading { margin: 0 0 0.5rem; font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 1.2; text-align: center; }
+.section-subheading { margin: 0 0 2.5rem; color: var(--public-text-muted); font-size: 1.05rem; text-align: center; }
+
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-grid-min), 1fr)); gap: 1.5rem; }
+.card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--public-border); border-radius: var(--public-radius); background: var(--public-surface); box-shadow: var(--public-shadow); transition: transform 0.2s, box-shadow 0.2s; }
+.card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(17, 24, 39, 0.12); }
+.card-cover { width: 100%; height: 180px; object-fit: cover; background: var(--public-bg-alt); }
+.card-body { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; padding: 1.25rem; }
+.card-title { margin: 0; font-size: 1.15rem; line-height: 1.35; }
+.card-title a { color: var(--public-text); }
+.card-title a:hover { color: var(--public-brand); filter: none; }
+.card-meta { margin: 0; color: var(--public-text-muted); font-size: 0.9rem; }
+
+.contact-list { display: grid; gap: 0.75rem; max-width: 760px; margin-top: 0; padding-left: 0; list-style: none; }
+.contact-list li { padding: 1rem 1.25rem; border: 1px solid var(--public-border); border-radius: 8px; background: var(--public-surface); }
+.contact-list strong { display: inline-block; min-width: 4rem; color: var(--public-text); }
+
+.detail-content { padding-block: var(--public-section-y); line-height: 1.8; }
+.detail-body { font-size: 1.05rem; line-height: 1.85; }
+.detail-body img { margin: 1rem 0; border-radius: 8px; }
+.detail-meta { margin-bottom: 1.5rem; color: var(--public-text-muted); font-size: 0.9rem; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 2rem; }
+.filter-bar a { padding: 0.45rem 1rem; border: 1px solid var(--public-border); border-radius: 999px; background: var(--public-surface); color: var(--public-text); font-size: 0.9rem; }
+.filter-bar a.active, .filter-bar a:hover { border-color: var(--public-brand); background: var(--public-brand); color: #212529; font-weight: 700; filter: none; }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 2.5rem; }
+.pagination a, .pagination span { display: inline-flex; align-items: center; justify-content: center; min-width: 2.25rem; height: 2.25rem; padding: 0 0.6rem; border: 1px solid var(--public-border); border-radius: 8px; background: var(--public-surface); color: var(--public-text); }
+.pagination a:hover { border-color: var(--public-brand); color: var(--public-brand); filter: none; }
+.pagination .active { border-color: var(--public-brand); background: var(--public-brand); color: #212529; font-weight: 700; }
+
+.site-footer { margin-top: var(--public-section-y); padding: 2.5rem 0; background: #212529; color: #adb5bd; font-size: 0.9rem; }
+.site-footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+.site-footer a { color: #dee2e6; }
 
 @media (max-width: 768px) {
-  .site-header { flex-direction: column; align-items: flex-start; }
-  .site-nav a { margin-left: 0; margin-right: 1rem; }
+  :root { --public-section-y: 3rem; --card-grid-min: 240px; }
+  .site-header-inner { flex-direction: column; align-items: flex-start; padding-block: 0.75rem; }
+  .site-nav { gap: 1rem; }
+  .site-nav a { font-size: 0.9rem; }
+  .hero { padding: 3rem 0; }
   .card-grid { grid-template-columns: 1fr; }
+  .site-footer-inner { flex-direction: column; }
 }
 `;
 
@@ -84,7 +147,7 @@ const ALLOWED_COMMANDS = [
   'app/command/RuleGrant.php'
 ];
 
-/** 企业官网只注册骨架命令，避免模型产出的多余命令被剔除后 config/console.php 仍引用它。 */
+/** 企业官网只注册骨架命令；RBAC 四表已固化，恢复 rule:scan/rule:grant 供后续节点授权。 */
 const CONSOLE_CONFIG = `<?php
 return [
     'commands' => [
@@ -94,6 +157,764 @@ return [
         'rule:grant' => app\\command\\RuleGrant::class,
     ],
 ];
+`;
+
+/**
+ * 企业官网后台鉴权（完整 RBAC，2026-12-03 用户确认）：
+ * 顺序 = 未登录(401) → 写操作 CSRF(419) → 节点权限(403)。
+ * 默认角色「管理员」(code=super) 全放行；「普通用户」(code=user) 未授权节点不可访问。
+ */
+const CORPORATE_ADMIN_AUTH = `<?php
+declare(strict_types=1);
+
+namespace app\\middleware;
+
+use app\\service\\PermissionService;
+use app\\support\\RuleNode;
+use Closure;
+use think\\facade\\Session;
+use think\\Request;
+use think\\Response;
+
+class AdminAuth
+{
+    public function __construct(private PermissionService $permission)
+    {
+    }
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $adminId = (int) Session::get('admin_id', 0);
+        if ($adminId <= 0) {
+            return json(['code' => 401, 'message' => '未登录或会话已过期'], 401);
+        }
+
+        if (in_array($request->method(), ['POST', 'PUT', 'DELETE', 'PATCH'], true)) {
+            $token = (string) $request->header('X-CSRF-Token', '');
+            $sessionToken = (string) Session::get('csrf_token', '');
+            if ($token === '' || $sessionToken === '' || !hash_equals($sessionToken, $token)) {
+                return json(['code' => 419, 'message' => 'CSRF 校验失败'], 419);
+            }
+        }
+
+        $controller = (string) $request->controller();
+        $action     = (string) $request->action();
+        if ($controller !== '' && $action !== '' && !RuleNode::isExempt($controller, $action)) {
+            $node = RuleNode::node($controller, $action);
+            if (!$this->permission->can($adminId, $node)) {
+                return json(['code' => 403, 'message' => '没有操作权限'], 403);
+            }
+        }
+
+        return $next($request);
+    }
+}
+`;
+
+/** 企业官网首个管理员引导：创建后绑定默认「管理员」角色（code=super）。 */
+const CORPORATE_ADMIN_BOOTSTRAP = `<?php
+namespace app\\command;
+
+use app\\service\\PermissionService;
+use think\\console\\Command;
+use think\\console\\Input;
+use think\\console\\Output;
+use think\\facade\\Db;
+
+class AdminBootstrap extends Command
+{
+    protected function configure(): void
+    {
+        $this->setName('admin:bootstrap')->setDescription('一次性创建首个管理员（仅当无管理员时）');
+    }
+
+    protected function execute(Input $input, Output $output): int
+    {
+        try {
+            if ((int) Db::name('admins')->count() > 0) {
+                $output->writeln('<error>已存在管理员，禁止再次引导。</error>');
+                return 1;
+            }
+        } catch (\\Throwable $e) {
+            $output->writeln('<error>无法读取 admins 表：' . $e->getMessage() . '</error>');
+            return 1;
+        }
+
+        // 交互输入统一走 Output 实例（$output->ask / askHidden），Command 本身没有 ask 方法。
+        $username = trim((string) $output->ask($input, '管理员用户名'));
+        if ($username === '' || mb_strlen($username) > 64) {
+            $output->writeln('<error>用户名无效（1-64 字符）。</error>');
+            return 1;
+        }
+
+        $password = (string) $output->askHidden($input, '管理员密码（输入不回显，至少 10 位）');
+        if (strlen($password) < 10) {
+            $output->writeln('<error>密码至少 10 位。</error>');
+            return 1;
+        }
+
+        $confirm = (string) $output->askHidden($input, '再次输入密码');
+        if ($password !== $confirm) {
+            $output->writeln('<error>两次密码不一致。</error>');
+            return 1;
+        }
+
+        try {
+            $adminId = (int) Db::name('admins')->insertGetId([
+                'username'      => $username,
+                'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+                'created_at'    => date('Y-m-d H:i:s'),
+            ]);
+        } catch (\\Throwable $e) {
+            $output->writeln('<error>写入管理员失败：' . $e->getMessage() . '</error>');
+            return 1;
+        }
+
+        $permission = new PermissionService();
+        $roleId     = $permission->roleIdByCode(PermissionService::SUPER_ROLE);
+        if ($roleId <= 0) {
+            $output->writeln('<error>未找到「管理员」角色（code=super），管理员已创建但无角色；请先执行 php think migrate 导入角色种子。</error>');
+            return 1;
+        }
+        $permission->bindRole($adminId, $roleId);
+
+        $output->writeln('<info>管理员已创建并绑定「管理员」角色。请妥善保管密码，系统不会再次显示。</info>');
+        return 0;
+    }
+}
+`;
+
+/**
+ * 企业官网登录服务：密码校验后，若管理员尚无任何角色则自动绑定默认「管理员」角色。
+ * 解决手工添加的管理员无角色导致 403/500；表不存在时由用户先执行 php think migrate。
+ */
+const CORPORATE_AUTH_SERVICE = `<?php
+declare(strict_types=1);
+
+namespace app\\service;
+
+use app\\model\\Admin;
+
+class AuthService extends BaseService
+{
+    public static function login($data)
+    {
+        $admin = Admin::where('username', $data['username'] ?? '')->find();
+        if (!$admin || !password_verify((string) ($data['password'] ?? ''), $admin['password_hash'])) {
+            return ['code' => 1, 'message' => '用户名或密码错误'];
+        }
+
+        // 存量管理员（手工添加）没有角色时，首次登录自动绑定默认「管理员」角色。
+        $permission = new PermissionService();
+        $adminId = (int) $admin['id'];
+        if ($permission->roleIds($adminId) === []) {
+            $roleId = $permission->roleIdByCode(PermissionService::SUPER_ROLE);
+            if ($roleId > 0) {
+                $permission->bindRole($adminId, $roleId);
+            }
+        }
+
+        \\think\\facade\\Session::set('admin_id', $admin['id']);
+        \\think\\facade\\Session::set('csrf_token', bin2hex(random_bytes(16)));
+        return ['code' => 0, 'data' => ['csrf_token' => \\think\\facade\\Session::get('csrf_token')]];
+    }
+
+    public static function logout()
+    {
+        \\think\\facade\\Session::delete('admin_id');
+        return ['code' => 0, 'message' => 'ok'];
+    }
+
+    public static function me()
+    {
+        $id = (int) \\think\\facade\\Session::get('admin_id', 0);
+        $admin = $id ? Admin::find($id) : null;
+        if (!$admin) {
+            return ['code' => 1, 'message' => '未登录'];
+        }
+        return ['code' => 0, 'data' => ['id' => $admin['id'], 'username' => $admin['username']]];
+    }
+}
+`;
+
+/** 企业官网后台 SPA 全部路由在 /admin 下：登录成功后必须跳 /admin/dashboard（裸 /dashboard 后端 404）。 */
+const CORPORATE_ADMIN_LOGIN = `<template>
+  <div class="login-wrap">
+    <el-card class="login-card">
+      <h2>后台登录</h2>
+      <el-form @submit.prevent="submit">
+        <el-form-item label="用户名">
+          <el-input v-model="form.username" autocomplete="username" />
+        </el-form-item>
+        <el-form-item label="密码">
+          <el-input v-model="form.password" type="password" autocomplete="current-password" show-password />
+        </el-form-item>
+        <el-button type="primary" native-type="submit" :loading="loading" style="width: 100%">登录</el-button>
+      </el-form>
+    </el-card>
+  </div>
+</template>
+
+<script setup>
+import { reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
+import { api, setCsrfToken } from '../api';
+
+const router = useRouter();
+const loading = ref(false);
+const form = reactive({ username: '', password: '' });
+
+async function submit() {
+  loading.value = true;
+  try {
+    const data = await api.login(form);
+    setCsrfToken(data.csrf_token);
+    router.push('/admin/dashboard');
+  } catch (e) {
+    ElMessage.error(e.message);
+  } finally {
+    loading.value = false;
+  }
+}
+</script>
+
+<style scoped>
+.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f5f7fa; }
+.login-card { width: 360px; }
+</style>
+`;
+
+/** 企业官网后台菜单只列 router.js 实际注册的路由；库存预警/操作日志是云仓遗留项，会白屏。 */
+const CORPORATE_ADMIN_LAYOUT = `<template>
+  <el-container style="min-height:100vh">
+    <el-aside width="200px" style="background:#1e293b">
+      <div class="logo">企业官网后台</div>
+      <el-menu :default-active="$route.path" router background-color="#1e293b" text-color="#cbd5e1" active-text-color="#60a5fa">
+        <el-menu-item index="/admin/dashboard">仪表盘</el-menu-item>
+        <el-menu-item index="/admin/news">新闻管理</el-menu-item>
+        <el-menu-item index="/admin/categories">新闻分类</el-menu-item>
+        <el-menu-item index="/admin/products">产品管理</el-menu-item>
+        <el-menu-item index="/admin/cases">案例管理</el-menu-item>
+        <el-menu-item index="/admin/settings">站点设置</el-menu-item>
+        <el-menu-item index="/admin/users">用户管理</el-menu-item>
+      </el-menu>
+    </el-aside>
+    <el-container>
+      <el-header style="display:flex;justify-content:flex-end;align-items:center;background:#fff;border-bottom:1px solid #e5e7eb">
+        <el-button text @click="logout">退出登录</el-button>
+      </el-header>
+      <el-main><router-view /></el-main>
+    </el-container>
+  </el-container>
+</template>
+
+<script setup>
+import { useRouter } from 'vue-router';
+import { logout as logoutApi } from '../api/auth.api';
+
+const router = useRouter();
+
+async function logout() {
+  try { await logoutApi(); } catch (e) { /* ignore */ }
+  router.push('/admin/login');
+}
+</script>
+
+<style scoped>
+.logo { color: #fff; font-weight: 700; padding: 20px; font-size: 18px; }
+</style>
+`;
+
+/** GET/HEAD 绝不能带 body：参数拼 query；方法统一大写后再判断 CSRF（api 层用小写 get/post）。 */
+const CORPORATE_REQUEST_JS = `let csrfToken = '';
+
+export function setCsrfToken(token) {
+  csrfToken = token || '';
+}
+
+export function getCsrfToken() {
+  return csrfToken;
+}
+
+export async function request(method, url, body) {
+  const verb = String(method || 'get').toUpperCase();
+  const headers = { 'Content-Type': 'application/json' };
+  if (csrfToken && verb !== 'GET' && verb !== 'HEAD') {
+    headers['X-CSRF-Token'] = csrfToken;
+  }
+
+  let target = url;
+  const options = { method: verb, credentials: 'same-origin', headers };
+  if (body && (verb === 'GET' || verb === 'HEAD')) {
+    const query = new URLSearchParams(body).toString();
+    if (query) target += (url.includes('?') ? '&' : '?') + query;
+  } else if (body !== undefined && body !== null) {
+    options.body = JSON.stringify(body);
+  }
+
+  const res = await fetch(target, options);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.message || '请求失败');
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+`;
+
+/** 用户管理 API 控制器：管理员列表 / 角色列表 / 新增 / 删除（角色绑定走 yc_admin_role）。 */
+const CORPORATE_USER_CONTROLLER = `<?php
+declare(strict_types=1);
+
+namespace app\\controller\\api;
+
+use think\\facade\\Db;
+
+class User extends \\app\\BaseController
+{
+    public function index()
+    {
+        $query = Db::name('admins')->whereNull('deleted_at')->field('id, username, created_at')->order('id', 'desc');
+        return json(['code' => 0, 'data' => $this->paginate($query, 10)]);
+    }
+
+    public function roles()
+    {
+        $rows = Db::name('role')->whereNull('deleted_at')->where('status', 'enabled')->field('id, name, code')->order('sort', 'asc')->select()->toArray();
+        return json(['code' => 0, 'data' => $rows]);
+    }
+
+    public function store()
+    {
+        $username = trim((string) request()->param('username', ''));
+        $password = (string) request()->param('password', '');
+        $roleIds  = request()->param('role_ids', []);
+        if ($username === '' || strlen($password) < 10) {
+            return $this->fail(422, '用户名必填且密码至少 10 位');
+        }
+        if (Db::name('admins')->where('username', $username)->whereNull('deleted_at')->count() > 0) {
+            return $this->fail(422, '用户名已存在');
+        }
+        $id = (int) Db::name('admins')->insertGetId([
+            'username'      => $username,
+            'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+            'created_at'    => date('Y-m-d H:i:s'),
+        ]);
+        $this->syncRoles($id, is_array($roleIds) ? $roleIds : []);
+        return json(['code' => 0, 'data' => ['id' => $id]]);
+    }
+
+    public function delete($id)
+    {
+        $id = (int) $id;
+        Db::name('admins')->where('id', $id)->update(['deleted_at' => date('Y-m-d H:i:s')]);
+        Db::name('admin_role')->where('admin_id', $id)->delete();
+        return json(['code' => 0, 'message' => 'ok']);
+    }
+
+    private function syncRoles(int $adminId, array $roleIds): void
+    {
+        Db::name('admin_role')->where('admin_id', $adminId)->delete();
+        foreach (array_unique($roleIds) as $rid) {
+            $rid = (int) $rid;
+            if ($rid > 0 && Db::name('role')->where('id', $rid)->whereNull('deleted_at')->count() > 0) {
+                Db::name('admin_role')->insert([
+                    'admin_id' => $adminId,
+                    'role_id'  => $rid,
+                    'created_at' => date('Y-m-d H:i:s'),
+                ]);
+            }
+        }
+    }
+}
+`;
+
+/** 企业官网 route/app.php：在云仓模板基础上补 users/roles 后台 API。 */
+const CORPORATE_ROUTE = `<?php
+declare(strict_types=1);
+
+use app\\controller\\About;
+use app\\controller\\AdminEntry;
+use app\\controller\\CaseController;
+use app\\controller\\Contact;
+use app\\controller\\Index;
+use app\\controller\\News as PublicNews;
+use app\\controller\\Product as PublicProduct;
+use app\\controller\\api\\Auth;
+use app\\controller\\api\\CaseController as ApiCase;
+use app\\controller\\api\\Dashboard;
+use app\\controller\\api\\News as ApiNews;
+use app\\controller\\api\\NewsCategory;
+use app\\controller\\api\\Product as ApiProduct;
+use app\\controller\\api\\Settings;
+use app\\controller\\api\\User as ApiUser;
+use app\\middleware\\AdminAuth;
+use think\\facade\\Route;
+
+Route::get('/', [Index::class, 'index']);
+Route::get('/news', [PublicNews::class, 'index']);
+Route::get('/news/<id>', [PublicNews::class, 'read']);
+Route::get('/products', [PublicProduct::class, 'index']);
+Route::get('/products/<id>', [PublicProduct::class, 'read']);
+Route::get('/cases', [CaseController::class, 'index']);
+Route::get('/cases/<id>', [CaseController::class, 'read']);
+Route::get('/about', [About::class, 'index']);
+Route::get('/contact', [Contact::class, 'index']);
+
+Route::get('/admin/login', [AdminEntry::class, 'index']);
+Route::get('/admin/<path>', [AdminEntry::class, 'index'])->pattern(['path' => '.*']);
+
+Route::post('api/admin/login', [Auth::class, 'login']);
+Route::post('api/admin/logout', [Auth::class, 'logout']);
+Route::get('api/admin/csrf', [Auth::class, 'csrf']);
+
+Route::group('api/admin', function () {
+    Route::get('me', [Auth::class, 'me']);
+    Route::get('dashboard', [Dashboard::class, 'index']);
+
+    Route::get('news', [ApiNews::class, 'index']);
+    Route::post('news', [ApiNews::class, 'store']);
+    Route::get('news/<id>', [ApiNews::class, 'show']);
+    Route::put('news/<id>', [ApiNews::class, 'update']);
+    Route::delete('news/<id>', [ApiNews::class, 'delete']);
+
+    Route::get('news-categories', [NewsCategory::class, 'index']);
+    Route::post('news-categories', [NewsCategory::class, 'store']);
+    Route::put('news-categories/<id>', [NewsCategory::class, 'update']);
+    Route::delete('news-categories/<id>', [NewsCategory::class, 'delete']);
+
+    Route::get('products', [ApiProduct::class, 'index']);
+    Route::post('products', [ApiProduct::class, 'store']);
+    Route::get('products/<id>', [ApiProduct::class, 'show']);
+    Route::put('products/<id>', [ApiProduct::class, 'update']);
+    Route::delete('products/<id>', [ApiProduct::class, 'delete']);
+
+    Route::get('cases', [ApiCase::class, 'index']);
+    Route::post('cases', [ApiCase::class, 'store']);
+    Route::get('cases/<id>', [ApiCase::class, 'show']);
+    Route::put('cases/<id>', [ApiCase::class, 'update']);
+    Route::delete('cases/<id>', [ApiCase::class, 'delete']);
+
+    Route::get('settings', [Settings::class, 'index']);
+    Route::post('settings', [Settings::class, 'save']);
+
+    Route::get('users', [ApiUser::class, 'index']);
+    Route::get('roles', [ApiUser::class, 'roles']);
+    Route::post('users', [ApiUser::class, 'store']);
+    Route::delete('users/<id>', [ApiUser::class, 'delete']);
+})->middleware([AdminAuth::class])->completeMatch();
+`;
+
+/** 企业官网后台路由：在六项基础上加用户管理。 */
+const CORPORATE_ROUTER = `import { createRouter, createWebHistory } from 'vue-router';
+import { me } from './api/auth.api';
+import { setCsrfToken } from './utils/request';
+
+const routes = [
+  { path: '/admin/login', component: () => import('./views/Login.vue'), meta: { public: true } },
+  {
+    path: '/admin',
+    component: () => import('./layouts/AdminLayout.vue'),
+    children: [
+      { path: '', redirect: '/admin/dashboard' },
+      { path: 'dashboard', component: () => import('./views/dashboard/index.vue'), meta: { title: '仪表盘', icon: 'DataBoard' } },
+      { path: 'news', component: () => import('./views/news/index.vue'), meta: { title: '新闻管理', icon: 'Document' } },
+      { path: 'categories', component: () => import('./views/categories/index.vue'), meta: { title: '新闻分类', icon: 'Files' } },
+      { path: 'products', component: () => import('./views/products/index.vue'), meta: { title: '产品管理', icon: 'Box' } },
+      { path: 'cases', component: () => import('./views/cases/index.vue'), meta: { title: '案例管理', icon: 'Picture' } },
+      { path: 'settings', component: () => import('./views/settings/index.vue'), meta: { title: '站点设置', icon: 'Setting' } },
+      { path: 'users', component: () => import('./views/users/index.vue'), meta: { title: '用户管理', icon: 'User' } }
+    ]
+  }
+];
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes
+});
+
+router.beforeEach(async (to) => {
+  if (to.meta.public) return true;
+  try {
+    const res = await me();
+    setCsrfToken(res.data.csrf_token);
+    return true;
+  } catch (e) {
+    return '/admin/login';
+  }
+});
+
+export default router;
+`;
+
+const CORPORATE_USERS_API = `import { request } from '../utils/request';
+
+export function listUsers(params) { return request('get', '/api/admin/users', params); }
+export function listRoles() { return request('get', '/api/admin/roles'); }
+export function createUser(data) { return request('post', '/api/admin/users', data); }
+export function deleteUser(id) { return request('delete', '/api/admin/users/' + id); }
+`;
+
+const CORPORATE_USERS_VIEW = `<template>
+  <PageContainer title="用户管理" description="管理后台账号与角色">
+    <template #search>
+      <el-button type="primary" @click="openCreate">新增用户</el-button>
+    </template>
+    <el-table :data="list" v-loading="loading" border>
+      <el-table-column prop="id" label="ID" width="80" />
+      <el-table-column prop="username" label="用户名" />
+      <el-table-column prop="created_at" label="创建时间" width="180" />
+      <el-table-column label="操作" width="100">
+        <template #default="{ row }">
+          <el-button link type="danger" @click="remove(row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    <template #footer>
+      <PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" />
+    </template>
+  </PageContainer>
+  <el-dialog v-model="dialog" title="新增用户" width="480px">
+    <el-form :model="form" label-width="80px">
+      <el-form-item label="用户名"><el-input v-model="form.username" /></el-form-item>
+      <el-form-item label="密码"><el-input v-model="form.password" type="password" show-password /></el-form-item>
+      <el-form-item label="角色">
+        <el-select v-model="form.role_ids" multiple style="width:100%">
+          <el-option v-for="r in roles" :key="r.id" :label="r.name" :value="r.id" />
+        </el-select>
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="dialog = false">取消</el-button>
+      <el-button type="primary" :loading="saving" @click="save">确定</el-button>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup>
+import { onMounted, reactive, ref } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import PageContainer from '../../components/PageContainer.vue';
+import PaginationBar from '../../components/PaginationBar.vue';
+import { useTable } from '../../composables/useTable';
+import { listUsers, listRoles, createUser, deleteUser } from '../../api/users.api';
+
+const { list, total, page, pageSize, loading, load } = useTable((params) => listUsers(params), 10);
+const dialog = ref(false);
+const saving = ref(false);
+const roles = ref([]);
+const form = reactive({ username: '', password: '', role_ids: [] });
+
+onMounted(async () => {
+  const res = await listRoles();
+  roles.value = res.data || [];
+});
+function openCreate() {
+  form.username = '';
+  form.password = '';
+  form.role_ids = [];
+  dialog.value = true;
+}
+async function save() {
+  if (!form.username || form.password.length < 10) {
+    ElMessage.warning('用户名必填且密码至少 10 位');
+    return;
+  }
+  saving.value = true;
+  try {
+    await createUser({ username: form.username, password: form.password, role_ids: form.role_ids });
+    ElMessage.success('已创建');
+    dialog.value = false;
+    load(1);
+  } catch (e) {
+    ElMessage.error(e.message);
+  } finally {
+    saving.value = false;
+  }
+}
+async function remove(row) {
+  await ElMessageBox.confirm('确认删除用户 ' + row.username + '？', '提示', { type: 'warning' });
+  await deleteUser(row.id);
+  ElMessage.success('已删除');
+  load(1);
+}
+</script>
+`;
+
+/** 各栏目列表页补“新增”按钮：API 层已有 create*，此前页面没暴露入口。 */
+const CORPORATE_NEWS_INDEX = `<template>
+  <PageContainer title="新闻管理" description="管理已发布与草稿新闻">
+    <template #search>
+      <el-form inline :model="filters" @submit.prevent="load(1)">
+        <el-form-item><el-input v-model="filters.keyword" placeholder="按标题搜索" clearable class="ctrl" /></el-form-item>
+        <el-form-item><el-button type="primary" @click="load(1)">查询</el-button></el-form-item>
+        <el-form-item><el-button type="primary" @click="dialog = true">新增新闻</el-button></el-form-item>
+      </el-form>
+    </template>
+    <el-table :data="list" v-loading="loading" border>
+      <el-table-column prop="id" label="ID" width="80" />
+      <el-table-column prop="title" label="标题" />
+      <el-table-column prop="status" label="状态" width="120" />
+      <el-table-column prop="published_at" label="发布时间" width="180" />
+    </el-table>
+    <template #footer><PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" /></template>
+  </PageContainer>
+  <el-dialog v-model="dialog" title="新增新闻" width="520px">
+    <el-form :model="form" label-width="80px">
+      <el-form-item label="标题"><el-input v-model="form.title" /></el-form-item>
+      <el-form-item label="内容"><el-input v-model="form.content" type="textarea" :rows="4" /></el-form-item>
+      <el-form-item label="状态"><el-select v-model="form.status" style="width:100%"><el-option label="草稿" value="draft" /><el-option label="发布" value="published" /></el-select></el-form-item>
+    </el-form>
+    <template #footer><el-button @click="dialog = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">确定</el-button></template>
+  </el-dialog>
+</template>
+<script setup>
+import { reactive, ref } from 'vue';
+import { ElMessage } from 'element-plus';
+import PageContainer from '../../components/PageContainer.vue';
+import PaginationBar from '../../components/PaginationBar.vue';
+import { useTable } from '../../composables/useTable';
+import { listNews, createNews } from '../../api/news.api';
+const filters = reactive({ keyword: '' });
+const { list, total, page, pageSize, loading, load } = useTable((params) => listNews({ ...params, ...filters }), 10);
+const dialog = ref(false);
+const saving = ref(false);
+const form = reactive({ title: '', content: '', status: 'draft' });
+async function save() {
+  if (!form.title) { ElMessage.warning('请填写标题'); return; }
+  saving.value = true;
+  try { await createNews({ ...form }); ElMessage.success('已新增'); dialog.value = false; form.title = ''; form.content = ''; load(1); }
+  catch (e) { ElMessage.error(e.message); }
+  finally { saving.value = false; }
+}
+</script>
+`;
+
+const CORPORATE_PRODUCTS_INDEX = `<template>
+  <PageContainer title="产品管理" description="管理上架产品">
+    <template #search><el-button type="primary" @click="dialog = true">新增产品</el-button></template>
+    <el-table :data="list" v-loading="loading" border>
+      <el-table-column prop="id" label="ID" width="80" />
+      <el-table-column prop="name" label="产品名称" />
+      <el-table-column prop="category" label="分类" />
+      <el-table-column prop="status" label="状态" width="120" />
+    </el-table>
+    <template #footer><PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" /></template>
+  </PageContainer>
+  <el-dialog v-model="dialog" title="新增产品" width="520px">
+    <el-form :model="form" label-width="80px">
+      <el-form-item label="名称"><el-input v-model="form.name" /></el-form-item>
+      <el-form-item label="分类"><el-input v-model="form.category" /></el-form-item>
+      <el-form-item label="状态"><el-select v-model="form.status" style="width:100%"><el-option label="上架" value="on" /><el-option label="下架" value="off" /></el-select></el-form-item>
+    </el-form>
+    <template #footer><el-button @click="dialog = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">确定</el-button></template>
+  </el-dialog>
+</template>
+<script setup>
+import { reactive, ref } from 'vue';
+import { ElMessage } from 'element-plus';
+import PageContainer from '../../components/PageContainer.vue';
+import PaginationBar from '../../components/PaginationBar.vue';
+import { useTable } from '../../composables/useTable';
+import { listProducts, createProduct } from '../../api/product.api';
+const { list, total, page, pageSize, loading, load } = useTable((params) => listProducts(params), 10);
+const dialog = ref(false);
+const saving = ref(false);
+const form = reactive({ name: '', category: '', status: 'on' });
+async function save() {
+  if (!form.name) { ElMessage.warning('请填写名称'); return; }
+  saving.value = true;
+  try { await createProduct({ ...form }); ElMessage.success('已新增'); dialog.value = false; form.name = ''; form.category = ''; load(1); }
+  catch (e) { ElMessage.error(e.message); }
+  finally { saving.value = false; }
+}
+</script>
+`;
+
+const CORPORATE_CASES_INDEX = `<template>
+  <PageContainer title="案例管理" description="管理客户案例">
+    <template #search><el-button type="primary" @click="dialog = true">新增案例</el-button></template>
+    <el-table :data="list" v-loading="loading" border>
+      <el-table-column prop="id" label="ID" width="80" />
+      <el-table-column prop="title" label="案例标题" />
+      <el-table-column prop="client" label="客户" />
+      <el-table-column prop="status" label="状态" width="120" />
+    </el-table>
+    <template #footer><PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" /></template>
+  </PageContainer>
+  <el-dialog v-model="dialog" title="新增案例" width="520px">
+    <el-form :model="form" label-width="80px">
+      <el-form-item label="标题"><el-input v-model="form.title" /></el-form-item>
+      <el-form-item label="客户"><el-input v-model="form.client" /></el-form-item>
+      <el-form-item label="状态"><el-select v-model="form.status" style="width:100%"><el-option label="发布" value="published" /><el-option label="草稿" value="draft" /></el-select></el-form-item>
+    </el-form>
+    <template #footer><el-button @click="dialog = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">确定</el-button></template>
+  </el-dialog>
+</template>
+<script setup>
+import { reactive, ref } from 'vue';
+import { ElMessage } from 'element-plus';
+import PageContainer from '../../components/PageContainer.vue';
+import PaginationBar from '../../components/PaginationBar.vue';
+import { useTable } from '../../composables/useTable';
+import { listCases, createCase } from '../../api/case.api';
+const { list, total, page, pageSize, loading, load } = useTable((params) => listCases(params), 10);
+const dialog = ref(false);
+const saving = ref(false);
+const form = reactive({ title: '', client: '', status: 'published' });
+async function save() {
+  if (!form.title) { ElMessage.warning('请填写标题'); return; }
+  saving.value = true;
+  try { await createCase({ ...form }); ElMessage.success('已新增'); dialog.value = false; form.title = ''; form.client = ''; load(1); }
+  catch (e) { ElMessage.error(e.message); }
+  finally { saving.value = false; }
+}
+</script>
+`;
+
+const CORPORATE_CATEGORIES_INDEX = `<template>
+  <PageContainer title="新闻分类" description="管理新闻分类">
+    <template #search><el-button type="primary" @click="dialog = true">新增分类</el-button></template>
+    <el-table :data="list" v-loading="loading" border>
+      <el-table-column prop="id" label="ID" width="80" />
+      <el-table-column prop="name" label="分类名称" />
+      <el-table-column prop="sort" label="排序" width="100" />
+    </el-table>
+  </PageContainer>
+  <el-dialog v-model="dialog" title="新增分类" width="420px">
+    <el-form :model="form" label-width="80px">
+      <el-form-item label="名称"><el-input v-model="form.name" /></el-form-item>
+      <el-form-item label="排序"><el-input-number v-model="form.sort" /></el-form-item>
+    </el-form>
+    <template #footer><el-button @click="dialog = false">取消</el-button><el-button type="primary" :loading="saving" @click="save">确定</el-button></template>
+  </el-dialog>
+</template>
+<script setup>
+import { onMounted, reactive, ref } from 'vue';
+import { ElMessage } from 'element-plus';
+import PageContainer from '../../components/PageContainer.vue';
+import { listCategories, createCategory } from '../../api/category.api';
+const list = ref([]);
+const loading = ref(false);
+const dialog = ref(false);
+const saving = ref(false);
+const form = reactive({ name: '', sort: 0 });
+async function load() {
+  loading.value = true;
+  try { const res = await listCategories(); list.value = res.data; }
+  finally { loading.value = false; }
+}
+async function save() {
+  if (!form.name) { ElMessage.warning('请填写名称'); return; }
+  saving.value = true;
+  try { await createCategory({ ...form }); ElMessage.success('已新增'); dialog.value = false; form.name = ''; await load(); }
+  catch (e) { ElMessage.error(e.message); }
+  finally { saving.value = false; }
+}
+onMounted(load);
+</script>
 `;
 
 /** 契约 §8.1 统一页面壳：照抄云仓，后台列表页固化模板依赖它。 */
@@ -281,6 +1102,67 @@ CREATE TABLE IF NOT EXISTS \`yc_admins\` (
   PRIMARY KEY (\`id\`),
   UNIQUE KEY \`uk_admins_username\` (\`username\`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- RBAC 四表（2026-12-03 用户确认：默认有角色体系，角色可从后台继续新增）
+CREATE TABLE IF NOT EXISTS \`yc_role\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`name\` VARCHAR(64) NOT NULL COMMENT '角色名称',
+  \`code\` VARCHAR(64) NOT NULL COMMENT '角色标识，权限判断用',
+  \`remark\` VARCHAR(255) NULL DEFAULT NULL,
+  \`sort\` INT NOT NULL DEFAULT 0,
+  \`status\` VARCHAR(20) NOT NULL DEFAULT 'enabled' COMMENT 'enabled/disabled',
+  \`created_at\` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  \`updated_at\` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  \`deleted_at\` DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  UNIQUE KEY \`uk_role_code\` (\`code\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='角色';
+
+CREATE TABLE IF NOT EXISTS \`yc_rule\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`parent_id\` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '父节点，0 为根',
+  \`title\` VARCHAR(64) NOT NULL COMMENT '节点标题',
+  \`node\` VARCHAR(255) NOT NULL COMMENT '权限节点，如 news/index',
+  \`type\` VARCHAR(20) NOT NULL DEFAULT 'menu' COMMENT 'menu/action',
+  \`sort\` INT NOT NULL DEFAULT 0,
+  \`status\` VARCHAR(20) NOT NULL DEFAULT 'enabled' COMMENT 'enabled/disabled',
+  \`created_at\` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  \`updated_at\` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  \`deleted_at\` DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  UNIQUE KEY \`uk_rule_node\` (\`node\`),
+  KEY \`idx_rule_parent\` (\`parent_id\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='权限节点';
+
+CREATE TABLE IF NOT EXISTS \`yc_admin_role\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`admin_id\` BIGINT UNSIGNED NOT NULL,
+  \`role_id\` BIGINT UNSIGNED NOT NULL,
+  \`created_at\` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  \`deleted_at\` DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  UNIQUE KEY \`uk_admin_role_pair\` (\`admin_id\`, \`role_id\`),
+  KEY \`idx_admin_role_role\` (\`role_id\`),
+  CONSTRAINT \`fk_admin_role_admin\` FOREIGN KEY (\`admin_id\`) REFERENCES \`yc_admins\` (\`id\`) ON DELETE CASCADE,
+  CONSTRAINT \`fk_admin_role_role\` FOREIGN KEY (\`role_id\`) REFERENCES \`yc_role\` (\`id\`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='管理员-角色';
+
+CREATE TABLE IF NOT EXISTS \`yc_role_rule\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`role_id\` BIGINT UNSIGNED NOT NULL,
+  \`rule_id\` BIGINT UNSIGNED NOT NULL,
+  \`created_at\` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  \`deleted_at\` DATETIME NULL DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  UNIQUE KEY \`uk_role_rule_pair\` (\`role_id\`, \`rule_id\`),
+  KEY \`idx_role_rule_rule\` (\`rule_id\`),
+  CONSTRAINT \`fk_role_rule_role\` FOREIGN KEY (\`role_id\`) REFERENCES \`yc_role\` (\`id\`) ON DELETE CASCADE,
+  CONSTRAINT \`fk_role_rule_rule\` FOREIGN KEY (\`rule_id\`) REFERENCES \`yc_rule\` (\`id\`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='角色-权限节点';
+
+INSERT IGNORE INTO \`yc_role\` (\`name\`, \`code\`, \`remark\`, \`sort\`, \`status\`)
+  VALUES ('普通用户', 'user', '默认只读角色，未授权节点不可访问后台操作', 10, 'enabled'),
+         ('管理员', 'super', '默认全权角色，super 标识沿用权限判断常量', 0, 'enabled');
 `;
 
 /** 包层固化 composer.json：公开站模板由 app\service\PublicView 用 think\Template 渲染，必须声明该依赖。 */
@@ -463,6 +1345,30 @@ export function injectSkeleton(files, options = {}) {
   if (!existingConsole) injected.push(consolePath);
   else if (existingConsole.content !== CONSOLE_CONFIG) overwritten.push(consolePath);
   map.set(consolePath, { path: consolePath, content: CONSOLE_CONFIG });
+
+  // 企业官网 RBAC 固定文件：完整角色校验 + 引导绑定 + 存量管理员首次登录自动绑定。
+  for (const [filePath, content] of [
+    ['app/middleware/AdminAuth.php', CORPORATE_ADMIN_AUTH],
+    ['app/command/AdminBootstrap.php', CORPORATE_ADMIN_BOOTSTRAP],
+    ['app/service/AuthService.php', CORPORATE_AUTH_SERVICE],
+    ['resources/admin/src/views/Login.vue', CORPORATE_ADMIN_LOGIN],
+    ['resources/admin/src/layouts/AdminLayout.vue', CORPORATE_ADMIN_LAYOUT],
+    ['resources/admin/src/utils/request.js', CORPORATE_REQUEST_JS],
+    ['app/controller/api/User.php', CORPORATE_USER_CONTROLLER],
+    ['route/app.php', CORPORATE_ROUTE],
+    ['resources/admin/src/router.js', CORPORATE_ROUTER],
+    ['resources/admin/src/api/users.api.js', CORPORATE_USERS_API],
+    ['resources/admin/src/views/users/index.vue', CORPORATE_USERS_VIEW],
+    ['resources/admin/src/views/news/index.vue', CORPORATE_NEWS_INDEX],
+    ['resources/admin/src/views/products/index.vue', CORPORATE_PRODUCTS_INDEX],
+    ['resources/admin/src/views/cases/index.vue', CORPORATE_CASES_INDEX],
+    ['resources/admin/src/views/categories/index.vue', CORPORATE_CATEGORIES_INDEX]
+  ]) {
+    const existing = map.get(filePath);
+    if (!existing) injected.push(filePath);
+    else if (existing.content !== content) overwritten.push(filePath);
+    map.set(filePath, { path: filePath, content });
+  }
 
   // 后台页面壳与令牌：固化 view 模板依赖 PageContainer，且需完整布局令牌（骨架版仅有 3 个）。
   const componentPath = 'resources/admin/src/components/PageContainer.vue';

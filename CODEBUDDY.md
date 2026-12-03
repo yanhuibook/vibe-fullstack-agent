@@ -25,6 +25,7 @@
 4. **不重写、不扩面、不连试**：已有成果先保护，一次只做一件事，验收失败立刻停。
 5. **证据优先**：命令真跑了、输出真看了才能说"通过"；语法过 ≠ 可交付。
 6. **人做判断，AI 做执行**：核心契约、跨文件重构、决策取舍一律人做。
+7. **交接读取最小必要**：五份文档按区段读（HANDOFF §一/二/三/五/六、纪律 §4.6–§4.9/§7.7、契约 §5.1/§5.2/§8.3）；`dev_log.md`/`project_steps.md` 只定位 §号段落，不整篇读，确需全文先获授权。
 
 ---
 
@@ -43,12 +44,12 @@
 
 ```powershell
 cd D:\software\vibe-fullstack-agent
-node --test test/*.test.js                                            # 期望 110/110
+node --test test/*.test.js                                            # 期望 122/122
 node scripts/validate-contract.js D:\software\yun_cang\resources\admin\src  # 期望退出码 0
 cd D:\software\yun_cang\resources\admin; npm run build               # 期望成功
 ```
 
-当前基线（2026-12-03 复核）：全量测试 110/110 通过；契约 26 文件退出码 0、build 成功、HTTP 冒烟 `/favicon.svg`=200 `/favicon.ico`=404 `/admin/login`=200（后三项沿用 2026-12-02 实测）。
+当前基线（2026-12-03 复核）：全量测试 122/122 通过（含跨文件自检 10 条、样式类名差集 1 条、RBAC 默认角色断言 1 条）；契约 26 文件退出码 0、build 成功、企业官网 6 个公开页 200、HTTP 冒烟 `/favicon.svg`=200 `/favicon.ico`=404 `/admin/login`=200（后三项沿用 2026-12-02 实测）。
 
 ---
 
@@ -57,4 +58,4 @@ cd D:\software\yun_cang\resources\admin; npm run build               # 期望成
 - 2026-12-01 preset P1–P4b 完成，96/96；用户管理 P0 #2 浏览器确认闭环。
 - 2026-12-02 前端地基完成：契约 + 6 处违规归零 + 界面产品化四步 + favicon 三层修复 + 输入 focus + 开源参考本地缓存。
 - TypeScript **仅规划未执行**（`PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md`），执行档①需用户授权装依赖。
-- 当前状态：P0 #1/#2 全部闭环，历史 P1 #4 `verify.ps1` 已落地并 6/6 PASS；未闭环见新主交接 §五：P1 #3 TS 档①（需授权装依赖）、P1 #5 生成后自检脚本（未执行）、P2 #8 工具仓库数据库文档整理（需定义范围）。历史 P2 #6 `get_routes` 前缀缺陷已本地修复，企业官网建库与浏览器验收已关闭。
+- 当前状态：P0 #1/#2 全部闭环，历史 P1 #4 `verify.ps1` 已落地并 6/6 PASS；未闭环见新主交接 §五：P1 #3 TS 档①（需授权装依赖）、P2 #8 工具仓库数据库文档整理（需定义范围）；P1 #5 生成后自检脚本已于 2026-12-03 完成（双入口共用纯函数，实例只读体检通过）。历史 P2 #6 `get_routes` 前缀缺陷已本地修复，企业官网建库与浏览器验收已关闭。

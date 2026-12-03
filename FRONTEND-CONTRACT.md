@@ -202,6 +202,11 @@ const { list, total, page, loading, load } = useTable(
 - **卡片网格**：产品/案例列表用 `.card-grid`（`grid-template-columns: repeat(auto-fill, minmax(var(--card-grid-min), 1fr))`）；详情为独立 server-rendered 页，不用 JS 弹窗。
 - **响应式**：`@media (max-width: 768px)` 网格单列、导航折叠；不引入额外断点层。
 - **favicon**：公开页模板同样声明 `<link rel="icon" href="/favicon.svg">`（沿用 §5 favicon 契约）。
+- **模板类名 ↔ CSS 必须对齐**：骨架 `site.css` 必须覆盖包层 view 模板实际使用的全部类名（至少 `.site-header-inner`/`.site-brand`/`.hero-inner`/`.card-cover`/`.contact-list`/`.detail-*`/`.filter-bar`/`.pagination`），并提供容器宽度与居中、粘性导航、分区交替底色、卡片交互、页脚分栏与 `@media (max-width: 768px)` 响应式；测试对模板类名与 CSS 选择器做差集断言，缺一类即失败（2026-12-03 实测：只有令牌骨架导致页面近乎无样式）。
+- **默认 RBAC 约定（2026-12-03 用户确认，覆盖此前"无 RBAC"方案）**：企业官网 schema 固化为 10 表，含 `yc_role`/`yc_rule`/`yc_admin_role`/`yc_role_rule`，全部带 `deleted_at`（全表软删除契约）；默认角色「普通用户」(code=`user`) 与「管理员」(code=`super`)，`super` 全放行、普通用户未授权节点不可访问。`AdminAuth` 顺序为 401 → CSRF 419 → 节点权限 403；`admin:bootstrap` 绑定管理员角色；存量管理员首次登录若无任何角色则自动绑定管理员角色。`rule:scan`/`rule:grant` 已注册，后续可从后台新增角色与授权。用户执行 `php think migrate`（增量文件 `database/migrations/001_rbac.sql`）导入后登录链即可工作。
+- **后台 SPA 路由前缀（2026-12-03）**：企业官网后台所有前端路由都在 `/admin` 下（`router.js` 父路径 `/admin` + 子路径）；登录成功必须 `router.push('/admin/dashboard')`，禁止裸 `/dashboard`（后端只有 `/admin/<path>` SPA 入口，裸路径 404 白屏）。包层固定 `resources/admin/src/views/Login.vue`，改路由前缀时同步包层 + 实例 + 重新 `npm run build` + 测试断言。
+- **后台菜单 ↔ 路由一致（2026-12-03）**：`AdminLayout.vue` 菜单项只能是 `router.js` 已注册路径（dashboard/news/categories/products/cases/settings）；云仓遗留的库存预警 `/admin/warnings`、操作日志 `/admin/logs` 必须移除，禁止菜单指向无路由路径造成白屏。
+- **GET/HEAD 不得带 body（2026-12-03）**：`utils/request.js` 先把 method 转大写再判断 CSRF（api 层多用小写 `get`/`post`）；GET/HEAD 参数用 `URLSearchParams` 拼到 URL，不写 `options.body`；其余方法才 `JSON.stringify(body)`。包层固定该文件，云仓公共层不改。
 - **新增模式回写**：以后公开站出现新的样式模式（表单、页脚多栏等），先补本节与参考文档再写代码（§4.6.2）。
 
 ---
@@ -316,7 +321,7 @@ PageContainer(title="页面标题" description="可选描述")
 
 ## 相关文档
 
-- [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — §4.6 契约优先纪律
+- [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — §4.6 契约优先纪律、§4.9 跨文件契约自检（后端/工具链 7 类规则）
 - [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md) — 违反契约的真实案例
 - [NEW-SESSION-PROMPT.md](NEW-SESSION-PROMPT.md) — 新会话必须先读契约
 - [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md) — 当前主交接（§5.2 公开站视觉契约来源）

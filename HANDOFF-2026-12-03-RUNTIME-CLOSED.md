@@ -14,6 +14,7 @@
 
 ```text
 先读以下五份文档，读完再动手：
+范围纪律：只按最小必要区段读——HANDOFF §一/§二/§三/§五/§六，纪律 §4.6/§4.7/§4.8/§4.9/§7.7，契约 §5.1/§5.2/§8.3，参考 §1–§3；dev_log.md / project_steps.md 只按 §号定位对应段落，不要全文读取；确需全文先说明并获授权。
 1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-03-RUNTIME-CLOSED.md（最新交接，主入口）
 2. D:\software\vibe-fullstack-agent\HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md（12-03 运行期复盘）
 3. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（纪律总纲，重点 §4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考、§7.7 get_routes 平替）
@@ -65,7 +66,7 @@
   - 控制器 `view()` 路径与落盘模板对齐；同名模型导入加 `as XxxModel`；13 个控制器从模板重渲染。
   - 新增 `app/service/PublicView::fetch()`，用 `think\Template` + `ob_start()` 渲染公开站；`config/view.php` 保持 `php` 驱动。
   - `README.md`、`.env.example`、`composer.json` 固化进 `skeleton.corporate.js`：`admin:bootstrap`、扁平 `DB_*` 变量、`caching_sha2_password` 授权、`topthink/think-template` 依赖。
-  - 生成后跨文件自检脚本列入 P1 #5；本阶段归档与新交接完成。
+  - 生成后跨文件自检脚本（P1 #5）已于 2026-12-03 用户点名后落地：纯函数 + 写盘前/事后双入口共用；本阶段归档与新交接完成。
   - 实测：生成器 `110/110 fail=0`；6 个公开页 HTTP 200、含 `<!DOCTYPE>`、无残留 `{extend}` 标签。
 
 ### 2.3 Git 状态
@@ -100,9 +101,19 @@ foreach ($p in $paths) {
     RawTag = $r.Content.Contains('{extend')
   }
 }
+
+# 5) 跨文件自检（P1 #5）：企业官网实例只读体检，期望「结构校验与跨文件自检通过」
+cd D:\software\vibe-fullstack-agent
+node scripts/validate-project.js D:\software\corporate-site-full --preset corporate-site
 ```
 
 **2026-12-03 收尾实测**：`node --test test/*.test.js` 110/110 fail=0；契约 26 文件退出码 0；企业官网 build 成功；6 个公开页全部 HTTP 200、`Doctype=True`、`RawTag=False`。
+**2026-12-03 P1 #5 实测**：`node --test test/*.test.js` **120/120 fail=0**（110 + 新 10）；`node scripts/validate-contract.js D:\software\yun_cang\resources\admin\src` 26 文件退出码 0；`node scripts/validate-project.js D:\software\corporate-site-full --preset corporate-site` 扫描 128 文本文件、跨文件问题 0、`✅ 结构校验与跨文件自检通过`（`tokens.css` 骨架 drift 为既有差异，未修改实例）。
+**2026-12-03 公开站样式修复实测**：`node --test test/*.test.js` **121/121 fail=0**（+1 类名差集测试）；专项 `node --test test/p4b-corporate.test.js` 17/17；`/static/site.css` 200、6126 字节、含 `--public-max`/`.pagination`；6 个公开页全部 200、`Doctype=True`、`RawTag=False`。详见 `dev_log.md` §19.40。
+**2026-12-03 后台登录 500 修复实测**：`node --test test/*.test.js` **122/122 fail=0**（+1 无 RBAC 断言）；专项 18/18；`php -l` 三份改动文件通过；`/admin/login` 200、`/api/admin/me` 未登录 401、`/api/admin/not-exist` 404。企业官网不设角色体系，手工添加的管理员可直接登录；详见 `dev_log.md` §19.41。
+**2026-12-03 默认角色体系实测（覆盖上行方案）**：`node --test test/*.test.js` **122/122 fail=0**；专项 18/18；`php -l` 4 份实例文件通过；契约 26 文件退出码 0；lint 0。schema 10 表含 RBAC 四表且全部带 `deleted_at`，默认「普通用户」/「管理员」，存量管理员首次登录自动绑定管理员角色。用户需执行 `cd D:\software\corporate-site-full; php think migrate` 导入 `database/migrations/001_rbac.sql` 后重新登录；详见 `dev_log.md` §19.42。
+**2026-12-03 登录白屏修复实测**：专项 18/18、全量 122/122、契约 26 文件通过；`/dashboard` 404、`/admin/dashboard` 200；实例 `npm run build` 成功，产物 `Login-*.js` 含 `/admin/dashboard`、无裸 `push('/dashboard')`。浏览器强刷后重新登录验证；详见 `dev_log.md` §19.43。
+**2026-12-03 后台菜单/GET 修复实测**：专项 18/18、全量 122/122、契约 26 文件通过；实例 `npm run build` 成功；产物 `AdminLayout-*.js` 含 `/admin/news`、无 `/admin/warnings`/`/admin/logs`，`index-*.js` 含 `URLSearchParams`。菜单只列已注册路由；GET/HEAD 参数拼 query 不带 body。详见 `dev_log.md` §19.44。
 
 ---
 
@@ -135,7 +146,7 @@ foreach ($p in $paths) {
 | # | 事项 | 说明 |
 |---|---|---|
 | 3 | TypeScript 档①（观察态） | 装 `typescript`/`vue-tsc` + `tsconfig.json`（allowJs/checkJs:false）+ `typecheck` 脚本，接进**已存在的** `verify.ps1`；0.5–1.5h，独立于 build 不阻断。**需用户授权装依赖** |
-| 5 | 生成后跨文件自检脚本 | preset-aware 规则覆盖 `.env.example` ↔ `config/database.php`、`schema.sql` ↔ `BaseModel`/`SoftDelete`、Service 字段 ↔ schema 列、控制器 view 路径 ↔ `view/*.html`、同名模型导入、`composer.json` 依赖、README 命令；抽成纯函数供 `src/init.js` 写盘前拦截和 `scripts/validate-project.js` 事后体检共用。预计 2–4h，不装依赖、不写 `yun_cang`。**已入计划、未执行；需用户点名** |
+| 5 | 生成后跨文件自检脚本 | ✅ **已完成（2026-12-03，用户点名）**：`src/cross-file-checks.js` 纯函数（7 类 preset-aware 规则），`src/init.js` 写盘前拦截 + `scripts/validate-project.js` 事后体检共用；选项由 preset 骨架包导出 `crossFileChecks`。10 条新单测通过，真实企业官网实例只读体检跨文件问题 0。不装依赖、不写 `yun_cang`。详见 `dev_log.md` §19.39 |
 
 ### P2 · 其他（需定义需求）
 
@@ -159,6 +170,6 @@ foreach ($p in $paths) {
 - [ ] 明白模板引擎事实：`think-template` 是独立 `Template` 类，不是 `view.type` 驱动；公开站走 `PublicView::fetch()`
 - [ ] 明白界面/样式问题先读本地参考，本地没有才爬且爬完必落盘
 - [ ] 明白 TypeScript 仅规划未执行，档①执行需用户授权装依赖
-- [ ] 明白生成后自检脚本（P1 #5）仅入计划未执行，执行需用户点名
+- [ ] 明白生成后自检脚本（P1 #5）已于 2026-12-03 落地：写盘前与事后体检共用同一纯函数；TS 档①与 P2 #8 仍未执行
 - [ ] 明白 `get_routes` 平替用 HTTP 状态码探测优先，不信 `explain_url`/`run_php` 对组内路由的输出
 - [ ] 不 git commit / push / reset，是否提交由用户决定

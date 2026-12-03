@@ -77,6 +77,35 @@ test('企业官网骨架注入 site.css 且替换 visual_spec 占位符', async 
   assert.ok(injected.includes('public/static/site.css'));
 });
 
+test('企业官网 site.css 覆盖全部模板类名（防样式裸奔）', async () => {
+  const preset = await loadPreset(appRoot, 'corporate-site');
+  const module = await loadSkeletonModule(preset);
+  const { files } = module.injectSkeleton([{ path: 'README.md', content: '# Demo' }]);
+  const css = files.find((file) => file.path === 'public/static/site.css').content;
+  const defined = new Set([...css.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((match) => match[1]));
+  const used = [];
+  async function walk(dir) {
+    for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) await walk(full);
+      else if (/\.(tpl|html)$/.test(entry.name)) {
+        const text = await fs.readFile(full, 'utf8');
+        for (const match of text.matchAll(/class="([^"]*)"/g)) {
+          for (const name of match[1].split(/\s+/)) {
+            if (/^[a-zA-Z][\w-]*$/.test(name)) used.push(name);
+          }
+        }
+      }
+    }
+  }
+  await walk(path.join(preset.templatesDir, 'view'));
+  const missing = [...new Set(used)].filter((name) => !defined.has(name));
+  assert.deepEqual(missing, [], `模板类名未在 site.css 定义：${missing.join(', ')}`);
+  for (const layout of ['--public-max', '.site-header-inner', '.hero-inner', '.card-cover', '.filter-bar', '.pagination', '@media (max-width: 768px)']) {
+    assert.ok(css.includes(layout), `site.css 缺少布局规则 ${layout}`);
+  }
+});
+
 test('企业官网校验规则拦截未替换的 site.css 占位符', async () => {
   const preset = await loadPreset(appRoot, 'corporate-site');
   const module = await loadSkeletonModule(preset);
@@ -137,6 +166,56 @@ test('企业官网剔除模型多余命令并只注册骨架命令', async () =>
   assert.deepEqual(problems, []);
 });
 
+test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登录自动绑定', async () => {
+  const preset = await loadPreset(appRoot, 'corporate-site');
+  const module = await loadSkeletonModule(preset);
+  const { files } = module.injectSkeleton([{ path: 'README.md', content: '# Demo' }]);
+  const byPath = new Map(files.map((file) => [file.path, file.content]));
+  const auth = byPath.get('app/middleware/AdminAuth.php');
+  const bootstrap = byPath.get('app/command/AdminBootstrap.php');
+  const service = byPath.get('app/service/AuthService.php');
+  const consolePhp = byPath.get('config/console.php');
+  const schema = byPath.get('database/schema.sql');
+  assert.ok(auth && bootstrap && service && consolePhp && schema, '应有鉴权/引导/登录/命令/表结构文件');
+
+  for (const table of ['yc_role', 'yc_rule', 'yc_admin_role', 'yc_role_rule']) {
+    assert.ok(schema.includes('`' + table + '`'), `schema 缺少 ${table}`);
+  }
+  assert.ok(schema.includes("'普通用户', 'user'"), '缺少默认角色「普通用户」');
+  assert.ok(schema.includes("'管理员', 'super'"), '缺少默认角色「管理员」');
+  assert.ok(auth.includes('$this->permission->can('), '鉴权应校验节点权限');
+  assert.ok(auth.includes('RuleNode::isExempt'));
+  assert.ok(bootstrap.includes('roleIdByCode(PermissionService::SUPER_ROLE)'), '引导应绑定管理员角色');
+  assert.ok(service.includes('roleIds($adminId) === []'), '首次登录应检测无角色管理员');
+  assert.ok(service.includes('bindRole($adminId, $roleId)'), '首次登录应自动绑定管理员角色');
+  assert.ok(consolePhp.includes('rule:scan') && consolePhp.includes('rule:grant'));
+
+  const login = byPath.get('resources/admin/src/views/Login.vue');
+  assert.ok(login.includes("router.push('/admin/dashboard')"), '登录后应跳 /admin/dashboard');
+  assert.ok(!login.includes("router.push('/dashboard')"), '不应跳裸 /dashboard');
+
+  const layout = byPath.get('resources/admin/src/layouts/AdminLayout.vue');
+  assert.ok(!layout.includes('/admin/warnings') && !layout.includes('/admin/logs'), '菜单不应含无路由的库存预警/操作日志');
+  for (const route of ['dashboard', 'news', 'categories', 'products', 'cases', 'settings']) {
+    assert.ok(layout.includes('/admin/' + route), `菜单缺少 /admin/${route}`);
+  }
+  const requestJs = byPath.get('resources/admin/src/utils/request.js');
+  assert.ok(requestJs.includes("verb !== 'GET' && verb !== 'HEAD'"), '方法应统一大写后判断');
+  assert.ok(!requestJs.includes('body: body ? JSON.stringify(body) : undefined'), 'GET 不得带 body');
+  assert.ok(requestJs.includes('new URLSearchParams(body)'), 'GET 参数应拼 query');
+
+  const routePhp = byPath.get('route/app.php');
+  assert.ok(routePhp.includes("Route::get('users'") && routePhp.includes("Route::get('roles'"), '应注册用户/角色 API');
+  assert.ok(byPath.has('app/controller/api/User.php'), '应有用户管理控制器');
+  const routerJs = byPath.get('resources/admin/src/router.js');
+  assert.ok(routerJs.includes("path: 'users'"), '应有用户管理路由');
+  assert.ok(layout.includes('/admin/users'), '菜单应含用户管理');
+  assert.ok(byPath.has('resources/admin/src/api/users.api.js') && byPath.has('resources/admin/src/views/users/index.vue'));
+  for (const [page, label] of [['news', '新增新闻'], ['products', '新增产品'], ['cases', '新增案例'], ['categories', '新增分类']]) {
+    assert.ok(byPath.get(`resources/admin/src/views/${page}/index.vue`).includes(label), `${page} 页应有新增按钮`);
+  }
+});
+
 test('企业官网公开控制器 view 路径与传参与落盘模板一致（空白页回归）', async () => {
   const preset = await loadPreset(appRoot, 'corporate-site');
   const { files } = await injectTemplates([{ path: 'README.md', content: '# Demo' }], appRoot, preset.templatesDir);
@@ -195,7 +274,7 @@ test('企业官网 schema 含 deleted_at 且 SettingService 用 setting_key（�
   const { files: skeletonFiles } = module.injectSkeleton([{ path: 'README.md', content: '# Demo' }]);
   const schema = skeletonFiles.find((file) => file.path === 'database/schema.sql');
   assert.ok(schema, '骨架应固化 database/schema.sql');
-  assert.equal((schema.content.match(/deleted_at/g) || []).length, 6, '6 张表都必须有 deleted_at（BaseModel SoftDelete）');
+  assert.equal((schema.content.match(/deleted_at/g) || []).length, 10, '10 张表都必须有 deleted_at（BaseModel SoftDelete）');
   assert.ok(!/\$row\['key'\]/.test(schema.content), 'schema 不应出现 key 字段');
 
   const { files: rendered } = await injectTemplates([{ path: 'README.md', content: '# Demo' }], appRoot, preset.templatesDir);

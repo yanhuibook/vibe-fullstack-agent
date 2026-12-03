@@ -252,6 +252,12 @@ export const SKELETON_FILES = {
   ...SKELETON_PUBLIC
 };
 
+/** 云仓 preset 的跨文件自检选项：RBAC 关联表历史上不带 deleted_at，不强制全表软删除列。 */
+export const crossFileChecks = {
+  requireDeletedAt: false,
+  serviceTables: {}
+};
+
 /** 必须存在的文件（骨架已覆盖一部分，其余由模型产出）。 */
 const REQUIRED_FILES = [
   'think',

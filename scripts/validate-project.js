@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SKELETON_FILES, validateGeneratedStructure } from '../src/skeleton.js';
 import { loadPreset, loadSkeletonModule } from '../src/preset-loader.js';
+import { runCrossFileChecks, DEFAULT_CROSS_FILE_CHECKS } from '../src/cross-file-checks.js';
 
 const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -67,17 +68,20 @@ if (!target) {
 } else {
   let validate = validateGeneratedStructure;
   let skeletonFiles = SKELETON_FILES;
+  let crossFileChecks = DEFAULT_CROSS_FILE_CHECKS;
   if (hasPresetFlag) {
     const preset = await loadPreset(APP_ROOT, presetName);
     const skeletonModule = await loadSkeletonModule(preset);
     validate = skeletonModule.validateGeneratedStructure ?? validateGeneratedStructure;
     skeletonFiles = skeletonModule.SKELETON_FILES ?? SKELETON_FILES;
+    crossFileChecks = skeletonModule.crossFileChecks ?? DEFAULT_CROSS_FILE_CHECKS;
   }
   const root = path.resolve(target);
   const files = await collectFiles(root);
   console.log(`扫描到 ${files.length} 个文本文件：${root}`);
 
   const problems = validate(files);
+  const crossProblems = runCrossFileChecks(files, crossFileChecks);
   const drift = [];
 
   for (const [skeletonPath, expected] of Object.entries(skeletonFiles)) {
@@ -91,11 +95,17 @@ if (!target) {
     for (const file of drift) console.log(`- ${file}`);
   }
 
-  if (!problems.length) {
-    console.log('\n✅ 结构校验通过');
+  if (!problems.length && !crossProblems.length) {
+    console.log('\n✅ 结构校验与跨文件自检通过');
   } else {
-    console.log(`\n❌ 发现 ${problems.length} 个问题：`);
-    for (const problem of problems) console.log(`- ${problem}`);
+    if (problems.length) {
+      console.log(`\n❌ 结构校验发现 ${problems.length} 个问题：`);
+      for (const problem of problems) console.log(`- ${problem}`);
+    }
+    if (crossProblems.length) {
+      console.log(`\n❌ 跨文件自检发现 ${crossProblems.length} 个问题：`);
+      for (const problem of crossProblems) console.log(`- ${problem}`);
+    }
     process.exitCode = 1;
   }
 }

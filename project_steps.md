@@ -109,7 +109,7 @@
 > 输入 focus + 原文落盘 ✅ 已完成（2026-12-02）：按 vue3-element-admin 源码改 tokens.css 输入控件三态 box-shadow（去浏览器默认 outline）+ 基础 reset；爬取 8 个样式原文与分析落盘到项目（REFERENCE-vue3-element-admin-raw.scss / STYLE-ANALYSIS.md），纪律 §4.8 改为先读本地缓存。契约校验/build/lint 全绿。详见 `dev_log.md` §19.34。
 > 阶段归档 + 新交接 ✅ 已完成（2026-12-02）：新增 `HINDSIGHT-ARCHIVE-2026-12-02-FRONTEND-FOUNDATION.md`（复盘）与 `HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md`（新主入口）；旧交接降历史基线，NEW-SESSION-PROMPT/README 切换指向。归档前实测 96/96 + 契约 0 + build 成功。`dev_log.md` §19.35。
 > CODEBUDDY.md ✅ 已完成（2026-12-02）：查证官方用 `CODEBUDDY.md`/`.codebuddy/rules/` 非 AGENT.md；新增自动加载入口（指路+纪律摘要+边界+验收），与 NEW-SESSION-PROMPT 人工复制版职责分离。`dev_log.md` §19.36。
-> 生成后自检脚本 ✅ 已入计划、未执行（2026-12-03）：新增 P1 #5（避开历史 P1 #4 `verify.ps1`；见 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md` §五），把 `.env.example` ↔ `config/database.php`、schema ↔ `BaseModel/SoftDelete`、Service 字段 ↔ schema 列、控制器 view 路径 ↔ `view/*.html`、同名模型导入、`composer.json` 依赖、README 命令等跨文件错位做成 preset-aware 规则，供 `src/init.js` 写盘前拦截与 `scripts/validate-project.js` 事后体检共用。预计 2–4h，不装依赖、不写 `yun_cang`；执行需用户点名。
+> 生成后自检脚本 ✅ 已完成（2026-12-03，用户点名 P1 #5）：新增 `src/cross-file-checks.js` 纯函数（7 类 preset-aware 规则），`src/init.js` 写盘前拦截 + `scripts/validate-project.js` 事后体检共用；选项由 preset 骨架包导出 `crossFileChecks`。`test/cross-file-checks.test.js` 10/10；只读体检 `corporate-site-full` 跨文件问题 0。未装依赖、未写 `yun_cang`；详见 `dev_log.md` §19.39 与主交接 §五。
 > 企业官网运行期闭环 + 归档 ✅ 已完成（2026-12-03）：6 类缺陷（BaseController、MySQL/`.env`、`deleted_at`、空白页/类名冲突、模板源码、三项遗留）全部回写生成器源头 + 实例 + 测试；新增 `HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md` 与当前主交接 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md`；旧主交接降历史基线。实测 110/110 fail=0，6 个公开页冒烟通过。详见 `dev_log.md` §19.38。
 
 ### 外部执行（CodeBuddy，2026-11-30 起）— 全部完成

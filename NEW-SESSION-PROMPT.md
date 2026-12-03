@@ -10,6 +10,7 @@
 
 ````text
 先读以下五份文档，读完再动手：
+范围纪律：只按最小必要区段读——HANDOFF §一/§二/§三/§五/§六，纪律 §4.6/§4.7/§4.8/§4.9/§7.7，契约 §5.1/§5.2/§8.3，参考 §1–§3；dev_log.md / project_steps.md 只按 §号定位对应段落，不要全文读取；确需全文先说明并获授权。
 1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-03-RUNTIME-CLOSED.md（最新交接，主入口）
 2. D:\software\vibe-fullstack-agent\HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md（12-03 运行期复盘）
 3. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（纪律总纲，重点 §4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考、§4.9 跨文件自检、§7.7 get_routes 平替）

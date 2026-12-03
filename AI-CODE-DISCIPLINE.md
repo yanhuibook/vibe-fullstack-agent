@@ -173,13 +173,14 @@
 4. **更新证据链 + 回写契约**：新参考必须区分"源码证据"与"推断"；落地后同步 `FRONTEND-CONTRACT.md` 对应章节（§5 样式、§8 布局）才算完成。
 5. **公开站参考（2026-12-02 新增）**：企业官网这类公开站前台的界面/样式问题，先读 `REFERENCE-corporate-site-STYLE-ANALYSIS.md` + `REFERENCE-corporate-site-agency-raw.css`（Start Bootstrap Agency v7.0.12，已落盘）；命中即按映射落地到骨架 `site.css` + `visual_spec`（契约 §5.2），不现爬、不引 Bootstrap。
 
-### 4.9 跨文件契约自检（2026-12-03 新增，规划中）
+### 4.9 跨文件契约自检（2026-12-03 落地）
 
-【来源：企业官网运行期 6 类缺陷复盘 [HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md](HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md)；计划：[HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md) §五 P1 #5】
+【来源：企业官网运行期 6 类缺陷复盘 [HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md](HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md)；执行：[HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md) §五 P1 #5】
 
-1. **同族文件必须成对校验**：`schema.sql` ↔ `BaseModel`/`SoftDelete`、`.env.example` ↔ `config/database.php`、控制器 view 路径 ↔ `view/*.html`、`composer.json` ↔ 运行时 `use`、README 命令 ↔ 注册命令；只改一侧视为未完成。
-2. **写盘前先自检**：上述规则要抽成纯函数，供 `src/init.js` 写盘前拦截和 `scripts/validate-project.js` 事后体检共用；当前为规划、未执行，执行需用户点名。
+1. **同族文件必须成对校验**：`schema.sql` ↔ `BaseModel`/`SoftDelete`、Service 字段 ↔ schema 列、`.env.example` ↔ `config/database.php`、控制器 view/`PublicView::fetch()` 路径 ↔ `view/*.html`、同名模型 `use` ↔ `class` 别名、`composer.json` ↔ 运行时 `use`、README 命令 ↔ 注册命令；只改一侧视为未完成。
+2. **写盘前先自检**：规则已抽成纯函数 `src/cross-file-checks.js`（零依赖、零 fs），`src/init.js` 写盘前拦截与 `scripts/validate-project.js` 事后体检共用同一份实现；规则选项由 preset 骨架模块导出 `crossFileChecks`（`requireDeletedAt` / `serviceTables`），内核只给默认值，新增项目类型仍只加包。
 3. **模板引擎按类判断**：`think-template` 提供独立 `think\Template`，不是 `view.type` 驱动；公开站经 `PublicView::fetch()` 渲染，禁止再试 `type=Think`。
+4. **验收**：`node --test test/*.test.js`（含 `test/cross-file-checks.test.js`）全绿；`node scripts/validate-project.js <项目目录> --preset <名称>` 报「结构校验与跨文件自检通过」。只读体检不算修改实例。
 
 ---
 
@@ -190,6 +191,7 @@
 | 场景 | 纪律 |
 |---|---|
 | Shell | 一律 `pwsh`，**不用 `powershell.exe`**（会把 UTF-8 脚本读成乱码并报语法错） |
+| 交接读取 | 新会话按最小必要区段读交接文档：HANDOFF 读 §一/§二/§三/§五/§六，纪律读 §4.6/§4.7/§4.8/§4.9/§7.7，契约读 §5.1/§5.2/§8.3，参考读 §1–§3；`dev_log.md`/`project_steps.md` 只按 §号定位对应段落，**禁止整篇读取**。确需全文先说明并获授权。原因：上下文累计口径会重复计入早期内容，全文读取可放大到百万级 token |
 | 中文数据 | 禁止命令行文本往返改中文（会被写成 `???`）；用 UTF-8 `.sql` 文件导入 |
 | 冒烟脚本 | 不要把两个冒烟脚本串在一条命令里（会卡死） |
 | MySQL | 命令行**必须手写表前缀**（如 `yc_products`）；凭据由 `.env` 自加载，命令行不出现密码 |
