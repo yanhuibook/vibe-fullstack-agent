@@ -330,7 +330,9 @@ PageContainer(title="页面标题" description="可选描述")
 
 **图标兜底（2026-12-03）**：菜单图标解析必须有兜底链：`meta.icon` → 路由路径映射 → 统一默认图标（如 `Document`）。任何路由（包括后补的隐藏表单页）都不得出现无图标菜单项；`hidden: true` 的路由不进入菜单。
 
-**复杂表单/编辑器（2026-12-03）**：字段较多的模块（新闻、产品）新增/编辑必须使用独立页面路由，不在列表页弹窗里完成；正文使用开源 wangeditor（`@wangeditor/editor` + `@wangeditor/editor-for-vue@next`），封装为统一 `RichTextEditor.vue`，且必须显式引入 `@wangeditor/editor/dist/css/style.css`，否则工具栏/正文区严重错乱。表单至少覆盖标题/名称、分类、摘要、封面图、状态、正文；产品另有推荐开关。写操作必须同步保存 `cover_image`、`featured`、`summary` 等完整字段。
+**复杂表单/编辑器（2026-12-03）**：字段较多的模块（新闻、产品）新增/编辑必须使用独立页面路由，不在列表页弹窗里完成；正文使用开源 wangeditor（`@wangeditor/editor` + `@wangeditor/editor-for-vue@^5.1.12`），封装为统一 `RichTextEditor.vue`，且必须显式引入 `@wangeditor/editor/dist/css/style.css`，否则工具栏/正文区严重错乱。表单至少覆盖标题/名称、分类、摘要、封面图、状态、正文；产品另有推荐开关。写操作必须同步保存 `cover_image`、`featured`、`summary` 等完整字段。
+
+**文件管理/媒体资源库（2026-12-03）**：凡涉及正文图片、封面图、附件上传，必须提供后台“文件管理”栏目，分为图片、视频、音频、文档四类；图片支持 `jpg/jpeg/png/gif/webp`，视频支持 `mp4`，音频支持 `mp3`，文档支持 `txt/docx/xlsx/pdf`。所有上传统一走 `POST /api/admin/files/upload`，前端必须通过 `utils/request.js` 发送 `FormData`，以保持 CSRF token 单一来源；禁止 wangeditor 默认裸上传绕过统一请求层。上传即写入 `yc_files`，编辑器图片和文章封面必须引用文件库 URL，不得手填外站路径。文件删除必须检查正文与封面引用，禁止把被引用文件物理删除。文件管理页必须具备搜索、分类筛选、分页、预览、复制 URL、删除确认与空状态。
 
 ---
 

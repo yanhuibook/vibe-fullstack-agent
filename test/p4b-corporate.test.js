@@ -210,11 +210,12 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
 
   const menuIcons = byPath.get('resources/admin/src/utils/menuIcons.js');
   assert.ok(menuIcons && menuIcons.includes('resolveMenuIcon') && menuIcons.includes('settings: Tools'), '图标兜底必须为站点设置提供可见图标');
+  assert.ok(menuIcons.includes('files: FolderOpened'), '图标兜底必须为文件管理提供可见图标');
   assert.ok(layout.includes('.admin-menu .el-menu-item .el-icon svg'), '菜单图标必须有尺寸与显示兜底样式');
 
   const routerJs = byPath.get('resources/admin/src/router.js');
   assert.ok(routerJs.includes("from '@element-plus/icons-vue'"), '路由必须引入真实图标组件');
-  for (const route of ['dashboard', 'news', 'categories', 'products', 'cases', 'settings', 'users']) {
+  for (const route of ['dashboard', 'news', 'categories', 'products', 'cases', 'files', 'settings', 'users']) {
     assert.ok(routerJs.includes(`path: '${route}'`), `路由缺少 ${route}`);
   }
   for (const route of ['news/create', 'news/edit/:id', 'products/create', 'products/edit/:id']) {
@@ -222,11 +223,13 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   }
   const richEditor = byPath.get('resources/admin/src/components/RichTextEditor.vue');
   assert.ok(richEditor && richEditor.includes('@wangeditor/editor/dist/css/style.css'), '富文本编辑器必须引入官方样式，否则布局错乱');
+  assert.ok(richEditor.includes('customUpload') && richEditor.includes("uploadFile(file, 'image')"), '编辑器图片必须通过统一文件库上传');
   assert.ok(byPath.has('resources/admin/src/views/news/form.vue') && byPath.has('resources/admin/src/views/products/form.vue'), '新闻/产品必须有独立表单页');
   const requestJs = byPath.get('resources/admin/src/utils/request.js');
   assert.ok(requestJs.includes("verb !== 'GET' && verb !== 'HEAD'"), '方法应统一大写后判断');
   assert.ok(!requestJs.includes('body: body ? JSON.stringify(body) : undefined'), 'GET 不得带 body');
   assert.ok(requestJs.includes('new URLSearchParams(body)'), 'GET 参数应拼 query');
+  assert.ok(requestJs.includes('body instanceof FormData') && requestJs.includes('options.body = isFormData ? body'), '上传必须用统一 FormData 请求层保持 CSRF 单一来源');
 
   const routePhp = byPath.get('route/app.php');
   assert.ok(routePhp.includes("Route::get('users'") && routePhp.includes("Route::get('roles'"), '应注册用户/角色 API');
@@ -330,7 +333,8 @@ test('企业官网 schema 含 deleted_at 且 SettingService 用 setting_key（�
   const { files: skeletonFiles } = module.injectSkeleton([{ path: 'README.md', content: '# Demo' }]);
   const schema = skeletonFiles.find((file) => file.path === 'database/schema.sql');
   assert.ok(schema, '骨架应固化 database/schema.sql');
-  assert.equal((schema.content.match(/deleted_at/g) || []).length, 10, '10 张表都必须有 deleted_at（BaseModel SoftDelete）');
+  assert.equal((schema.content.match(/deleted_at/g) || []).length, 11, '11 张表都必须有 deleted_at（BaseModel SoftDelete）');
+  assert.match(schema.content, /yc_files/, 'schema 必须包含文件资源表 yc_files');
   assert.ok(!/\$row\['key'\]/.test(schema.content), 'schema 不应出现 key 字段');
 
   const { files: rendered } = await injectTemplates([{ path: 'README.md', content: '# Demo' }], appRoot, preset.templatesDir);
@@ -435,4 +439,52 @@ test('企业官网提示词覆盖公开站视觉契约与全部新页面', async
   }
   assert.match(text, /site\.css/);
   assert.match(text, /--public-brand/);
+});
+
+test('企业官网文件管理必须覆盖四类资源、统一上传和引用删除检查', async () => {
+  const preset = await loadPreset(appRoot, 'corporate-site');
+  const module = await loadSkeletonModule(preset);
+  const { files } = module.injectSkeleton([{ path: 'README.md', content: '# Demo' }]);
+  const byPath = new Map(files.map((file) => [file.path, file.content]));
+
+  for (const rel of [
+    'app/service/FileService.php',
+    'app/controller/api/File.php',
+    'app/model/File.php',
+    'database/migrations/002_files.sql',
+    'resources/admin/src/api/file.api.js',
+    'resources/admin/src/utils/files.js',
+    'resources/admin/src/components/FilePicker.vue',
+    'resources/admin/src/views/files/index.vue'
+  ]) {
+    assert.ok(byPath.has(rel), `缺少文件管理文件：${rel}`);
+  }
+
+  const service = byPath.get('app/service/FileService.php');
+  for (const category of ["'image'", "'video'", "'audio'", "'document'"]) {
+    assert.ok(service.includes(category), `FileService 缺少分类 ${category}`);
+  }
+  for (const ext of ['mp4', 'mp3', 'txt', 'docx', 'xlsx', 'pdf']) {
+    assert.ok(service.includes(ext), `FileService 缺少扩展名 ${ext}`);
+  }
+  assert.ok(service.includes('isReferenced') && service.includes('cover_image') && service.includes('content'), '删除文件必须检查正文与封面引用');
+  assert.ok(service.includes('random_bytes(16)') && service.includes("md5_file"), '上传必须随机文件名并支持 hash 去重');
+
+  const routePhp = byPath.get('route/app.php');
+  for (const needle of ["Route::get('files'", "Route::get('files/categories'", "Route::post('files/upload'", "Route::delete('files/<id>'"]) {
+    assert.ok(routePhp.includes(needle), `路由缺少文件管理接口：${needle}`);
+  }
+
+  const fileApi = byPath.get('resources/admin/src/api/file.api.js');
+  assert.ok(fileApi.includes('new FormData()') && fileApi.includes('formData.append(\'file\', file)'), '文件 API 必须使用 FormData 上传');
+  const fileUtils = byPath.get('resources/admin/src/utils/files.js');
+  assert.ok(fileUtils.includes("value: 'image'") && fileUtils.includes("value: 'video'") && fileUtils.includes("value: 'audio'") && fileUtils.includes("value: 'document'"), '前端必须固定四类资源');
+  const fileView = byPath.get('resources/admin/src/views/files/index.vue');
+  assert.ok(fileView.includes('文件管理') && fileView.includes('预览') && fileView.includes('复制 URL'), '文件管理页必须可管理资源 URL');
+
+  for (const rel of ['resources/admin/src/views/news/form.vue', 'resources/admin/src/views/products/form.vue']) {
+    const form = byPath.get(rel);
+    assert.ok(form.includes('FilePicker') && form.includes('从文件管理选择') && form.includes('本地上传'), `${rel} 必须通过文件库选择封面`);
+    assert.ok(!form.includes('placeholder="/static/uploads/xxx.jpg"'), `${rel} 不应再手填封面路径`);
+  }
 });

@@ -532,18 +532,19 @@ export function getCsrfToken() {
 
 export async function request(method, url, body) {
   const verb = String(method || 'get').toUpperCase();
-  const headers = { 'Content-Type': 'application/json' };
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+  const headers = isFormData ? {} : { 'Content-Type': 'application/json' };
   if (csrfToken && verb !== 'GET' && verb !== 'HEAD') {
     headers['X-CSRF-Token'] = csrfToken;
   }
 
   let target = url;
   const options = { method: verb, credentials: 'same-origin', headers };
-  if (body && (verb === 'GET' || verb === 'HEAD')) {
+  if (body && !isFormData && (verb === 'GET' || verb === 'HEAD')) {
     const query = new URLSearchParams(body).toString();
     if (query) target += (url.includes('?') ? '&' : '?') + query;
   } else if (body !== undefined && body !== null) {
-    options.body = JSON.stringify(body);
+    options.body = isFormData ? body : JSON.stringify(body);
   }
 
   const res = await fetch(target, options);
@@ -965,6 +966,7 @@ use app\\controller\\Product as PublicProduct;
 use app\\controller\\api\\Auth;
 use app\\controller\\api\\CaseController as ApiCase;
 use app\\controller\\api\\Dashboard;
+use app\\controller\\api\\File as ApiFile;
 use app\\controller\\api\\News as ApiNews;
 use app\\controller\\api\\NewsCategory;
 use app\\controller\\api\\Product as ApiProduct;
@@ -1017,6 +1019,12 @@ Route::group('api/admin', function () {
     Route::put('cases/<id>', [ApiCase::class, 'update']);
     Route::delete('cases/<id>', [ApiCase::class, 'delete']);
 
+    Route::get('files', [ApiFile::class, 'index']);
+    Route::get('files/categories', [ApiFile::class, 'categories']);
+    Route::post('files/upload', [ApiFile::class, 'upload']);
+    Route::get('files/<id>', [ApiFile::class, 'show']);
+    Route::delete('files/<id>', [ApiFile::class, 'delete']);
+
     Route::get('settings', [Settings::class, 'index']);
     Route::post('settings', [Settings::class, 'save']);
 
@@ -1031,7 +1039,7 @@ Route::group('api/admin', function () {
 
 /** 企业官网后台路由：在六项基础上加用户管理。 */
 const CORPORATE_ROUTER = `import { createRouter, createWebHistory } from 'vue-router';
-import { Odometer, Document, Files, Goods, Picture, Tools, User } from '@element-plus/icons-vue';
+import { Odometer, Document, Files, FolderOpened, Goods, Picture, Tools, User } from '@element-plus/icons-vue';
 import { me } from './api/auth.api';
 import { setCsrfToken } from './utils/request';
 import { setCurrentAdmin } from './utils/admin';
@@ -1052,6 +1060,7 @@ const routes = [
       { path: 'products/create', component: () => import('./views/products/form.vue'), meta: { title: '新增产品', hidden: true } },
       { path: 'products/edit/:id', component: () => import('./views/products/form.vue'), meta: { title: '编辑产品', hidden: true } },
       { path: 'cases', component: () => import('./views/cases/index.vue'), meta: { title: '案例管理', icon: Picture } },
+      { path: 'files', component: () => import('./views/files/index.vue'), meta: { title: '文件管理', icon: FolderOpened } },
       { path: 'settings', component: () => import('./views/settings/index.vue'), meta: { title: '站点设置', icon: Tools } },
       { path: 'users', component: () => import('./views/users/index.vue'), meta: { title: '用户管理', icon: User } }
     ]
@@ -1211,14 +1220,23 @@ const CORPORATE_RICH_EDITOR = `<template>
 </template>
 <script setup>
 import { computed, onBeforeUnmount, shallowRef } from 'vue';
+import { ElMessage } from 'element-plus';
 import '@wangeditor/editor/dist/css/style.css';
 import { Editor, Toolbar } from '@wangeditor/editor-for-vue';
+import { uploadFile } from '../api/file.api';
 const props = defineProps({ modelValue: { type: String, default: '' } });
 const emit = defineEmits(['update:modelValue']);
 const innerValue = computed({ get: () => props.modelValue, set: (value) => emit('update:modelValue', value) });
 const editorRef = shallowRef(null);
-const toolbarConfig = { excludeMenuKeys: ['uploadImage', 'uploadVideo'] };
-const editorConfig = { placeholder: '请输入详细内容…', MENU_CONF: {} };
+const toolbarConfig = { excludeMenuKeys: ['uploadVideo'] };
+const editorConfig = { placeholder: '请输入详细内容…', MENU_CONF: { uploadImage: { customUpload(file, insertFn) { uploadEditorImage(file, insertFn); } } } };
+async function uploadEditorImage(file, insertFn) {
+  try {
+    const res = await uploadFile(file, 'image');
+    const data = res.data || {};
+    insertFn(data.url, data.original_name || '', data.url);
+  } catch (e) { ElMessage.error(e.message || '图片上传失败'); }
+}
 function handleCreated(editor) { editorRef.value = editor; }
 onBeforeUnmount(() => { if (editorRef.value) editorRef.value.destroy(); editorRef.value = null; });
 </script>
@@ -1243,10 +1261,22 @@ const CORPORATE_NEWS_FORM = `<template>
       <el-form-item label="标题"><el-input v-model="form.title" maxlength="200" show-word-limit /></el-form-item>
       <el-form-item label="分类"><el-select v-model="form.category_id" class="ctrl wide"><el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" /></el-select></el-form-item>
       <el-form-item label="摘要"><el-input v-model="form.summary" type="textarea" :rows="3" maxlength="500" show-word-limit /></el-form-item>
-      <el-form-item label="封面图"><el-input v-model="form.cover_image" placeholder="/static/uploads/xxx.jpg" /></el-form-item>
+      <el-form-item label="封面图">
+        <div class="cover-field">
+          <img v-if="form.cover_image" class="cover-preview" :src="form.cover_image" alt="封面预览" />
+          <div v-else class="cover-placeholder">未选择封面</div>
+          <div class="cover-actions">
+            <el-button @click="coverPicker.open('image')">从文件管理选择</el-button>
+            <el-button @click="triggerCoverUpload">本地上传</el-button>
+            <input ref="coverInput" type="file" accept="image/*" hidden @change="uploadCover" />
+            <el-input v-model="form.cover_image" readonly placeholder="请先选择或上传封面图" />
+          </div>
+        </div>
+      </el-form-item>
       <el-form-item label="状态"><el-select v-model="form.status" class="ctrl wide"><el-option v-for="opt in statusOptions('news')" :key="opt.value" :label="opt.label" :value="opt.value" /></el-select></el-form-item>
       <el-form-item label="内容"><RichTextEditor v-model="form.content" /></el-form-item>
     </el-form>
+    <FilePicker ref="coverPicker" title="选择封面图片" :categories="['image']" @select="onCoverSelected" />
   </PageContainer>
 </template>
 <script setup>
@@ -1255,9 +1285,11 @@ import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
 import RichTextEditor from '../../components/RichTextEditor.vue';
+import FilePicker from '../../components/FilePicker.vue';
 import { statusOptions } from '../../utils/status';
 import { getNews, createNews, updateNews } from '../../api/news.api';
 import { listCategories } from '../../api/category.api';
+import { uploadFile } from '../../api/file.api';
 const route = useRoute();
 const router = useRouter();
 const id = computed(() => Number(route.params.id || 0));
@@ -1265,6 +1297,8 @@ const isEdit = computed(() => id.value > 0);
 const saving = ref(false);
 const categories = ref([]);
 const form = reactive({ title: '', category_id: 0, summary: '', cover_image: '', status: 'draft', content: '' });
+const coverPicker = ref(null);
+const coverInput = ref(null);
 onMounted(async () => {
   const catRes = await listCategories();
   categories.value = catRes.data || [];
@@ -1278,12 +1312,24 @@ onMounted(async () => {
     });
   }
 });
+function onCoverSelected(url) { form.cover_image = url || ''; }
+function triggerCoverUpload() { if (coverInput.value) coverInput.value.click(); }
+async function uploadCover(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    const res = await uploadFile(file, 'image');
+    form.cover_image = res.data?.url || '';
+    ElMessage.success('封面已上传');
+  } catch (e) { ElMessage.error(e.message || '封面上传失败'); }
+  finally { event.target.value = ''; }
+}
 async function save() {
   if (!form.title) { ElMessage.warning('请填写标题'); return; }
   saving.value = true;
   try {
-    if (isEdit.value) await updateNews(id.value, { ...form });
-    else await createNews({ ...form });
+    if (isEdit.value) await updateNews(id.value, Object.assign({}, form));
+    else await createNews(Object.assign({}, form));
     ElMessage.success(isEdit.value ? '已更新' : '已新增');
     router.push('/admin/news');
   } catch (e) { ElMessage.error(e.message || '保存失败'); }
@@ -1303,11 +1349,23 @@ const CORPORATE_PRODUCT_FORM = `<template>
       <el-form-item label="名称"><el-input v-model="form.name" maxlength="200" show-word-limit /></el-form-item>
       <el-form-item label="分类"><el-input v-model="form.category" maxlength="50" /></el-form-item>
       <el-form-item label="摘要"><el-input v-model="form.summary" type="textarea" :rows="3" maxlength="500" show-word-limit /></el-form-item>
-      <el-form-item label="封面图"><el-input v-model="form.cover_image" placeholder="/static/uploads/xxx.jpg" /></el-form-item>
+      <el-form-item label="封面图">
+        <div class="cover-field">
+          <img v-if="form.cover_image" class="cover-preview" :src="form.cover_image" alt="封面预览" />
+          <div v-else class="cover-placeholder">未选择封面</div>
+          <div class="cover-actions">
+            <el-button @click="coverPicker.open('image')">从文件管理选择</el-button>
+            <el-button @click="triggerCoverUpload">本地上传</el-button>
+            <input ref="coverInput" type="file" accept="image/*" hidden @change="uploadCover" />
+            <el-input v-model="form.cover_image" readonly placeholder="请先选择或上传封面图" />
+          </div>
+        </div>
+      </el-form-item>
       <el-form-item label="状态"><el-select v-model="form.status" class="ctrl wide"><el-option v-for="opt in statusOptions('product')" :key="opt.value" :label="opt.label" :value="opt.value" /></el-select></el-form-item>
       <el-form-item label="推荐"><el-switch v-model="form.featured" :active-value="1" :inactive-value="0" /></el-form-item>
       <el-form-item label="内容"><RichTextEditor v-model="form.content" /></el-form-item>
     </el-form>
+    <FilePicker ref="coverPicker" title="选择封面图片" :categories="['image']" @select="onCoverSelected" />
   </PageContainer>
 </template>
 <script setup>
@@ -1316,14 +1374,18 @@ import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
 import RichTextEditor from '../../components/RichTextEditor.vue';
+import FilePicker from '../../components/FilePicker.vue';
 import { statusOptions } from '../../utils/status';
 import { getProduct, createProduct, updateProduct } from '../../api/product.api';
+import { uploadFile } from '../../api/file.api';
 const route = useRoute();
 const router = useRouter();
 const id = computed(() => Number(route.params.id || 0));
 const isEdit = computed(() => id.value > 0);
 const saving = ref(false);
 const form = reactive({ name: '', category: '', summary: '', cover_image: '', status: 'on_sale', featured: 0, content: '' });
+const coverPicker = ref(null);
+const coverInput = ref(null);
 onMounted(async () => {
   if (!isEdit.value) return;
   const res = await getProduct(id.value);
@@ -1334,12 +1396,24 @@ onMounted(async () => {
     content: res.data?.content || ''
   });
 });
+function onCoverSelected(url) { form.cover_image = url || ''; }
+function triggerCoverUpload() { if (coverInput.value) coverInput.value.click(); }
+async function uploadCover(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    const res = await uploadFile(file, 'image');
+    form.cover_image = res.data?.url || '';
+    ElMessage.success('封面已上传');
+  } catch (e) { ElMessage.error(e.message || '封面上传失败'); }
+  finally { event.target.value = ''; }
+}
 async function save() {
   if (!form.name) { ElMessage.warning('请填写名称'); return; }
   saving.value = true;
   try {
-    if (isEdit.value) await updateProduct(id.value, { ...form });
-    else await createProduct({ ...form });
+    if (isEdit.value) await updateProduct(id.value, Object.assign({}, form));
+    else await createProduct(Object.assign({}, form));
     ElMessage.success(isEdit.value ? '已更新' : '已新增');
     router.push('/admin/products');
   } catch (e) { ElMessage.error(e.message || '保存失败'); }
@@ -1349,9 +1423,9 @@ async function save() {
 `;
 
 /** 菜单图标兜底：meta.icon 优先，路径映射其次，最后统一 Document。 */
-const CORPORATE_MENU_ICONS = `import { Odometer, Document, Files, Goods, Picture, Tools, User } from '@element-plus/icons-vue';
+const CORPORATE_MENU_ICONS = `import { Odometer, Document, Files, FolderOpened, Goods, Picture, Tools, User } from '@element-plus/icons-vue';
 
-const ICONS = { dashboard: Odometer, news: Document, categories: Files, products: Goods, cases: Picture, settings: Tools, users: User };
+const ICONS = { dashboard: Odometer, news: Document, categories: Files, products: Goods, cases: Picture, files: FolderOpened, settings: Tools, users: User };
 
 export function resolveMenuIcon(item) {
   const icon = item?.meta?.icon;
@@ -1842,6 +1916,29 @@ CREATE TABLE IF NOT EXISTS \`yc_cases\` (
   KEY \`idx_cases_featured\` (\`featured\`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS \`yc_files\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`category\` VARCHAR(20) NOT NULL DEFAULT 'image' COMMENT 'image/video/audio/document',
+  \`original_name\` VARCHAR(255) NOT NULL,
+  \`saved_name\` VARCHAR(255) NOT NULL,
+  \`path\` VARCHAR(500) NOT NULL,
+  \`url\` VARCHAR(500) NOT NULL,
+  \`mime\` VARCHAR(100) DEFAULT NULL,
+  \`ext\` VARCHAR(20) DEFAULT NULL,
+  \`size\` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  \`width\` INT NOT NULL DEFAULT 0,
+  \`height\` INT NOT NULL DEFAULT 0,
+  \`hash\` VARCHAR(64) NOT NULL,
+  \`uploader_id\` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  \`created_at\` DATETIME DEFAULT NULL,
+  \`updated_at\` DATETIME DEFAULT NULL,
+  \`deleted_at\` DATETIME DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  KEY \`idx_files_category\` (\`category\`),
+  KEY \`idx_files_hash\` (\`hash\`),
+  KEY \`idx_files_created\` (\`created_at\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文件资源库';
+
 CREATE TABLE IF NOT EXISTS \`yc_settings\` (
   \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   \`setting_key\` VARCHAR(100) NOT NULL,
@@ -2088,6 +2185,504 @@ view/                     公开站 Think 模板（{extend}/{block}/{volist}）
 - 若 ThinkPHP 8 的某些目录/API 约定与本文不一致，请以官方文档为准。
 `;
 
+/** 统一文件资源库：图片/视频/音频/文档共用上传、入库、引用检查与删除。 */
+const CORPORATE_FILE_SERVICE = `<?php
+declare(strict_types=1);
+
+namespace app\\service;
+
+use app\\exception\\ApiException;
+use think\\facade\\App;
+use think\\facade\\Db;
+use think\\file\\UploadedFile;
+
+class FileService extends ContentService
+{
+    protected string $table = 'files';
+    protected string $alias = 'f';
+
+    private const CATEGORIES = [
+        'image' => ['label' => '图片', 'dir' => 'images', 'ext' => ['jpg', 'jpeg', 'png', 'gif', 'webp'], 'mime' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], 'max_size' => 5242880, 'accept' => '.jpg,.jpeg,.png,.gif,.webp,image/*'],
+        'video' => ['label' => '视频', 'dir' => 'videos', 'ext' => ['mp4'], 'mime' => ['video/mp4'], 'max_size' => 104857600, 'accept' => '.mp4,video/mp4'],
+        'audio' => ['label' => '音频', 'dir' => 'audios', 'ext' => ['mp3'], 'mime' => ['audio/mpeg', 'audio/mp3'], 'max_size' => 20971520, 'accept' => '.mp3,audio/mpeg'],
+        'document' => ['label' => '文档', 'dir' => 'documents', 'ext' => ['txt', 'docx', 'xlsx', 'pdf'], 'mime' => ['text/plain', 'application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'], 'max_size' => 20971520, 'accept' => '.txt,.docx,.xlsx,.pdf'],
+    ];
+
+    protected array $filterRules = [
+        'keyword' => ['field' => 'f.original_name', 'type' => 'like'],
+        'category' => ['field' => 'f.category', 'type' => 'enum', 'values' => ['image', 'video', 'audio', 'document']],
+        'ext' => ['field' => 'f.ext', 'type' => 'eq'],
+    ];
+
+    protected array $sortRules = ['id' => 'f.id', 'created_at' => 'f.created_at', 'size' => 'f.size'];
+    protected string $defaultSort = 'f.id desc';
+
+    public function categories(): array
+    {
+        $result = [];
+        foreach (self::CATEGORIES as $value => $config) {
+            $result[] = ['value' => $value, 'label' => $config['label'], 'accept' => $config['accept'], 'max_size' => $config['max_size'], 'ext' => $config['ext']];
+        }
+        return $result;
+    }
+
+    public function upload($file, string $category, int $uploaderId): array
+    {
+        if (!$file instanceof UploadedFile || !$file->isValid()) {
+            throw ApiException::param('请选择有效的上传文件');
+        }
+        $originalName = basename((string) $file->getOriginalName());
+        $ext = strtolower((string) pathinfo($originalName, PATHINFO_EXTENSION));
+        $category = $this->resolveCategory($category, $ext);
+        $config = self::CATEGORIES[$category];
+        if (!in_array($ext, $config['ext'], true)) {
+            throw ApiException::param($config['label'] . '仅支持：' . implode('、', $config['ext']));
+        }
+        $mime = strtolower(strtok((string) $file->getMime(), ';') ?: '');
+        if (!in_array($mime, $config['mime'], true)) {
+            throw ApiException::param('文件类型与扩展名不匹配');
+        }
+        $size = (int) $file->getSize();
+        if ($size <= 0 || $size > $config['max_size']) {
+            throw ApiException::param('文件过大或内容为空');
+        }
+        $hash = md5_file($file->getRealPath());
+        if ($hash === false) {
+            throw ApiException::param('无法读取文件内容');
+        }
+        $existing = Db::name($this->table)->where('hash', $hash)->whereNull('deleted_at')->find();
+        if ($existing) return $existing->toArray();
+
+        $date = date('Ymd');
+        $relativeDir = 'uploads/' . $config['dir'] . '/' . $date;
+        $absoluteDir = App::getRootPath() . 'public' . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relativeDir);
+        if (!is_dir($absoluteDir) && !mkdir($absoluteDir, 0755, true) && !is_dir($absoluteDir)) {
+            throw ApiException::business('创建上传目录失败');
+        }
+        $savedName = bin2hex(random_bytes(16)) . '.' . $ext;
+        if (!$file->move($absoluteDir, $savedName)) {
+            throw ApiException::business('文件保存失败');
+        }
+        $width = 0;
+        $height = 0;
+        if ($category === 'image') {
+            $info = @getimagesize($absoluteDir . DIRECTORY_SEPARATOR . $savedName);
+            if (is_array($info)) { $width = (int) ($info[0] ?? 0); $height = (int) ($info[1] ?? 0); }
+        }
+        $path = $relativeDir . '/' . $savedName;
+        $data = [
+            'category' => $category,
+            'original_name' => mb_substr($originalName, 0, 255),
+            'saved_name' => $savedName,
+            'path' => $path,
+            'url' => '/' . $path,
+            'mime' => $mime,
+            'ext' => $ext,
+            'size' => $size,
+            'width' => $width,
+            'height' => $height,
+            'hash' => $hash,
+            'uploader_id' => $uploaderId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+        $data['id'] = (int) Db::name($this->table)->insertGetId($data);
+        return $data;
+    }
+
+    public function delete(int $id): int
+    {
+        $row = $this->find($id);
+        if (!$row) throw ApiException::notFound('文件不存在');
+        $url = (string) ($row['url'] ?? '');
+        if ($url !== '' && $this->isReferenced($url)) {
+            throw ApiException::business('该文件已被正文或封面引用，不能删除');
+        }
+        $affected = $this->softDelete($id);
+        $path = (string) ($row['path'] ?? '');
+        if ($path !== '') {
+            $absolute = App::getRootPath() . 'public' . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $path);
+            if (is_file($absolute)) @unlink($absolute);
+        }
+        return $affected;
+    }
+
+    private function resolveCategory(string $category, string $ext): string
+    {
+        $category = trim($category);
+        if ($category !== '') {
+            if (!isset(self::CATEGORIES[$category])) throw ApiException::param('未知的文件分类');
+            return $category;
+        }
+        foreach (self::CATEGORIES as $value => $config) {
+            if (in_array($ext, $config['ext'], true)) return $value;
+        }
+        throw ApiException::param('不支持的文件类型');
+    }
+
+    private function isReferenced(string $url): bool
+    {
+        foreach (['news', 'products', 'cases'] as $table) {
+            if (Db::name($table)->whereNull('deleted_at')->where('cover_image', $url)->count() > 0) return true;
+            if (Db::name($table)->whereNull('deleted_at')->where('content', 'like', '%' . $url . '%')->count() > 0) return true;
+        }
+        return false;
+    }
+}
+`;
+
+const CORPORATE_FILE_CONTROLLER = `<?php
+declare(strict_types=1);
+
+namespace app\\controller\\api;
+
+use app\\service\\FileService;
+
+class File extends \\app\\BaseController
+{
+    private FileService $service;
+
+    public function __construct() { $this->service = new FileService(); }
+
+    public function index()
+    {
+        return $this->success($this->service->paginate(request()->param()));
+    }
+
+    public function categories()
+    {
+        return $this->success(['list' => $this->service->categories()]);
+    }
+
+    public function show($id)
+    {
+        return $this->success($this->service->find((int) $id));
+    }
+
+    public function upload()
+    {
+        $category = (string) request()->param('category', '');
+        $row = $this->service->upload(request()->file('file'), $category, $this->currentAdminId());
+        return $this->success($row, '上传成功');
+    }
+
+    public function delete($id)
+    {
+        $this->service->delete((int) $id);
+        return $this->success(null, 'ok');
+    }
+}
+`;
+
+const CORPORATE_FILE_MODEL = `<?php
+declare(strict_types=1);
+
+namespace app\\model;
+
+class File extends BaseModel
+{
+    protected $name = 'files';
+
+    protected $type = [
+        'id' => 'integer',
+        'size' => 'integer',
+        'width' => 'integer',
+        'height' => 'integer',
+        'uploader_id' => 'integer',
+    ];
+}
+`;
+
+const CORPORATE_FILE_MIGRATION = `-- 企业官网统一文件资源库：图片/视频/音频/文档（骨架固化）
+CREATE TABLE IF NOT EXISTS \`yc_files\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`category\` VARCHAR(20) NOT NULL DEFAULT 'image' COMMENT 'image/video/audio/document',
+  \`original_name\` VARCHAR(255) NOT NULL,
+  \`saved_name\` VARCHAR(255) NOT NULL,
+  \`path\` VARCHAR(500) NOT NULL,
+  \`url\` VARCHAR(500) NOT NULL,
+  \`mime\` VARCHAR(100) DEFAULT NULL,
+  \`ext\` VARCHAR(20) DEFAULT NULL,
+  \`size\` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  \`width\` INT NOT NULL DEFAULT 0,
+  \`height\` INT NOT NULL DEFAULT 0,
+  \`hash\` VARCHAR(64) NOT NULL,
+  \`uploader_id\` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  \`created_at\` DATETIME DEFAULT NULL,
+  \`updated_at\` DATETIME DEFAULT NULL,
+  \`deleted_at\` DATETIME DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  KEY \`idx_files_category\` (\`category\`),
+  KEY \`idx_files_hash\` (\`hash\`),
+  KEY \`idx_files_created\` (\`created_at\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文件资源库';
+`;
+
+const CORPORATE_FILE_API = `import { request } from '../utils/request';
+
+export function listFiles(params) { return request('get', '/api/admin/files', params); }
+export function getFile(id) { return request('get', '/api/admin/files/' + id); }
+export function listFileCategories() { return request('get', '/api/admin/files/categories'); }
+
+export function uploadFile(file, category) {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('category', category || '');
+  return request('post', '/api/admin/files/upload', formData);
+}
+
+export function deleteFile(id) { return request('delete', '/api/admin/files/' + id); }
+`;
+
+const CORPORATE_FILE_UTILS = `export const FILE_CATEGORY_OPTIONS = [
+  { value: 'image', label: '图片', accept: '.jpg,.jpeg,.png,.gif,.webp,image/*' },
+  { value: 'video', label: '视频', accept: '.mp4,video/mp4' },
+  { value: 'audio', label: '音频', accept: '.mp3,audio/mpeg' },
+  { value: 'document', label: '文档', accept: '.txt,.docx,.xlsx,.pdf' }
+];
+
+export function fileCategoryLabel(value) {
+  return FILE_CATEGORY_OPTIONS.find((item) => item.value === value)?.label || '未知';
+}
+
+export function acceptForCategory(value) {
+  return FILE_CATEGORY_OPTIONS.find((item) => item.value === value)?.accept || '*/*';
+}
+
+export function formatFileSize(bytes) {
+  const size = Number(bytes || 0);
+  if (size <= 0) return '-';
+  if (size < 1024) return size + ' B';
+  if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+  return (size / 1024 / 1024).toFixed(1) + ' MB';
+}
+`;
+
+const CORPORATE_FILE_PICKER = `<template>
+  <el-dialog v-model="visible" :title="title" width="920px" top="6vh">
+    <div class="picker-toolbar">
+      <el-radio-group v-model="category" @change="load(1)">
+        <el-radio-button v-for="item in availableCategories" :key="item.value" :value="item.value">{{ item.label }}</el-radio-button>
+      </el-radio-group>
+      <el-input v-model="keyword" class="picker-search" placeholder="搜索文件名" clearable @keyup.enter="load(1)" />
+      <el-button @click="load(1)">搜索</el-button>
+      <el-upload ref="uploadRef" :auto-upload="false" :show-file-list="false" :accept="currentAccept" :on-change="handleFileChange">
+        <template #trigger><el-button>选择本地文件</el-button></template>
+      </el-upload>
+      <el-button type="primary" :disabled="!pending" :loading="uploading" @click="uploadPending">上传</el-button>
+    </div>
+    <el-table :data="rows" v-loading="loading" height="360" border highlight-current-row @current-change="selected = $event">
+      <el-table-column width="52"><template #default="{ row }"><el-radio :model-value="selected && selected.id === row.id" /></template></el-table-column>
+      <el-table-column label="预览" width="86">
+        <template #default="{ row }">
+          <img v-if="row.category === 'image'" class="picker-thumb" :src="row.url" alt="" />
+          <span v-else class="picker-file-type">{{ String(row.ext || 'file').toUpperCase() }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="original_name" label="文件名" min-width="180" show-overflow-tooltip />
+      <el-table-column label="分类" width="90"><template #default="{ row }">{{ fileCategoryLabel(row.category) }}</template></el-table-column>
+      <el-table-column label="大小" width="100"><template #default="{ row }">{{ formatFileSize(row.size) }}</template></el-table-column>
+      <el-table-column label="上传时间" width="150"><template #default="{ row }">{{ formatDateTime(row.created_at) }}</template></el-table-column>
+    </el-table>
+    <template #footer>
+      <div class="picker-footer">
+        <PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" @size-change="setPageSize" />
+        <div class="picker-actions">
+          <el-button @click="visible = false">取消</el-button>
+          <el-button type="primary" :disabled="!selected" @click="confirm">选用</el-button>
+        </div>
+      </div>
+    </template>
+  </el-dialog>
+</template>
+<script setup>
+import { computed, ref } from 'vue';
+import { ElMessage } from 'element-plus';
+import PaginationBar from './PaginationBar.vue';
+import { listFiles, uploadFile } from '../api/file.api';
+import { acceptForCategory, fileCategoryLabel, FILE_CATEGORY_OPTIONS, formatFileSize } from '../utils/files';
+import { formatDateTime } from '../utils/datetime';
+
+const props = defineProps({ title: { type: String, default: '选择文件' }, categories: { type: Array, default: () => [] } });
+const emit = defineEmits(['select']);
+const visible = ref(false);
+const category = ref('');
+const keyword = ref('');
+const rows = ref([]);
+const total = ref(0);
+const page = ref(1);
+const pageSize = ref(12);
+const loading = ref(false);
+const uploading = ref(false);
+const selected = ref(null);
+const pending = ref(null);
+const uploadRef = ref(null);
+const availableCategories = computed(() => props.categories && props.categories.length ? FILE_CATEGORY_OPTIONS.filter((item) => props.categories.includes(item.value)) : FILE_CATEGORY_OPTIONS);
+const currentAccept = computed(() => acceptForCategory(category.value));
+
+function open(preferred = '') {
+  const wanted = String(preferred || '');
+  category.value = availableCategories.value.some((item) => item.value === wanted) ? wanted : (availableCategories.value[0]?.value || 'image');
+  keyword.value = '';
+  selected.value = null;
+  pending.value = null;
+  visible.value = true;
+  load(1);
+}
+async function load(target = page.value) {
+  loading.value = true;
+  try {
+    const res = await listFiles({ page: target, page_size: pageSize.value, category: category.value, keyword: keyword.value });
+    rows.value = res.data?.list || [];
+    total.value = Number(res.data?.total || 0);
+    page.value = Number(res.data?.page || target);
+  } catch (e) { ElMessage.error(e.message || '文件列表加载失败'); }
+  finally { loading.value = false; }
+}
+function setPageSize(size) { pageSize.value = size; load(1); }
+function handleFileChange(item) { pending.value = item.raw || null; }
+async function uploadPending() {
+  if (!pending.value) { ElMessage.warning('请先选择本地文件'); return; }
+  uploading.value = true;
+  try {
+    const res = await uploadFile(pending.value, category.value);
+    selected.value = res.data || null;
+    ElMessage.success('上传成功');
+    pending.value = null;
+    if (uploadRef.value) uploadRef.value.clearFiles();
+    await load(1);
+  } catch (e) { ElMessage.error(e.message || '上传失败'); }
+  finally { uploading.value = false; }
+}
+function confirm() {
+  if (!selected.value) { ElMessage.warning('请先选择文件'); return; }
+  emit('select', selected.value.url || '', selected.value);
+  visible.value = false;
+}
+defineExpose({ open });
+</script>
+<style scoped>
+.picker-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.picker-search { width: 220px; }
+.picker-thumb { width: 52px; height: 42px; object-fit: cover; border-radius: 4px; }
+.picker-file-type { font-size: 12px; color: var(--el-text-color-secondary); }
+.picker-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.picker-actions { display: flex; gap: 8px; }
+</style>
+`;
+
+const CORPORATE_FILE_VIEW = `<template>
+  <PageContainer title="文件管理" description="统一管理正文图片、封面图、视频、音频和文档">
+    <template #search>
+      <el-select v-model="filters.category" class="ctrl" placeholder="全部分类" clearable @change="search">
+        <el-option v-for="item in FILE_CATEGORY_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+      </el-select>
+      <el-input v-model="filters.keyword" class="ctrl" placeholder="搜索文件名" clearable @keyup.enter="search" />
+      <el-button @click="search">查询</el-button>
+      <el-button @click="reset">重置</el-button>
+    </template>
+    <template #toolbar>
+      <el-radio-group v-model="uploadCategory">
+        <el-radio-button v-for="item in FILE_CATEGORY_OPTIONS" :key="item.value" :value="item.value">{{ item.label }}</el-radio-button>
+      </el-radio-group>
+      <el-upload ref="uploadRef" :auto-upload="false" :show-file-list="false" :accept="acceptForCategory(uploadCategory)" :on-change="handleFileChange">
+        <template #trigger><el-button type="primary">选择文件</el-button></template>
+      </el-upload>
+      <el-button type="success" :disabled="!pending" :loading="uploading" @click="uploadPending">上传</el-button>
+    </template>
+    <el-table :data="list" v-loading="loading" border>
+      <el-table-column label="预览" width="88">
+        <template #default="{ row }">
+          <img v-if="row.category === 'image'" class="file-thumb" :src="row.url" alt="" />
+          <span v-else class="file-kind">{{ String(row.ext || 'file').toUpperCase() }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="original_name" label="文件名" min-width="190" show-overflow-tooltip />
+      <el-table-column label="分类" width="90"><template #default="{ row }">{{ fileCategoryLabel(row.category) }}</template></el-table-column>
+      <el-table-column label="大小" width="100"><template #default="{ row }">{{ formatFileSize(row.size) }}</template></el-table-column>
+      <el-table-column label="尺寸" width="110"><template #default="{ row }">{{ row.category === 'image' && row.width ? row.width + ' × ' + row.height : '-' }}</template></el-table-column>
+      <el-table-column label="上传时间" width="160"><template #default="{ row }">{{ formatDateTime(row.created_at) }}</template></el-table-column>
+      <el-table-column prop="uploader_id" label="上传者" width="90" />
+      <el-table-column label="URL" min-width="220" show-overflow-tooltip><template #default="{ row }">{{ row.url }}</template></el-table-column>
+      <el-table-column label="操作" width="190" fixed="right">
+        <template #default="{ row }">
+          <el-button link type="primary" @click="openPreview(row)">预览</el-button>
+          <el-button link type="primary" @click="copyUrl(row)">复制 URL</el-button>
+          <el-button link type="danger" @click="remove(row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    <template #footer><PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" @size-change="setPageSize" /></template>
+  </PageContainer>
+  <el-dialog v-model="previewVisible" :title="preview?.original_name || '文件预览'" width="800px">
+    <div v-if="preview" class="preview-body">
+      <img v-if="preview.category === 'image'" :src="preview.url" class="preview-image" alt="" />
+      <video v-else-if="preview.category === 'video'" :src="preview.url" class="preview-media" controls />
+      <audio v-else-if="preview.category === 'audio'" class="preview-audio" :src="preview.url" controls />
+      <el-link v-else type="primary" :href="preview.url" target="_blank">打开文档</el-link>
+      <div class="preview-url">{{ preview.url }}</div>
+    </div>
+  </el-dialog>
+</template>
+<script setup>
+import { reactive, ref } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import PageContainer from '../../components/PageContainer.vue';
+import PaginationBar from '../../components/PaginationBar.vue';
+import { useTable } from '../../composables/useTable';
+import { deleteFile, listFiles, uploadFile } from '../../api/file.api';
+import { acceptForCategory, fileCategoryLabel, FILE_CATEGORY_OPTIONS, formatFileSize } from '../../utils/files';
+import { formatDateTime } from '../../utils/datetime';
+
+const filters = reactive({ category: '', keyword: '' });
+const { list, total, page, pageSize, loading, load, setPageSize } = useTable((params) => listFiles(Object.assign({}, params, filters)), 12);
+const uploadCategory = ref('image');
+const pending = ref(null);
+const uploading = ref(false);
+const uploadRef = ref(null);
+const previewVisible = ref(false);
+const preview = ref(null);
+
+function search() { page.value = 1; return load(1); }
+function reset() { filters.category = ''; filters.keyword = ''; search(); }
+function handleFileChange(file) { pending.value = file.raw || null; }
+async function uploadPending() {
+  if (!pending.value) { ElMessage.warning('请先选择文件'); return; }
+  uploading.value = true;
+  try {
+    await uploadFile(pending.value, uploadCategory.value);
+    ElMessage.success('上传成功');
+    pending.value = null;
+    if (uploadRef.value) uploadRef.value.clearFiles();
+    await search();
+  } catch (e) { ElMessage.error(e.message || '上传失败'); }
+  finally { uploading.value = false; }
+}
+function openPreview(row) { preview.value = row; previewVisible.value = true; }
+async function copyUrl(row) {
+  try { await navigator.clipboard.writeText(row.url); ElMessage.success('URL 已复制'); }
+  catch (e) { ElMessage.warning('复制失败，请手动复制 URL'); }
+}
+async function remove(row) {
+  try {
+    await ElMessageBox.confirm('确认删除文件「' + row.original_name + '」？', '提示', { type: 'warning' });
+    await deleteFile(row.id);
+    ElMessage.success('已删除');
+    await load(page.value);
+  } catch (e) { if (e !== 'cancel' && e !== 'close') ElMessage.error(e.message || '删除失败'); }
+}
+</script>
+<style scoped>
+.file-thumb { width: 54px; height: 42px; object-fit: cover; border-radius: 4px; }
+.file-kind { font-size: 12px; color: var(--el-text-color-secondary); }
+.preview-body { display: flex; flex-direction: column; gap: 12px; }
+.preview-image { max-width: 100%; max-height: 520px; object-fit: contain; }
+.preview-media { width: 100%; max-height: 520px; }
+.preview-audio { width: 100%; }
+.preview-url { font-size: 12px; color: var(--el-text-color-secondary); word-break: break-all; }
+</style>
+`;
+
 export function injectSkeleton(files, options = {}) {
   const base = baseInjectSkeleton(files, { allowedCommands: ALLOWED_COMMANDS });
   const map = new Map(base.files.map((file) => [file.path, file]));
@@ -2135,7 +2730,15 @@ export function injectSkeleton(files, options = {}) {
     ['resources/admin/src/views/products/index.vue', CORPORATE_PRODUCTS_INDEX],
     ['resources/admin/src/views/products/form.vue', CORPORATE_PRODUCT_FORM],
     ['resources/admin/src/views/cases/index.vue', CORPORATE_CASES_INDEX],
-    ['resources/admin/src/views/categories/index.vue', CORPORATE_CATEGORIES_INDEX]
+    ['resources/admin/src/views/categories/index.vue', CORPORATE_CATEGORIES_INDEX],
+    ['app/service/FileService.php', CORPORATE_FILE_SERVICE],
+    ['app/controller/api/File.php', CORPORATE_FILE_CONTROLLER],
+    ['app/model/File.php', CORPORATE_FILE_MODEL],
+    ['database/migrations/002_files.sql', CORPORATE_FILE_MIGRATION],
+    ['resources/admin/src/api/file.api.js', CORPORATE_FILE_API],
+    ['resources/admin/src/utils/files.js', CORPORATE_FILE_UTILS],
+    ['resources/admin/src/components/FilePicker.vue', CORPORATE_FILE_PICKER],
+    ['resources/admin/src/views/files/index.vue', CORPORATE_FILE_VIEW]
   ]) {
     const existing = map.get(filePath);
     if (!existing) injected.push(filePath);

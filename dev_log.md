@@ -1541,3 +1541,13 @@ v0.9（MCP 落地：D4 部分实施）
 - 根因：`@wangeditor/editor-for-vue` 的 Vue 适配包不包含 CSS，组件未引入 `@wangeditor/editor/dist/css/style.css`。
 - 修法：`RichTextEditor.vue` 引入官方样式，并加固工具栏换行、正文区最小高度与行高；`skeleton.corporate.js`、`FRONTEND-CONTRACT.md` §8.5、`init-prompt-corporate.md` 同步该强制要求；专项测试断言必须包含该 CSS import。
 - 边界：未改 `yun_cang` 业务代码，未 git commit/push/reset。
+
+### 19.63 文件管理/媒体资源库与四类上传（2026-12-03）
+
+- 用户决策：新增后台“文件管理”栏目，按图片、视频、音频、文档四类管理上传资源；图片用于正文与封面，视频支持 `mp4`，音频支持 `mp3`，文档支持 `txt/docx/xlsx/pdf`；权限不单独询问，沿用后台认证。
+- 实例落地：`corporate-site-full` 新增 `yc_files` 表、`FileService`、`api/File.php`、`app/model/File.php`、`002_files.sql`、后台 `/files` 页面、`FilePicker.vue`、`file.api.js`、`utils/files.js`；`request.js` 支持 `FormData` 且 CSRF 仍由 `utils/request.js` 单一来源注入。
+- 编辑器/表单：`RichTextEditor.vue` 通过 wangeditor `customUpload` 调用统一上传接口；新闻/产品封面支持“从文件管理选择”和“本地上传”并回填 URL，不再手填路径。
+- 安全与一致性：后端白名单校验扩展名/MIME/大小，随机文件名落盘，hash 去重；删除文件前扫描 `news/products/cases` 的 `cover_image` 与 `content` 引用，避免正文图片失效。
+- 固化：`skeleton.corporate.js` 注入新文件并同步 route/router/menuIcons/schema/request/editor/forms；`FRONTEND-CONTRACT.md` §8.5、`init-prompt-corporate.md`、`AI-CODE-DISCIPLINE.md` §4.12 与 `dev_log.md` 同步媒体资源闭环纪律。
+- 验收：`php -l` 新增/修改 PHP 文件通过；`npm run build` 成功（产出 `files-*.js/css`、`FilePicker-*.js/css`）；契约校验 37 文件通过；`node --test test/*.test.js` **123/123 fail=0**；`node scripts/build-skeleton-public.js --check` 29 条逐字节一致；lint 0。数据库迁移未代执行，需运行 `cd D:\software\corporate-site-full; php think migrate` 建 `yc_files` 后使用上传功能。
+- 边界：未问权限、未改 `yun_cang` 业务代码，未 git commit/push/reset。
