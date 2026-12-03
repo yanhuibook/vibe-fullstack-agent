@@ -232,7 +232,7 @@ cd D:\software\yun_cang; php think version        # v8.1.4
 4. **生成物必须人工适配**：es-plus 产出是通用模板（TS + 全局 httpRequest 假设）。落地具体项目要处理三件事：TS→JS、接项目请求层（带 CSRF）、映射返回格式。
 5. **装依赖 ≠ 接入**：`main.js` 没 `app.use(EsPlus)` 则生成的页面跑不起来。
 6. **版本钉同代**：`@es-plus/vue3@1.9.0`（core 1.5.x）配 `@es-plus/mcp-server@1.5.0`；不要跟 npm latest 2.x 混用。冗余依赖（如 `@es-plus/cli`）及时卸载。
-7. **`get_routes` 不可信**：丢 `api/admin` 前缀（静态正则缺陷）。判断 URL 用 `explain_url` / `run_php` / 直接看 `route/app.php`。
+7. **`get_routes` 前缀缺陷 2026-12-03 已本地修复**（`yun_cang/vendor/ymwl/think8-mcp/.../RoutesTool.php` 展开 group 前缀，`explain_url` 自动受益）；**composer install/update 会覆盖补丁需重打，CodeBuddy 需重启 think8-mcp 进程才加载新代码**。在未重启或升级后回退期间，判断 URL 首选 **HTTP 状态码探测**（如 `/api/admin/me` 返回 401=路由存在、`/api/admin/not-exist` 返回 404=不存在，须服务在跑）；或**直接看 `route/app.php`**。`run_php` 里 `Route::getRules()` 在 MCP CLI 上下文实测返回 0，不可作为判据。详见 `MCP-使用手册` §6.2。
 8. **不硬编码凭据**：HTTP 层登录态 + CSRF 端到端测试需真实密码，由用户提供，不写进脚本或文档。
 
 ---

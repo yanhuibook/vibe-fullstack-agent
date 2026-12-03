@@ -123,7 +123,7 @@
 用 think8-mcp 查「<模块名>」相关表：
 1. get_database_schema 列出表结构
 2. execute_sql 看 2-3 行真实数据（只读 SELECT）
-3. get_routes 看现有路由（注意它可能丢 api/admin 前缀，判断 URL 用 explain_url）
+3. get_routes 看现有路由（注意它可能丢 api/admin 前缀；判断组内 URL 是否存在首选 HTTP 状态码探测：/api/admin/me 返回 401=存在、/api/admin/not-exist 返回 404=不存在，或直接看 route/app.php；explain_url 同为静态正则会误报组内路由）
 
 回报：字段清单、敏感字段、关联关系、现有接口路径，以及做这个模块的建议。
 不要生成代码、不要安装依赖、不要 git 操作。
@@ -137,7 +137,7 @@
 |---|---|
 | es-plus `validate_intent` 连续 6 轮才通过 | "intent 构造前先调 `get_component_api(EsCrudPage)` 拿准确 schema，不要凭直觉" |
 | 生成物是 TS + 全局 httpRequest 假设 | "适配为纯 JS，接项目 `utils/request.js`，返回格式 `{data,total}` 映射到 `{code,data:{list,total}}`" |
-| `get_routes` 丢 `api/admin` 前缀 | "判断路由用 `explain_url` 或 `run_php`，别只信 `get_routes`" |
+| `get_routes` 丢 `api/admin` 前缀 | "判断组内路由首选 HTTP 状态码探测（401=存在/404=不存在）或直接看 `route/app.php`；`explain_url` 同为静态正则会误报，`run_php` 的 `Route::getRules()` 在 MCP CLI 返回 0，别只信这些工具输出" |
 
 ---
 

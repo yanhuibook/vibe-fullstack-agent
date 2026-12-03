@@ -1310,5 +1310,11 @@ v0.9（MCP 落地：D4 部分实施）
 
 - TypeScript 档①（装 `typescript`/`vue-tsc` + `tsconfig.json` + `typecheck`，需用户明确授权装依赖）
 - 企业官网建库与浏览器验收：`corporate-site-full` 已生成 125 文件 + npm install + build 成功；建库按用户选择跳过（真实凭据由用户按 README 自行执行），浏览器逐页验收由用户做
-- `/api/admin/users` 后端 HTTP 层登录态 + CSRF 端到端测试（需用户提供真实密码，未硬编码凭据）
-- `get_routes` 的 group 前缀缺陷未修（属 vendor 包，可选：提 issue 或本地改用 `Route::getRules()`）
+### 已完成（2026-12-03 补记）
+
+- `/api/admin/users` HTTP 层登录态 + CSRF 端到端测试：**✅ 用户确认已测试通过**。此前列为“需真实密码、AI 无法代劳”的未闭环项现关闭；全程未硬编码凭据。同步回写 HANDOFF-2026-12-02-GATES-CLOSED.md「用户侧补充」与本归档。
+- `get_routes` group 前缀缺陷：**✅ 已本地修复（2026-12-03，用户授权写 `yun_cang/vendor/`）**。
+  - 补丁：`yun_cang/vendor/ymwl/think8-mcp/src/MCP/Tools/RoutesTool.php` 新增 `expandGroups()`/`findMatchingBrace()`，递归展开 `Route::group('prefix', function(){...})` 并把前缀拼到子路由 URI；`explain_url` 复用 `collectRouteList()` 自动受益。
+  - 验证：`php -l` 通过；CLI 实例化 RoutesTool 输出 28 条路由全部带 `api/admin` 前缀（组外 `/`、`/admin/login` 不变）；生成器 `node --test test/*.test.js` 107/107、契约 26 文件通过（vendor 补丁零回归）。
+  - **升级注意**：补丁在 vendor 内，`composer install/update` 或升级 `ymwl/think8-mcp` 会覆盖，升级后需重打；MCP server 需重启 CodeBuddy think8-mcp 进程才加载新代码。
+  - 边界：生成器 `src/*` 零改动（D4 决策：生成器不接 MCP，新项目不含此包）；未 git commit/push/reset。

@@ -523,7 +523,7 @@ es-plus 把命令换成 `mcp-server-es-plus`、目录换成 `resources\admin`，
 - think8-mcp：「看一下 `yc_products` 的表结构和索引」「最近一次错误是什么」「这个项目有哪些 `php think` 命令」
 - es-plus：「用 es-plus 生成一个商品状态下拉的 es-form 配置」「生成一个用户管理 CRUD 页面，字段有用户名/角色/创建时间」
 
-**重要边界**：`get_routes` 返回的路由**丢 `api/admin` 前缀**（工具自身警告"静态正则未完整解析"）。判断 URL 是否存在要用 `explain_url` 或 `run_php`，别只信 `get_routes`。
+**重要边界**：`get_routes` 返回的路由**丢 `api/admin` 前缀**（工具自身警告"静态正则未完整解析"）。判断 URL 是否存在首选 **HTTP 状态码探测**（`/api/admin/me` → 401=存在、`/api/admin/not-exist` → 404=不存在；须服务在跑）或**直接看 `route/app.php`**。`explain_url` 同为静态正则、对组内路由会误报"未命中"，`run_php` 的 `Route::getRules()` 在 MCP CLI 实测返回 0——两者都不可作为组内路由判据。详见 `MCP-使用手册` §6.2。
 
 完整工具表、问法、排障见 [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md)。
 
@@ -579,7 +579,7 @@ cd resources\admin; npm run build
 ### 9.4 已知边界
 
 - 页面里有一条黄色提示条（`es-demo-note`）写"后端未实现"——这是生成时加的，后端现已实现，可删但不影响功能。
-- 浏览器已确认 `/admin/users` 显示 2 条数据（`xiaozhang`、`songxian / 超级管理员`）；但 HTTP 层登录态 + CSRF 端到端测试仍未做（需真实密码，未硬编码凭据）。
+- 浏览器已确认 `/admin/users` 显示 2 条数据（`xiaozhang`、`songxian / 超级管理员`）；HTTP 层登录态 + CSRF 端到端测试 **✅ 已完成（2026-12-03，用户确认通过，未硬编码凭据）**。
 - 完整复盘见 [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md)。
 
 ## 10. S4 全量闸门 `verify.ps1`（2026-12-02）

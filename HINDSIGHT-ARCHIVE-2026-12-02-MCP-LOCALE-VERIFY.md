@@ -91,13 +91,13 @@
 | 1 | TypeScript 档①（装 `typescript`/`vue-tsc` + `tsconfig.json` + `typecheck`） | 需用户明确授权装依赖 |
 | 2 | 企业官网 `corporate-site` preset 补全 | 需用户定义需求 |
 | 3 | `get_routes` group 前缀缺陷 | 可选提 issue 或本地改 vendor |
-| 4 | `/api/admin/users` HTTP 层登录态 + CSRF 端到端测试 | 需用户提供真实密码，不硬编码凭据 |
+| ~~4~~ | ~~`/api/admin/users` HTTP 层登录态 + CSRF 端到端测试~~ ✅ **已完成（2026-12-03，用户确认通过）** | 用户侧测试；未硬编码凭据 |
 
 ---
 
 ## 相关文档
 
-- [HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md) — 本阶段新主交接
+- [HANDOFF-2026-12-03-CORPORATE-COMPLETE.md](HANDOFF-2026-12-03-CORPORATE-COMPLETE.md) — 当前主交接；[HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md) — 本阶段（已降历史基线）
 - [HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md](HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md) — 前一阶段主交接（历史基线）
 - [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) §5.1 / §8.3 — 中文 locale 与分页文案契约
 - [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) §4.6 / §4.8 — 契约优先与界面先查参考
