@@ -326,6 +326,8 @@ PageContainer(title="页面标题" description="可选描述")
 - 响应式：`@media (max-width: 1024px)` 改上下堆叠并隐藏 hero；`640px` 缩内边距。
 - 颜色/圆角/阴影只用令牌；不引入主题切换、验证码、扫码登录等未定义功能。
 
+**固化基线（2026-12-03 用户验收通过）**：`corporate-site-full` 的登录页与后台框架已确认可用，后续新项目按此生成。侧栏必须由路由 `meta.icon` 渲染真实 Element Plus 图标组件，菜单背景/文字/激活/悬停必须用 `--el-menu-bg-color` / `--el-menu-text-color` / `--el-menu-active-color` / `--el-menu-hover-bg-color` 绑定到框架令牌；禁止回到简单 `<el-card>` 登录页或手写无图标菜单。企业官网 preset 的后台品牌色固定 `#2563eb`，与 `yun_cang` 对齐；通用项目仍只认令牌，不在组件里硬编码颜色。
+
 ---
 
 ## 相关文档

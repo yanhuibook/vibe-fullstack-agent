@@ -1513,3 +1513,10 @@ v0.9（MCP 落地：D4 部分实施）
 - 落地：登录页按 `yun_cang` 的左右品牌分栏 + 图标输入框 + 特性标签重做，文案换为企业官网；`AdminLayout` 改为路由生成菜单、真实图标组件、`CS` logo、面包屑、真实用户名，菜单 CSS 变量 `--el-menu-bg-color`/`--el-menu-text-color`/`--el-menu-active-color`/`--el-menu-hover-bg-color` 对齐 `yun_cang`；后台主题色固定 `#2563eb`。
 - 固化：`skeleton.corporate.js` 同步 `CORPORATE_ADMIN_LOGIN`/`CORPORATE_ADMIN_LAYOUT`/`CORPORATE_ROUTER`，新增 `CORPORATE_ADMIN_STATE` 并注入 `utils/admin.js`；专项测试改校验路由生成菜单、图标、配色令牌和蓝色主题。
 - 验收：后台构建成功（Login CSS 3.24 kB、AdminLayout CSS 1.27 kB）；契约校验通过；全量测试 122/122；未改 `yun_cang` 业务代码，未 git commit/push/reset。
+
+### 19.59 用户验收后台 UI 基线（2026-12-03）
+
+- 用户确认：“这回比之前好多了，把这些固化下来，以后再创建新项目就按照这样的生成。”
+- 落地：`FRONTEND-CONTRACT.md` §8.5 记录已验收 UI 基线（左右品牌登录页 + 路由生成带图标侧栏 + `--el-menu-*` 令牌），并声明后续新项目按此生成；`init-prompt-corporate.md` 增 `Admin UI baseline`；`CODEBUDDY.md`、`HANDOFF`、`NEW-SESSION-PROMPT` 必读契约扩到 §8.5。
+- 测试：专项测试补登录分栏/图标输入框、`utils/admin.js` 管理员状态模块断言，继续保护侧栏图标与配色令牌。
+- 边界：本次只做文档、提示与测试固化，未再改 `corporate-site-full` UI 代码，未 git commit/push/reset。

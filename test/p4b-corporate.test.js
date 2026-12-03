@@ -195,6 +195,11 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   assert.ok(login.includes("router.push('/admin/dashboard')"), '登录后应跳 /admin/dashboard');
   assert.ok(!login.includes("router.push('/dashboard')"), '不应跳裸 /dashboard');
   assert.ok(login.includes("import { setCsrfToken } from '../utils/request'"), '登录 token 必须设进 request 模块，避免双 token 源');
+  assert.ok(login.includes('login-brand__logo') && login.includes('login-card__title'), '登录页必须是左右品牌分栏基线');
+  assert.ok(login.includes(':prefix-icon="UserIcon"'), '登录表单必须有图标');
+
+  const adminState = byPath.get('resources/admin/src/utils/admin.js');
+  assert.ok(adminState && adminState.includes('currentAdmin') && adminState.includes('setCurrentAdmin'), '必须固化当前管理员状态模块');
 
   const layout = byPath.get('resources/admin/src/layouts/AdminLayout.vue');
   assert.ok(!layout.includes('/admin/warnings') && !layout.includes('/admin/logs'), '菜单不应含无路由的库存预警/操作日志');
