@@ -320,6 +320,8 @@ PageContainer(title="页面标题" description="可选描述")
 
 **视觉层次**：灰底 `--content-bg` 上浮白卡片 `.page-container`（§8.2），搜索区底部分隔线、页脚顶部分隔线由 tokens.css 统一提供，页面不再自己加间距。
 
+**仪表盘统计卡片（2026-12-03）**：后台首页必须使用 `.card-grid` + `.stat-card` 统计卡片展示新闻/产品/案例数量；每个卡片包含真实 Element Plus 图标、标题、数值和单位说明，颜色只用 `--el-color-{primary,success,warning}` 及其 light-9 变量，圆角/阴影复用 `--card-radius` / `--card-shadow`。禁止保留无样式的裸 `card / card-body / card-title / card-meta` 结构。
+
 **登录页契约**（借鉴 `REFERENCE-2026-12-02-ADMIN-LAYOUT.md` §5，独立页面不套 PageContainer）：
 - 桌面左右分栏：左 `.login-brand`（品牌渐变 + 网格纹理 + 主文案/特性，`flex: 0 0 60%`），右 `.login-card` 居中承载表单；底部版权页脚。
 - 表单 `size="large"`，用户名/密码用 `User`/`Lock` prefix-icon，登录按钮 44px 满宽。

@@ -1549,6 +1549,6 @@ v0.9（MCP 落地：D4 部分实施）
 - 编辑器/表单：`RichTextEditor.vue` 通过 wangeditor `customUpload` 调用统一上传接口；新闻/产品封面支持“从文件管理选择”和“本地上传”并回填 URL，不再手填路径。
 - 安全与一致性：后端白名单校验扩展名/MIME/大小，随机文件名落盘，hash 去重；删除文件前扫描 `news/products/cases` 的 `cover_image` 与 `content` 引用，避免正文图片失效。
 - 固化：`skeleton.corporate.js` 注入新文件并同步 route/router/menuIcons/schema/request/editor/forms；`FRONTEND-CONTRACT.md` §8.5、`init-prompt-corporate.md`、`AI-CODE-DISCIPLINE.md` §4.12 与 `dev_log.md` 同步媒体资源闭环纪律。
-- UI 收口：新闻/产品封面图操作区改为左侧预览、右侧独立操作卡片；按钮与只读 URL 输入分层排列，避免拥挤错位；文件选择器增加行勾选标记、图片边框高亮和整行背景，点击图片或行即可明确选中；新闻/产品状态字段从下拉框改为单选框，仍复用 `statusOptions()` 中文枚举；实例、骨架与测试同步。
-- 验收：`php -l` 新增/修改 PHP 文件通过；`npm run build` 成功（产出 `files-*.js/css`、`FilePicker-*.js/css`）；契约校验 37 文件通过；`node --test test/*.test.js` **123/123 fail=0**；`node scripts/build-skeleton-public.js --check` 29 条逐字节一致；lint 0。数据库迁移未代执行，需运行 `cd D:\software\corporate-site-full; php think migrate` 建 `yc_files` 后使用上传功能。
+- UI 收口：新闻/产品封面图操作区改为左侧预览、右侧独立操作卡片；按钮与只读 URL 输入分层排列，避免拥挤错位；文件选择器增加行勾选标记、图片边框高亮和整行背景，点击图片或行即可明确选中；新闻/产品状态字段从下拉框改为单选框，仍复用 `statusOptions()` 中文枚举；仪表盘改为 `.card-grid` + `.stat-card` 统计卡片，使用真实图标与 Element Plus 色彩令牌；实例、骨架、契约与测试同步。
+- 验收：`php -l` 新增/修改 PHP 文件通过；`npm run build` 成功（产出 `dashboard-*.css/js`、`files-*.js/css`、`FilePicker-*.js/css`）；契约校验 37 文件通过；`node --test test/*.test.js` **124/124 fail=0**；`node scripts/build-skeleton-public.js --check` 29 条逐字节一致；lint 0。数据库迁移未代执行，需运行 `cd D:\software\corporate-site-full; php think migrate` 建 `yc_files` 后使用上传功能。
 - 边界：未问权限、未改 `yun_cang` 业务代码，未 git commit/push/reset。

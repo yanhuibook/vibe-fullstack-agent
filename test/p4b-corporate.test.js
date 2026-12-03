@@ -495,3 +495,18 @@ test('企业官网文件管理必须覆盖四类资源、统一上传和引用�
     assert.ok(!form.includes('placeholder="/static/uploads/xxx.jpg"'), `${rel} 不应再手填封面路径`);
   }
 });
+
+test('企业官网仪表盘必须使用带令牌样式的统计卡片', async () => {
+  const preset = await loadPreset(appRoot, 'corporate-site');
+  const module = await loadSkeletonModule(preset);
+  const { files } = module.injectSkeleton([{ path: 'README.md', content: '# Demo' }]);
+  const byPath = new Map(files.map((file) => [file.path, file.content]));
+  const dashboard = byPath.get('resources/admin/src/views/dashboard/index.vue');
+
+  assert.ok(dashboard, '骨架必须固化仪表盘页面');
+  assert.ok(dashboard.includes('class="card-grid"') && dashboard.includes('class="stat-card'), '仪表盘必须使用统计卡片布局');
+  assert.ok(dashboard.includes("import { Document, Goods, Picture } from '@element-plus/icons-vue'"), '统计卡片必须使用真实图标');
+  assert.ok(dashboard.includes('--stat-color') && dashboard.includes('--stat-soft'), '统计卡片必须使用统一配色变量');
+  assert.ok(dashboard.includes('var(--card-radius)') && dashboard.includes('var(--card-shadow)'), '统计卡片必须复用后台卡片令牌');
+  assert.ok(!dashboard.includes('<div class="card"><div class="card-body">'), '仪表盘不得保留无样式的旧卡片结构');
+});
