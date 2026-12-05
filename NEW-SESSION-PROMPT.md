@@ -36,12 +36,14 @@
 - 工具仓库：D:\software\vibe-fullstack-agent；生成项目：D:\software\yun_cang（写它需我额外授权）；企业官网实例：D:\software\corporate-site-full
 - Shell 一律 pwsh，不用 powershell.exe
 
-下一步只做新 HANDOFF「五、未闭环项」里我指定的任务，一次一件：
-- P1 #3 TypeScript 档①（需明确授权装依赖）
-- P1 #5 生成后自检脚本（跨文件契约体检；不装依赖、不写 `yun_cang`）
-- P2 #8 工具仓库全局数据库文档合并整理（需定义范围；非阻塞）
+下一步只做新 HANDOFF「七、未闭环项」里我指定的任务，一次一件：
+- P0 实例数据库迁移（用户手动执行 `php think migrate`）
+- P0 浏览器真机验收（真实管理员登录，逐项验证五栏目/保存/上传/仪表盘）
+- P1 清理 `FileService` 中已失效的 `private const CATEGORIES` dead code
+- P1 生成后自检脚本（跨文件契约体检；不装依赖、不写 `yun_cang`）
+- P2 TypeScript 方案（仅规划，执行需明确授权装依赖）
 
-每完成一项立即跑新 HANDOFF「三、验收命令」对应命令，贴完整命令与关键输出。
+每完成一项立即跑新 HANDOFF「六、验收命令」对应命令，贴完整命令与关键输出。
 验收失败立刻停，不连试三次，不自己换方案重试。
 不要 git commit / push / reset，是否提交由我决定。
 ````

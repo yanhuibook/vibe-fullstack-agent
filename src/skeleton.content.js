@@ -590,7 +590,7 @@ class FileService extends BaseService
         if ($global['hash_dedupe']) {
             $existing = Db::name('files')->where('hash', $hash)->whereNull('deleted_at')->find();
             if ($existing) {
-                return $existing->toArray();
+                return $existing;
             }
         }
 
@@ -874,6 +874,22 @@ export function formatFileSize(bytes) {
   if (size < 1024) return size + ' B';
   if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
   return (size / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+export function validateUploadFile(file, config, label) {
+  if (!file) return '请先选择文件';
+  const formats = Array.isArray(config?.formats) && config.formats.length
+    ? config.formats
+    : (Array.isArray(config?.ext) ? config.ext : []);
+  const ext = String(file.name || '').split('.').pop().toLowerCase();
+  if (formats.length && !formats.includes(ext)) {
+    return (label || '文件') + '仅支持：' + formats.join('、');
+  }
+  const maxMb = Number(config?.max_size_mb || 0);
+  if (maxMb > 0 && Number(file.size || 0) > maxMb * 1024 * 1024) {
+    return (label || '文件') + '不能超过 ' + maxMb + ' MB（当前 ' + formatFileSize(file.size) + '）';
+  }
+  return '';
 }
 `,
 
@@ -1186,7 +1202,7 @@ onBeforeUnmount(() => { if (editorRef.value) editorRef.value.destroy(); });
   'resources/admin/src/components/FilePicker.vue': `<template>
   <el-dialog v-model="visible" :title="title" width="920px" top="6vh">
     <div class="picker-toolbar">
-      <el-radio-group v-model="category" @change="load(1)">
+      <el-radio-group v-model="category" @change="onCategoryChange">
         <el-radio-button v-for="item in availableCategories" :key="item.value" :value="item.value">{{ item.label }}</el-radio-button>
       </el-radio-group>
       <el-input v-model="keyword" class="picker-search" placeholder="搜索文件名" clearable @keyup.enter="load(1)" />
@@ -1194,7 +1210,12 @@ onBeforeUnmount(() => { if (editorRef.value) editorRef.value.destroy(); });
       <el-upload ref="uploadRef" :auto-upload="false" :show-file-list="false" :accept="currentAccept" :on-change="handleFileChange">
         <template #trigger><el-button>选择本地文件</el-button></template>
       </el-upload>
-      <el-button type="primary" :disabled="!pending" :loading="uploading" @click="uploadPending">上传</el-button>
+      <el-button v-if="pending" type="primary" :disabled="!pending || !!pendingError" :loading="uploading" @click="uploadPending">上传</el-button>
+    </div>
+    <div v-if="pending" class="upload-pending">
+      <span class="upload-pending__name">{{ pending.name }}</span>
+      <span class="upload-pending__size">{{ formatFileSize(pending.size) }} / 上限 {{ currentMaxSizeMb }} MB</span>
+      <el-button link type="danger" @click="clearPending">移除</el-button>
     </div>
     <el-table :data="rows" v-loading="loading" height="360" border :row-class-name="rowClassName" @row-click="chooseRow">
       <el-table-column width="52">
@@ -1229,7 +1250,7 @@ import { computed, ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import PaginationBar from './PaginationBar.vue';
 import { listFileCategories, listFiles, uploadFile } from '../api/file.api';
-import { acceptForCategory, fileCategoryLabel, FILE_CATEGORY_OPTIONS, formatFileSize } from '../utils/files';
+import { acceptForCategory, fileCategoryLabel, FILE_CATEGORY_OPTIONS, formatFileSize, validateUploadFile } from '../utils/files';
 import { formatDateTime } from '../utils/datetime';
 const props = defineProps({ title: { type: String, default: '选择文件' }, categories: { type: Array, default: () => [] } });
 const emit = defineEmits(['select']);
@@ -1244,6 +1265,7 @@ const loading = ref(false);
 const uploading = ref(false);
 const selected = ref(null);
 const pending = ref(null);
+const pendingError = ref('');
 const uploadRef = ref(null);
 const categoryOptions = ref(FILE_CATEGORY_OPTIONS);
 const availableCategories = computed(() => {
@@ -1251,10 +1273,9 @@ const availableCategories = computed(() => {
   if (!props.categories || props.categories.length === 0) return options;
   return options.filter((item) => props.categories.includes(item.value));
 });
-const currentAccept = computed(() => {
-  const current = availableCategories.value.find((item) => item.value === category.value);
-  return current?.accept || acceptForCategory(category.value);
-});
+const currentConfig = computed(() => availableCategories.value.find((item) => item.value === category.value) || null);
+const currentAccept = computed(() => currentConfig.value?.accept || acceptForCategory(category.value));
+const currentMaxSizeMb = computed(() => currentConfig.value?.max_size_mb || '—');
 function isSelected(row) { return Boolean(selected.value && row && selected.value.id === row.id); }
 function chooseRow(row) { selected.value = row; }
 function rowClassName({ row }) { return isSelected(row) ? 'picker-selected-row' : ''; }
@@ -1274,6 +1295,7 @@ async function open(preferred = '') {
   keyword.value = '';
   selected.value = null;
   pending.value = null;
+  pendingError.value = '';
   visible.value = true;
   load(1);
 }
@@ -1288,15 +1310,35 @@ async function load(target = page.value) {
   finally { loading.value = false; }
 }
 function setPageSize(size) { pageSize.value = size; load(1); }
-function handleFileChange(item) { pending.value = item.raw || null; }
+function clearPending() {
+  pending.value = null;
+  pendingError.value = '';
+  if (uploadRef.value) uploadRef.value.clearFiles();
+}
+function onCategoryChange() { clearPending(); load(1); }
+function handleFileChange(item) {
+  const file = item.raw || null;
+  if (!file) return;
+  const message = validateUploadFile(file, currentConfig.value, currentConfig.value?.label);
+  if (message) {
+    ElMessage.warning(message);
+    pending.value = null;
+    pendingError.value = message;
+    if (uploadRef.value) uploadRef.value.clearFiles();
+    return;
+  }
+  pending.value = file;
+  pendingError.value = '';
+}
 async function uploadPending() {
-  if (!pending.value) { ElMessage.warning('请先选择本地文件'); return; }
+  if (!pending.value || pendingError.value) { ElMessage.warning(pendingError.value || '请先选择本地文件'); return; }
   uploading.value = true;
   try {
     const res = await uploadFile(pending.value, category.value);
     selected.value = res.data || null;
     ElMessage.success('上传成功');
     pending.value = null;
+    pendingError.value = '';
     if (uploadRef.value) uploadRef.value.clearFiles();
     await load(1);
   } catch (e) { ElMessage.error(e.message || '上传失败'); }
@@ -1311,6 +1353,9 @@ defineExpose({ open });
 </script>
 <style scoped>
 .picker-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.upload-pending { display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin-bottom: 12px; border: 1px solid var(--el-border-color-light); border-radius: var(--card-radius); background: var(--el-fill-color-lighter); }
+.upload-pending__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upload-pending__size { color: var(--el-text-color-secondary); font-size: 12px; }
 .picker-search { width: 220px; }
 .picker-check { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-color); border-radius: 50%; color: #fff; }
 .picker-check.is-selected { background: var(--el-color-primary); border-color: var(--el-color-primary); }
@@ -1567,13 +1612,18 @@ async function save() {
       <el-button @click="search">查询</el-button>
     </template>
     <template #toolbar>
-      <el-radio-group v-model="uploadCategory">
+      <el-radio-group v-model="uploadCategory" @change="onUploadCategoryChange">
         <el-radio-button v-for="item in categoryOptions" :key="item.value" :value="item.value">{{ item.label }}</el-radio-button>
       </el-radio-group>
       <el-upload ref="uploadRef" :auto-upload="false" :show-file-list="false" :accept="currentAccept" :on-change="handleFileChange">
         <template #trigger><el-button type="primary">选择文件</el-button></template>
       </el-upload>
-      <el-button type="success" :disabled="!pending" :loading="uploading" @click="uploadPending">上传</el-button>
+      <el-button type="success" :disabled="!pending || !!pendingError" :loading="uploading" @click="uploadPending">上传</el-button>
+      <div v-if="pending" class="upload-pending">
+        <span class="upload-pending__name">{{ pending.name }}</span>
+        <span class="upload-pending__size">{{ formatFileSize(pending.size) }} / 上限 {{ currentMaxSizeMb }} MB</span>
+        <el-button link type="danger" @click="clearPending">移除</el-button>
+      </div>
     </template>
     <el-table :data="list" v-loading="loading" border>
       <el-table-column label="预览" width="88">
@@ -1601,19 +1651,19 @@ import PageContainer from '../../components/PageContainer.vue';
 import PaginationBar from '../../components/PaginationBar.vue';
 import { useTable } from '../../composables/useTable';
 import { deleteFile, listFileCategories, listFiles, uploadFile } from '../../api/file.api';
-import { fileCategoryLabel, FILE_CATEGORY_OPTIONS, formatFileSize } from '../../utils/files';
+import { fileCategoryLabel, FILE_CATEGORY_OPTIONS, formatFileSize, validateUploadFile } from '../../utils/files';
 import { formatDateTime } from '../../utils/datetime';
 const filters = reactive({ category: '', keyword: '' });
 const { list, total, page, pageSize, loading, load, setPageSize } = useTable((params) => listFiles(Object.assign({}, params, filters)), 12);
 const categoryOptions = ref(FILE_CATEGORY_OPTIONS);
 const uploadCategory = ref('image');
 const pending = ref(null);
+const pendingError = ref('');
 const uploading = ref(false);
 const uploadRef = ref(null);
-const currentAccept = computed(() => {
-  const current = categoryOptions.value.find((item) => item.value === uploadCategory.value);
-  return current?.accept || '*/*';
-});
+const currentConfig = computed(() => categoryOptions.value.find((item) => item.value === uploadCategory.value) || null);
+const currentAccept = computed(() => currentConfig.value?.accept || '*/*');
+const currentMaxSizeMb = computed(() => currentConfig.value?.max_size_mb || '—');
 onMounted(async () => {
   try {
     const res = await listFileCategories();
@@ -1629,14 +1679,34 @@ onMounted(async () => {
   }
 });
 function search() { page.value = 1; return load(1); }
-function handleFileChange(file) { pending.value = file.raw || null; }
+function clearPending() {
+  pending.value = null;
+  pendingError.value = '';
+  if (uploadRef.value) uploadRef.value.clearFiles();
+}
+function onUploadCategoryChange() { clearPending(); search(); }
+function handleFileChange(item) {
+  const file = item.raw || null;
+  if (!file) return;
+  const message = validateUploadFile(file, currentConfig.value, currentConfig.value?.label);
+  if (message) {
+    ElMessage.warning(message);
+    pending.value = null;
+    pendingError.value = message;
+    if (uploadRef.value) uploadRef.value.clearFiles();
+    return;
+  }
+  pending.value = file;
+  pendingError.value = '';
+}
 async function uploadPending() {
-  if (!pending.value) { ElMessage.warning('请先选择文件'); return; }
+  if (!pending.value || pendingError.value) { ElMessage.warning(pendingError.value || '请先选择文件'); return; }
   uploading.value = true;
   try {
     await uploadFile(pending.value, uploadCategory.value);
     ElMessage.success('上传成功');
     pending.value = null;
+    pendingError.value = '';
     if (uploadRef.value) uploadRef.value.clearFiles();
     await search();
   } catch (e) { ElMessage.error(e.message || '上传失败'); }
@@ -1654,6 +1724,9 @@ async function remove(row) {
 <style scoped>
 .file-thumb { width: 54px; height: 42px; object-fit: cover; border-radius: 4px; }
 .file-kind { font-size: 12px; color: var(--el-text-color-secondary); }
+.upload-pending { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--el-border-color-light); border-radius: var(--card-radius); background: var(--el-fill-color-lighter); }
+.upload-pending__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upload-pending__size { color: var(--el-text-color-secondary); font-size: 12px; }
 </style>
 `,
 

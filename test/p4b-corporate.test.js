@@ -470,7 +470,16 @@ test('企业官网文件管理必须覆盖四类资源、统一上传和引用�
   for (const needle of ['SystemSettingsService::categoryOptions()', 'SystemSettingsService::categoryConfig(', 'SystemSettingsService::mimeForExt(', 'KEY_UPLOAD_GLOBAL', 'hash_dedupe']) {
     assert.ok(service.includes(needle), `FileService 必须按系统设置校验上传：${needle}`);
   }
+  assert.ok(!service.includes('return $existing->toArray();'), 'Db::find() 返回数组，hash 去重不得调用 toArray()');
+  assert.ok(service.includes('return $existing;'), 'hash 去重应直接返回数组');
   assert.ok(service.includes('isReferenced') && service.includes('cover_image') && service.includes('content'), '删除文件必须检查正文与封面引用');
+
+  const uploadUtils = byPath.get('resources/admin/src/utils/files.js');
+  assert.ok(uploadUtils.includes('validateUploadFile'), '文件工具必须提供共享上传校验函数');
+  const uploadPicker = byPath.get('resources/admin/src/components/FilePicker.vue');
+  assert.ok(uploadPicker.includes('upload-pending') && uploadPicker.includes('validateUploadFile') && uploadPicker.includes('<el-button v-if="pending" type="primary"') && uploadPicker.includes(':disabled="!pending || !!pendingError"'), 'FilePicker 必须显示待上传项、选中后才显示上传按钮并即时校验');
+  const uploadFileView = byPath.get('resources/admin/src/views/files/index.vue');
+  assert.ok(uploadFileView.includes('upload-pending') && uploadFileView.includes('validateUploadFile') && uploadFileView.includes('currentMaxSizeMb'), '文件管理页必须显示待上传项并读取分类上限');
   assert.ok(service.includes('random_bytes(16)') && service.includes("md5_file"), '上传必须随机文件名并支持 hash 去重');
 
   const routePhp = byPath.get('route/app.php');

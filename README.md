@@ -172,6 +172,7 @@ node scripts/validate-project.js ../yun_cang
 | 文档 | 用途 |
 |---|---|
 | [CODEBUDDY.md](CODEBUDDY.md) | **CodeBuddy 自动加载入口**：必读文档指路 + 最高优先级纪律摘要 + 硬边界 + 验收命令；不复制权威文档，避免重复维护 |
+| [.codebuddy/rules/](.codebuddy/rules/) | **CodeBuddy 项目规则（自动加载）**：8 条单主题规则（01–08：契约优先 / 地基三层 / 受边界复用 / 最小范围 / 验收证据 / 安全授权 / MCP 边界 / 后台基线）；新开对话生效 |
 | [ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md) | **架构治理计划**：表前缀、基类体系、前端公共层、闸门、骨架化（S1/S2/S3/S5 已完成；S4 中 PHPStan 已通过，ESLint/stylelint/verify.ps1 待做） |
 | [HANDOFF-S2-2026-11-27.md](HANDOFF-S2-2026-11-27.md) | S2 交接与执行结果（开场白、任务拆解、环境限制、实测偏离） |
 | [HINDSIGHT-ARCHIVE-2026-11-27-S2.md](HINDSIGHT-ARCHIVE-2026-11-27-S2.md) | **S2 后端公共层**复盘（P1–P9 逐项、两处 TP8 版本坑、RBAC 缺表、验证证据） |
@@ -184,7 +185,8 @@ node scripts/validate-project.js ../yun_cang
 | [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md) | **开源后台布局规范调研**：vue3-element-admin 的页面壳/分区/令牌化/登录页规范，界面"从草稿到产品"的借鉴依据 |
 | [REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md](REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md) | **开源样式分析 + 本地原文索引**：输入控件 focus 三态、滚动条/a/ul 重置的映射；界面样式问题先读这里，不现爬 |
 | [REFERENCE-vue3-element-admin-raw.scss](REFERENCE-vue3-element-admin-raw.scss) | **vue3-element-admin 样式原文本地缓存**（8 个文件约 1495 行）：布局/样式类问题的证据来源 |
-| [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md) | **当前主交接（企业官网运行期闭环与文档归档）**：接手先读——基线、验收命令、文档索引、未闭环项 |
+| [HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md](HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md) | **当前主交接（五栏目、系统设置与仪表盘系统信息闭环）**：接手先读——基线、验收命令、文档索引、未闭环项 |
+| [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md) | 历史基线（企业官网运行期闭环与文档归档）：本阶段复盘、验收命令与旧版未闭环项，当前状态以 SYSTEM-CONSOLE-CLOSED 为准 |
 | [HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md](HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md) | **本阶段复盘**：运行期 6 类缺陷的根因、决策、证据链与文件清单 |
 | [HANDOFF-2026-12-03-CORPORATE-COMPLETE.md](HANDOFF-2026-12-03-CORPORATE-COMPLETE.md) | 历史基线（企业官网 preset 补全闭环、MCP 平替、状态回写） |
 | [HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md) | 历史基线（MCP/P0 闭环、分页中文、S4 全量闸门） |

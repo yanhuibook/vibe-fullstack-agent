@@ -430,6 +430,15 @@ test('所有项目强制注入五栏目与仪表盘系统信息', async () => {
   for (const needle of ['SystemSettingsService::categoryOptions()', 'KEY_UPLOAD_GLOBAL', 'mimeForExt', 'hash_dedupe']) {
     assert.ok(service.includes(needle), `FileService 必须接入系统设置：${needle}`);
   }
+  assert.ok(!service.includes('return $existing->toArray();'), 'Db::find() 返回数组，hash 去重不得调用 toArray()');
+  assert.ok(service.includes('return $existing;'), 'hash 去重应直接返回数组');
+
+  const fileUtils = SKELETON_FILES['resources/admin/src/utils/files.js'];
+  assert.ok(fileUtils.includes('validateUploadFile'), '文件工具必须提供共享上传校验函数');
+  const picker = SKELETON_FILES['resources/admin/src/components/FilePicker.vue'];
+  assert.ok(picker.includes('upload-pending') && picker.includes('validateUploadFile') && picker.includes('<el-button v-if="pending" type="primary"') && picker.includes(':disabled="!pending || !!pendingError"'), 'FilePicker 必须显示待上传项、选中后才显示上传按钮并即时校验');
+  const fileView = SKELETON_FILES['resources/admin/src/views/files/index.vue'];
+  assert.ok(fileView.includes('upload-pending') && fileView.includes('validateUploadFile') && fileView.includes('currentMaxSizeMb'), '文件管理页必须显示待上传项并读取分类上限');
 
   for (const rel of ['app/controller/api/News.php', 'app/controller/api/NewsCategory.php', 'app/controller/api/File.php']) {
     assert.ok(SKELETON_FILES[rel].includes('OperationLogger::log'), `${rel} 必须写入操作日志`);

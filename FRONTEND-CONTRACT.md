@@ -343,7 +343,7 @@ PageContainer(title="页面标题" description="可选描述")
 
 **日志管理契约（2026-12-03）**：后台必须提供 `/logs` 菜单与 `GET /api/admin/logs` 接口，读取 `yc_operation_logs`；页面至少支持关键词、动作、管理员、日期范围筛选和分页，展示操作人、动作、对象、摘要、IP、时间。关键新增/编辑/删除/上传操作必须通过统一 `OperationLogger::log()` 写入日志；日志表必须有 `deleted_at`，并提供 `log:cleanup` 清理命令。
 
-**系统设置契约（2026-12-03 用户决策）**：后台必须提供 `/system-settings` 菜单与 `/api/admin/system-settings` 接口，使用 `yc_settings` 的三个 JSON 键：`system.upload.global`（总开关、全局单文件上限、单次数量、hash 去重）、`system.upload.categories`（四类资源的启用状态、允许格式、分类大小）、`system.maintenance`（日志保留天数、是否记录系统设置变更）。前端文件管理页和 `FilePicker` 必须从 `GET /api/admin/files/categories` 读取启用分类与 `accept`，不得硬编码；后端 `FileService` 必须按同一配置校验上传总开关、分类启用、扩展名白名单、精确 MIME、分类/全局大小取小值和 hash 去重。`log:cleanup` 必须读取 `system.maintenance.log_retention_days`，系统设置保存是否写操作日志由 `log_settings_changes` 控制。
+**系统设置契约（2026-12-03 用户决策）**：后台必须提供 `/system-settings` 菜单与 `/api/admin/system-settings` 接口，使用 `yc_settings` 的三个 JSON 键：`system.upload.global`（总开关、全局单文件上限、单次数量、hash 去重）、`system.upload.categories`（四类资源的启用状态、允许格式、分类大小）、`system.maintenance`（日志保留天数、是否记录系统设置变更）。前端文件管理页和 `FilePicker` 必须从 `GET /api/admin/files/categories` 读取启用分类与 `accept`，不得硬编码；选中文件后必须在界面显示待上传项（文件名/大小/分类上限）并按分类配置即时校验格式与大小，校验失败不得发起上传请求；后端 `FileService` 必须按同一配置校验上传总开关、分类启用、扩展名白名单、精确 MIME、分类/全局大小取小值和 hash 去重。`log:cleanup` 必须读取 `system.maintenance.log_retention_days`，系统设置保存是否写操作日志由 `log_settings_changes` 控制。
 
 ---
 

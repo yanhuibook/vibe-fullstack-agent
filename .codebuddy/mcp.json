@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "think8-mcp": {
+      "command": "D:\\wamp64\\bin\\php\\php8.3.28\\php.exe",
+      "args": [
+        "think",
+        "mcp:serve"
+      ],
+      "type": "stdio",
+      "cwd": "D:\\software\\yun_cang",
+      "disabled": false
+    },
+    "es-plus": {
+      "command": "mcp-server-es-plus",
+      "args": [],
+      "type": "stdio",
+      "cwd": "D:\\software\\yun_cang\\resources\\admin",
+      "disabled": false
+    }
+  }
+}
