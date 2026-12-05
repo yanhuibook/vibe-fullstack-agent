@@ -8,6 +8,14 @@
  * 纪律 §4.4：新增项目类型只加包不改 src/ 内核。site.css 在包层注入，不写进 skeleton.js。
  */
 import { SKELETON_FILES, injectSkeleton as baseInjectSkeleton } from './skeleton.js';
+import {
+  CORPORATE_PRODUCT_CATEGORY_SERVICE,
+  CORPORATE_PRODUCT_CATEGORY_VALIDATE,
+  CORPORATE_PRODUCT_CATEGORY_CONTROLLER,
+  CORPORATE_PRODUCT_CATEGORY_MIGRATION,
+  CORPORATE_PRODUCT_CATEGORY_API,
+  CORPORATE_PRODUCT_CATEGORY_VIEW
+} from './skeleton.product-category.js';
 
 export { SKELETON_FILES };
 
@@ -459,10 +467,21 @@ const CORPORATE_ADMIN_LAYOUT = `<template>
         <span class="admin-logo__text">企业官网后台</span>
       </div>
       <el-menu class="admin-menu" :default-active="route.path" router>
-        <el-menu-item v-for="item in menuRoutes" :key="item.path" :index="item.fullPath">
-          <el-icon><component :is="resolveMenuIcon(item)" /></el-icon>
-          <span>{{ item.meta.title }}</span>
-        </el-menu-item>
+        <template v-for="item in menuRoutes" :key="item.path">
+          <el-sub-menu v-if="item.children && item.children.length" :index="item.fullPath">
+            <template #title>
+              <el-icon><component :is="resolveMenuIcon(item)" /></el-icon>
+              <span>{{ item.meta.title }}</span>
+            </template>
+            <el-menu-item v-for="child in item.children" :key="child.path" :index="child.fullPath">
+              <span>{{ child.meta.title }}</span>
+            </el-menu-item>
+          </el-sub-menu>
+          <el-menu-item v-else :index="item.fullPath">
+            <el-icon><component :is="resolveMenuIcon(item)" /></el-icon>
+            <span>{{ item.meta.title }}</span>
+          </el-menu-item>
+        </template>
       </el-menu>
     </el-aside>
 
@@ -485,6 +504,7 @@ const CORPORATE_ADMIN_LAYOUT = `<template>
 <script setup>
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { Files } from '@element-plus/icons-vue';
 import { logout as logoutApi } from '../api/auth.api';
 import { clearCurrentAdmin, currentAdmin } from '../utils/admin';
 import { resolveMenuIcon } from '../utils/menuIcons';
@@ -492,9 +512,27 @@ import { resolveMenuIcon } from '../utils/menuIcons';
 const route = useRoute();
 const router = useRouter();
 
-const menuRoutes = computed(() =>
-  router.options.routes.find((r) => r.path === '/admin').children.filter((c) => c.meta?.title && !c.meta?.hidden).map((c) => ({ ...c, fullPath: '/admin/' + c.path }))
-);
+const menuRoutes = computed(() => {
+  const children = router.options.routes.find((r) => r.path === '/admin').children.filter((c) => c.meta?.title && !c.meta?.hidden);
+  const groups = new Map();
+  const result = [];
+  for (const child of children) {
+    const fullPath = '/admin/' + child.path;
+    const group = child.meta?.group;
+    if (!group) {
+      result.push({ ...child, fullPath });
+      continue;
+    }
+    if (!groups.has(group)) {
+      const path = group === '内容管理' ? 'content' : group;
+      const groupRoute = { path, meta: { title: group, icon: Files }, fullPath: '/admin/' + path, children: [] };
+      groups.set(group, groupRoute);
+      result.push(groupRoute);
+    }
+    groups.get(group).children.push({ ...child, fullPath });
+  }
+  return result;
+});
 
 async function logout() {
   try { await logoutApi(); } catch (e) { /* ignore */ }
@@ -630,6 +668,7 @@ declare(strict_types=1);
 
 namespace app\\controller\\api;
 
+use app\\exception\\ApiException;
 use app\\service\\OperationLogger;
 use app\\validate\\ProductValidate;
 use think\\facade\\Db;
@@ -638,7 +677,14 @@ class Product extends \\app\\BaseController
 {
     public function index()
     {
-        return json(['code' => 0, 'data' => $this->paginate(Db::name('products')->whereNull('deleted_at')->order('id', 'desc'), 10)]);
+        \$data = \$this->paginate(Db::name('products')->whereNull('deleted_at')->order('id', 'desc'), 10);
+        \$ids = array_values(array_unique(array_filter(array_column(\$data['list'], 'category_id'))));
+        \$names = \$ids ? Db::name('product_categories')->whereIn('id', \$ids)->column('name', 'id') : [];
+        foreach (\$data['list'] as &\$row) {
+            \$row['category_name'] = \$names[\$row['category_id']] ?? (\$row['category'] ?? '');
+        }
+        unset(\$row);
+        return json(['code' => 0, 'data' => \$data]);
     }
 
     public function show($id)
@@ -650,9 +696,15 @@ class Product extends \\app\\BaseController
     {
         $data = request()->param();
         (new ProductValidate())->goCheck($data);
+        $categoryId = (int) ($data['category_id'] ?? 0);
+        $categoryName = (string) Db::name('product_categories')->where('id', $categoryId)->whereNull('deleted_at')->value('name');
+        if ($categoryName === '') {
+            throw ApiException::param('请选择有效的产品分类');
+        }
         $id = Db::name('products')->insertGetId([
             'name'       => (string) ($data['name'] ?? ''),
-            'category'   => (string) ($data['category'] ?? ''),
+            'category_id'=> $categoryId,
+            'category'   => $categoryName,
             'summary'    => (string) ($data['summary'] ?? ''),
             'content'    => (string) ($data['content'] ?? ''),
             'status'     => (string) ($data['status'] ?? 'on_sale'),
@@ -989,6 +1041,7 @@ use app\\controller\\api\\Log as ApiLog;
 use app\\controller\\api\\News as ApiNews;
 use app\\controller\\api\\NewsCategory;
 use app\\controller\\api\\Product as ApiProduct;
+use app\\controller\\api\\ProductCategory as ApiProductCategory;
 use app\\controller\\api\\Settings;
 use app\\controller\\api\\SystemSettings;
 use app\\controller\\api\\User as ApiUser;
@@ -1026,6 +1079,12 @@ Route::group('api/admin', function () {
     Route::post('news-categories', [NewsCategory::class, 'store']);
     Route::put('news-categories/<id>', [NewsCategory::class, 'update']);
     Route::delete('news-categories/<id>', [NewsCategory::class, 'delete']);
+
+    Route::get('product-categories', [ApiProductCategory::class, 'index']);
+    Route::get('product-categories/options', [ApiProductCategory::class, 'options']);
+    Route::post('product-categories', [ApiProductCategory::class, 'store']);
+    Route::put('product-categories/<id>', [ApiProductCategory::class, 'update']);
+    Route::delete('product-categories/<id>', [ApiProductCategory::class, 'delete']);
 
     Route::get('products', [ApiProduct::class, 'index']);
     Route::post('products', [ApiProduct::class, 'store']);
@@ -1078,14 +1137,15 @@ const routes = [
     children: [
       { path: '', redirect: '/admin/dashboard' },
       { path: 'dashboard', component: () => import('./views/dashboard/index.vue'), meta: { title: '仪表盘', icon: Odometer } },
-      { path: 'news', component: () => import('./views/news/index.vue'), meta: { title: '新闻管理', icon: Document } },
+      { path: 'news', component: () => import('./views/news/index.vue'), meta: { title: '新闻管理', icon: Document, group: '内容管理' } },
       { path: 'news/create', component: () => import('./views/news/form.vue'), meta: { title: '新增新闻', hidden: true } },
       { path: 'news/edit/:id', component: () => import('./views/news/form.vue'), meta: { title: '编辑新闻', hidden: true } },
-      { path: 'categories', component: () => import('./views/categories/index.vue'), meta: { title: '新闻分类', icon: Files } },
-      { path: 'products', component: () => import('./views/products/index.vue'), meta: { title: '产品管理', icon: Goods } },
+      { path: 'categories', component: () => import('./views/categories/index.vue'), meta: { title: '新闻分类', icon: Files, group: '内容管理' } },
+      { path: 'product-categories', component: () => import('./views/product-categories/index.vue'), meta: { title: '产品分类', icon: Files, group: '内容管理' } },
+      { path: 'products', component: () => import('./views/products/index.vue'), meta: { title: '产品管理', icon: Goods, group: '内容管理' } },
       { path: 'products/create', component: () => import('./views/products/form.vue'), meta: { title: '新增产品', hidden: true } },
       { path: 'products/edit/:id', component: () => import('./views/products/form.vue'), meta: { title: '编辑产品', hidden: true } },
-      { path: 'cases', component: () => import('./views/cases/index.vue'), meta: { title: '案例管理', icon: Picture } },
+      { path: 'cases', component: () => import('./views/cases/index.vue'), meta: { title: '案例管理', icon: Picture, group: '内容管理' } },
       { path: 'files', component: () => import('./views/files/index.vue'), meta: { title: '文件管理', icon: FolderOpened } },
       { path: 'settings', component: () => import('./views/settings/index.vue'), meta: { title: '站点设置', icon: Tools } },
       { path: 'system-settings', component: () => import('./views/system-settings/index.vue'), meta: { title: '系统设置', icon: Setting } },
@@ -1678,7 +1738,11 @@ const CORPORATE_PRODUCT_FORM = `<template>
     </template>
     <el-form :model="form" label-width="100px">
       <el-form-item label="名称"><el-input v-model="form.name" maxlength="200" show-word-limit /></el-form-item>
-      <el-form-item label="分类"><el-input v-model="form.category" maxlength="50" /></el-form-item>
+      <el-form-item label="分类">
+        <el-select v-model="form.category_id" class="ctrl" placeholder="请选择产品分类" filterable>
+          <el-option v-for="item in categoryOptions" :key="item.id" :label="item.name" :value="Number(item.id)" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="摘要"><el-input v-model="form.summary" type="textarea" :rows="3" maxlength="500" show-word-limit /></el-form-item>
       <el-form-item label="封面图">
         <div class="cover-field">
@@ -1710,20 +1774,23 @@ import RichTextEditor from '../../components/RichTextEditor.vue';
 import FilePicker from '../../components/FilePicker.vue';
 import { statusOptions } from '../../utils/status';
 import { getProduct, createProduct, updateProduct } from '../../api/product.api';
+import { productCategoryOptions } from '../../api/product-category.api';
 import { uploadFile } from '../../api/file.api';
 const route = useRoute();
 const router = useRouter();
 const id = computed(() => Number(route.params.id || 0));
 const isEdit = computed(() => id.value > 0);
 const saving = ref(false);
-const form = reactive({ name: '', category: '', summary: '', cover_image: '', status: 'on_sale', featured: 0, content: '' });
+const categoryOptions = ref([]);
+const form = reactive({ name: '', category_id: 0, category: '', summary: '', cover_image: '', status: 'on_sale', featured: 0, content: '' });
 const coverPicker = ref(null);
 const coverInput = ref(null);
 onMounted(async () => {
+  categoryOptions.value = await productCategoryOptions();
   if (!isEdit.value) return;
   const res = await getProduct(id.value);
   Object.assign(form, {
-    name: res.data?.name || '', category: res.data?.category || '',
+    name: res.data?.name || '', category_id: Number(res.data?.category_id) || 0, category: res.data?.category || '',
     summary: res.data?.summary || '', cover_image: res.data?.cover_image || '',
     status: res.data?.status || 'on_sale', featured: Number(res.data?.featured) || 0,
     content: res.data?.content || ''
@@ -1743,6 +1810,7 @@ async function uploadCover(event) {
 }
 async function save() {
   if (!form.name) { ElMessage.warning('请填写名称'); return; }
+  if (!form.category_id) { ElMessage.warning('请选择产品分类'); return; }
   saving.value = true;
   try {
     if (isEdit.value) await updateProduct(id.value, Object.assign({}, form));
@@ -1770,7 +1838,7 @@ async function save() {
 /** 菜单图标兜底：meta.icon 优先，路径映射其次，最后统一 Document。 */
 const CORPORATE_MENU_ICONS = `import { Odometer, Document, Files, FolderOpened, Goods, Picture, Setting, Tickets, Tools, User } from '@element-plus/icons-vue';
 
-const ICONS = { dashboard: Odometer, news: Document, categories: Files, products: Goods, cases: Picture, files: FolderOpened, settings: Tools, 'system-settings': Setting, users: User, logs: Tickets };
+const ICONS = { dashboard: Odometer, news: Document, categories: Files, 'product-categories': Files, products: Goods, cases: Picture, files: FolderOpened, settings: Tools, 'system-settings': Setting, users: User, logs: Tickets };
 
 export function resolveMenuIcon(item) {
   const icon = item?.meta?.icon;
@@ -1886,11 +1954,18 @@ async function remove(row) {
 /** 产品列表：写操作跳转独立表单页，列表只负责查询/删除。 */
 const CORPORATE_PRODUCTS_INDEX = `<template>
   <PageContainer title="产品管理" description="管理上架产品">
+    <template #search>
+      <el-select v-model="filters.category_id" class="ctrl" placeholder="全部分类" clearable @change="search">
+        <el-option v-for="item in categoryOptions" :key="item.id" :label="item.name" :value="Number(item.id)" />
+      </el-select>
+      <el-input v-model="filters.keyword" class="ctrl" placeholder="搜索产品名称" clearable @keyup.enter="search" />
+      <el-button @click="search">查询</el-button>
+    </template>
     <template #toolbar><el-button type="primary" @click="openCreate">新增产品</el-button></template>
     <el-table :data="list" v-loading="loading" border>
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="name" label="产品名称" />
-      <el-table-column prop="category" label="分类" />
+      <el-table-column prop="category_name" label="分类" />
       <el-table-column label="状态" width="100"><template #default="{ row }"><StatusTag kind="product" :value="row.status" /></template></el-table-column>
       <el-table-column label="时间" width="180"><template #default="{ row }">{{ formatDateTime(row.published_at || row.created_at) }}</template></el-table-column>
       <el-table-column label="操作" width="140">
@@ -1904,6 +1979,7 @@ const CORPORATE_PRODUCTS_INDEX = `<template>
   </PageContainer>
 </template>
 <script setup>
+import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import PageContainer from '../../components/PageContainer.vue';
@@ -1912,8 +1988,15 @@ import StatusTag from '../../components/StatusTag.vue';
 import { useTable } from '../../composables/useTable';
 import { formatDateTime } from '../../utils/datetime';
 import { listProducts, deleteProduct } from '../../api/product.api';
+import { productCategoryOptions } from '../../api/product-category.api';
 const router = useRouter();
-const { list, total, page, pageSize, loading, load, setPageSize } = useTable((params) => listProducts(params), 10);
+const filters = reactive({ category_id: '', keyword: '' });
+const categoryOptions = ref([]);
+const { list, total, page, pageSize, loading, load, setPageSize } = useTable((params) => listProducts({ ...params, ...filters }), 10);
+function search() { load(1); }
+onMounted(async () => {
+  categoryOptions.value = await productCategoryOptions();
+});
 function openCreate() { router.push('/admin/products/create'); }
 function openEdit(row) { router.push('/admin/products/edit/' + row.id); }
 async function remove(row) {
@@ -2225,10 +2308,24 @@ CREATE TABLE IF NOT EXISTS \`yc_news\` (
   KEY \`idx_news_status_published\` (\`status\`, \`published_at\`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS \`yc_product_categories\` (
+  \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`name\` VARCHAR(100) NOT NULL,
+  \`sort\` INT NOT NULL DEFAULT 0,
+  \`status\` VARCHAR(20) NOT NULL DEFAULT 'enabled',
+  \`created_at\` DATETIME DEFAULT NULL,
+  \`updated_at\` DATETIME DEFAULT NULL,
+  \`deleted_at\` DATETIME DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  UNIQUE KEY \`uk_product_category_name\` (\`name\`, \`deleted_at\`),
+  KEY \`idx_product_category_status\` (\`status\`, \`sort\`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS \`yc_products\` (
   \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   \`name\` VARCHAR(200) NOT NULL,
   \`category\` VARCHAR(50) DEFAULT NULL,
+  \`category_id\` BIGINT UNSIGNED NOT NULL DEFAULT 0,
   \`summary\` VARCHAR(500) DEFAULT NULL,
   \`content\` TEXT,
   \`cover_image\` VARCHAR(255) DEFAULT NULL,
@@ -2239,6 +2336,7 @@ CREATE TABLE IF NOT EXISTS \`yc_products\` (
   \`updated_at\` DATETIME DEFAULT NULL,
   \`deleted_at\` DATETIME DEFAULT NULL,
   PRIMARY KEY (\`id\`),
+  KEY \`idx_products_category\` (\`category_id\`),
   KEY \`idx_products_status\` (\`status\`),
   KEY \`idx_products_featured\` (\`featured\`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -3206,6 +3304,12 @@ export function injectSkeleton(files, options = {}) {
     ['app/validate/BaseValidate.php', CORPORATE_BASE_VALIDATE],
     ['app/controller/api/News.php', CORPORATE_NEWS_CONTROLLER],
     ['app/controller/api/Product.php', CORPORATE_PRODUCT_CONTROLLER],
+    ['app/service/ProductCategoryService.php', CORPORATE_PRODUCT_CATEGORY_SERVICE],
+    ['app/validate/ProductCategoryValidate.php', CORPORATE_PRODUCT_CATEGORY_VALIDATE],
+    ['app/controller/api/ProductCategory.php', CORPORATE_PRODUCT_CATEGORY_CONTROLLER],
+    ['database/migrations/006_product_categories.sql', CORPORATE_PRODUCT_CATEGORY_MIGRATION],
+    ['resources/admin/src/api/product-category.api.js', CORPORATE_PRODUCT_CATEGORY_API],
+    ['resources/admin/src/views/product-categories/index.vue', CORPORATE_PRODUCT_CATEGORY_VIEW],
     ['app/controller/api/CaseController.php', CORPORATE_CASE_CONTROLLER],
     ['app/controller/api/User.php', CORPORATE_USER_CONTROLLER],
     ['route/app.php', CORPORATE_ROUTE],

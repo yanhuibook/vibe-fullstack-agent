@@ -17,7 +17,7 @@
         "uses": "",
         "docblock": "/**\n * 产品字段校验\n */",
         "class": "ProductValidate",
-        "body": "    protected $rule = [\n        'name' => 'require|max:200',\n        'status' => 'in:on_sale,draft',\n        'featured' => 'number'\n    ];\n\n    protected $message = [\n        'name.require' => '产品名称不能为空'\n    ];"
+        "body": "    protected $rule = [\n        'name' => 'require|max:200',\n        'category_id' => 'require|number|gt:0',\n        'status' => 'in:on_sale,draft',\n        'featured' => 'number'\n    ];\n\n    protected $message = [\n        'name.require' => '产品名称不能为空',\n        'category_id.require' => '请选择产品分类',\n        'category_id.gt' => '请选择产品分类'\n    ];"
       }
     },
     "CaseValidate.php": {

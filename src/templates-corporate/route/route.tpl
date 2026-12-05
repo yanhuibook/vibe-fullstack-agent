@@ -14,6 +14,7 @@ use app\controller\api\Dashboard;
 use app\controller\api\News as ApiNews;
 use app\controller\api\NewsCategory;
 use app\controller\api\Product as ApiProduct;
+use app\controller\api\ProductCategory as ApiProductCategory;
 use app\controller\api\Settings;
 use app\middleware\AdminAuth;
 use think\facade\Route;
@@ -54,6 +55,12 @@ Route::group('api/admin', function () {
     Route::post('news-categories', [NewsCategory::class, 'store']);
     Route::put('news-categories/<id>', [NewsCategory::class, 'update']);
     Route::delete('news-categories/<id>', [NewsCategory::class, 'delete']);
+
+    Route::get('product-categories', [ApiProductCategory::class, 'index']);
+    Route::get('product-categories/options', [ApiProductCategory::class, 'options']);
+    Route::post('product-categories', [ApiProductCategory::class, 'store']);
+    Route::put('product-categories/<id>', [ApiProductCategory::class, 'update']);
+    Route::delete('product-categories/<id>', [ApiProductCategory::class, 'delete']);
 
     Route::get('products', [ApiProduct::class, 'index']);
     Route::post('products', [ApiProduct::class, 'store']);

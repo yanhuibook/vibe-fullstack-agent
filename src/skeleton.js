@@ -389,13 +389,16 @@ export function validateGeneratedStructure(files) {
     }
   }
 
-  // 所有项目强制五栏目：路由与后台菜单都必须出现，preset 只允许增强覆盖。
+  // 所有项目强制能力：内容管理分组（新闻/产品/案例等子项）、文件管理、日志管理、系统设置。
   const routerText = byPath.get('resources/admin/src/router.js');
   if (routerText) {
     for (const path of ['news-categories', 'news', 'files', 'logs', 'system-settings']) {
       if (!routerText.includes(`path: '${path}'`)) {
         problems.push(`后台路由缺少强制栏目 ${path}`);
       }
+    }
+    if (!routerText.includes("group: '内容管理'")) {
+      problems.push('后台路由缺少内容管理分组标记 group: 内容管理');
     }
   }
 

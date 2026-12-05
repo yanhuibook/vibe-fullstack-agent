@@ -25,7 +25,7 @@ test('corporate-site 清单可加载且资源齐全', async () => {
 test('企业官网 profile 不含云仓库存模块', async () => {
   const preset = await loadPreset(appRoot, 'corporate-site');
   const profile = await profileOf(preset);
-  assert.deepEqual(profile.modules.admin, ['dashboard', 'news', 'news_category', 'product', 'case']);
+  assert.deepEqual(profile.modules.admin, ['dashboard', 'news', 'news_category', 'product_category', 'product', 'case']);
   assert.ok(!profile.data_model.tables.some((t) => /stock|warning|movement/i.test(t)));
 });
 
@@ -33,7 +33,7 @@ test('企业官网 profile 含产品/案例/分类表与公开页', async () => 
   const preset = await loadPreset(appRoot, 'corporate-site');
   const profile = await profileOf(preset);
   const tables = profile.data_model.tables;
-  for (const table of ['yc_news', 'yc_news_categories', 'yc_products', 'yc_cases', 'yc_settings']) {
+  for (const table of ['yc_news', 'yc_news_categories', 'yc_product_categories', 'yc_products', 'yc_cases', 'yc_settings']) {
     assert.ok(tables.includes(table), `缺少表 ${table}`);
   }
   const routes = profile.architecture.public_site.routes;
@@ -214,6 +214,9 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   assert.ok(menuIcons.includes('logs: Tickets'), '图标兜底必须为日志管理提供可见图标');
   assert.ok(menuIcons.includes("'system-settings': Setting"), '图标兜底必须为系统设置提供可见图标');
   assert.ok(layout.includes('.admin-menu .el-menu-item .el-icon svg'), '菜单图标必须有尺寸与显示兜底样式');
+  assert.ok(layout.includes('el-sub-menu') && layout.includes('child.meta?.group'), '侧栏必须按 meta.group 渲染内容管理子菜单');
+  const corporateRouter = byPath.get('resources/admin/src/router.js');
+  assert.ok(corporateRouter.includes("group: '内容管理'"), '企业官网路由必须标记内容管理分组');
 
   const routerJs = byPath.get('resources/admin/src/router.js');
   assert.ok(routerJs.includes("from '@element-plus/icons-vue'"), '路由必须引入真实图标组件');
@@ -251,6 +254,19 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   assert.ok(usersView.includes('编辑') && usersView.includes('重置密码') && usersView.includes('删除'));
   const newsForm = byPath.get('resources/admin/src/views/news/form.vue');
   assert.ok(newsForm.includes('category_id') && newsForm.includes('listCategories'), '新闻独立表单应有真实分类下拉');
+
+  const productForm = byPath.get('resources/admin/src/views/products/form.vue');
+  assert.ok(productForm.includes('category_id') && productForm.includes('productCategoryOptions'), '产品表单必须从产品分类读取下拉');
+  assert.ok(!productForm.includes('v-model="form.category"'), '产品表单不得再手填分类文本');
+  const productCategoryApi = byPath.get('resources/admin/src/api/product-category.api.js');
+  assert.ok(productCategoryApi.includes('/api/admin/product-categories/options'), '产品分类选项必须走独立 API');
+  const productCategoryController = byPath.get('app/controller/api/ProductCategory.php');
+  assert.ok(productCategoryController.includes('product_category.create') && productCategoryController.includes('该分类下还有产品，不能删除'), '产品分类必须有日志与引用保护');
+  const productCategoryService = byPath.get('app/service/ProductCategoryService.php');
+  assert.ok(productCategoryService.includes('extends ContentService'), '产品分类服务必须继承 ContentService 才有 create/update/softDelete');
+  const productCategoryMigration = byPath.get('database/migrations/006_product_categories.sql');
+  assert.ok(!/ADD (COLUMN|KEY) IF NOT EXISTS/.test(productCategoryMigration), '迁移禁止使用 MariaDB 专有 IF NOT EXISTS');
+  assert.ok(productCategoryMigration.includes('information_schema.COLUMNS') && productCategoryMigration.includes('PREPARE stmt FROM @sql'), '幂等 ALTER 必须先查 information_schema 再动态执行');
 
   const baseValidate = byPath.get('app/validate/BaseValidate.php');
   assert.ok(baseValidate.includes('public function goCheck('), '验证器基类必须提供 goCheck，否则新增/编辑全 500');
@@ -335,7 +351,7 @@ test('企业官网 schema 含 deleted_at 且 SettingService 用 setting_key（�
   const { files: skeletonFiles } = module.injectSkeleton([{ path: 'README.md', content: '# Demo' }]);
   const schema = skeletonFiles.find((file) => file.path === 'database/schema.sql');
   assert.ok(schema, '骨架应固化 database/schema.sql');
-  assert.equal((schema.content.match(/deleted_at/g) || []).length, 12, '12 张表都必须有 deleted_at（BaseModel SoftDelete）');
+  assert.equal((schema.content.match(/deleted_at/g) || []).length, 14, '13 张表都必须有 deleted_at（产品分类唯一键再占 1 处）');
   assert.match(schema.content, /yc_files/, 'schema 必须包含文件资源表 yc_files');
   assert.match(schema.content, /yc_operation_logs/, 'schema 必须包含操作日志表 yc_operation_logs');
   assert.ok(!/\$row\['key'\]/.test(schema.content), 'schema 不应出现 key 字段');

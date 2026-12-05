@@ -31,8 +31,8 @@ Route::group('api/admin', function () {
     {
       path: 'resources/admin/src/router.js',
       content: `export default { routes: [
-  { path: 'news-categories' },
-  { path: 'news' },
+  { path: 'news-categories', meta: { group: '内容管理' } },
+  { path: 'news', meta: { group: '内容管理' } },
   { path: 'files' },
   { path: 'logs' },
   { path: 'system-settings' }
@@ -395,6 +395,13 @@ test('所有项目强制注入五栏目与仪表盘系统信息', async () => {
     assert.ok(rel in SKELETON_FILES, `核心骨架缺少强制栏目文件 ${rel}`);
   }
 
+  const coreRouter = await fs.readFile(new URL('../src/templates/view/profile.json', import.meta.url), 'utf8');
+  assert.ok(coreRouter.includes("group: '内容管理'"), '核心模板路由必须标记内容管理分组');
+  const corporateRouter = await fs.readFile(new URL('../src/templates-corporate/view/profile.json', import.meta.url), 'utf8');
+  assert.ok(corporateRouter.includes("group: '内容管理'"), '企业官网模板路由必须标记内容管理分组');
+  const adminLayout = SKELETON_FILES['resources/admin/src/layouts/AdminLayout.vue'];
+  assert.ok(adminLayout.includes('el-sub-menu') && adminLayout.includes('child.meta?.group'), '侧栏必须按 meta.group 渲染内容管理子菜单');
+
   const migration = SKELETON_FILES['database/migrations/003_content_modules.sql'];
   for (const table of ['yc_news_categories', 'yc_news', 'yc_files']) {
     assert.ok(migration.includes(table), `迁移缺少表 ${table}`);
@@ -403,10 +410,18 @@ test('所有项目强制注入五栏目与仪表盘系统信息', async () => {
   const logMigration = SKELETON_FILES['database/migrations/004_operation_logs.sql'];
   assert.ok(logMigration.includes('yc_operation_logs'), '迁移缺少表 yc_operation_logs');
 
+  const logController = SKELETON_FILES['app/controller/api/Log.php'];
+  assert.ok(logController.includes("json_encode($detail, JSON_UNESCAPED_UNICODE)"), '日志摘要必须安全序列化嵌套 detail JSON');
+  assert.ok(!logController.includes("array_map('strval'"), '日志摘要不得把数组当字符串');
+
   const settingsMigration = SKELETON_FILES['database/migrations/005_system_settings.sql'];
   for (const key of ['system.upload.global', 'system.upload.categories', 'system.maintenance']) {
     assert.ok(settingsMigration.includes(key), `迁移缺少设置 ${key}`);
   }
+
+  const systemSettingsController = SKELETON_FILES['app/controller/api/SystemSettings.php'];
+  assert.ok(systemSettingsController.includes('use think\\Request;'), 'SystemSettings 应引入 Request 短名');
+  assert.ok(systemSettingsController.includes('@var Request $request'), 'SystemSettings 应为 request() 声明 Request 类型注解，消除静态分析误报');
 
   const systemInfo = SKELETON_FILES['app/service/SystemInfoService.php'];
   for (const needle of ['PHP_VERSION', 'SELECT VERSION() AS version', 'extension_loaded', 'SystemSettingsService::categoryOptions()', 'DB_PASSWORD']) {

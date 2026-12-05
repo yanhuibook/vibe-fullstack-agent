@@ -1,5 +1,5 @@
 /**
- * 所有新项目强制拥有的内容骨架：新闻分类 / 新闻管理 / 文件管理。
+ * 所有新项目强制拥有的内容骨架：内容管理域（新闻分类 / 新闻管理）/ 文件管理。
  *
  * 来源：2026-12-03 用户明确要求“所有新建项目都要有新闻分类和新闻管理，文件管理也必须有”。
  * 这些文件在内核层无条件注入，preset（如 corporate-site）可用同名文件覆盖为更丰富的实现。
@@ -1779,7 +1779,7 @@ class Log extends BaseController
         $data = $this->paginate($query, 10);
         foreach ($data['list'] as &$row) {
             $detail = json_decode((string) ($row['detail'] ?? ''), true);
-            $row['detail_text'] = is_array($detail) ? implode('，', array_map('strval', array_values($detail))) : (string) ($row['detail'] ?? '');
+            $row['detail_text'] = is_array($detail) ? json_encode($detail, JSON_UNESCAPED_UNICODE) : (string) ($row['detail'] ?? '');
         }
         unset($row);
 
@@ -2077,6 +2077,7 @@ namespace app\\controller\\api;
 use app\\service\\OperationLogger;
 use app\\service\\SystemSettingsService;
 use app\\validate\\SystemSettingsValidate;
+use think\\Request;
 
 class SystemSettings extends \\app\\BaseController
 {
@@ -2093,10 +2094,12 @@ class SystemSettings extends \\app\\BaseController
     public function save()
     {
         $before = SystemSettingsService::all();
-        $payload = (new SystemSettingsValidate())->forSave(request()->param());
+        /** @var Request $request */
+        $request = request();
+        $payload = (new SystemSettingsValidate())->forSave($request->param());
         $settings = SystemSettingsService::save($payload);
         if (!empty($before[SystemSettingsService::KEY_MAINTENANCE]['log_settings_changes'])) {
-            OperationLogger::log(request(), 'system_settings.update', 'settings', 0, ['keys' => array_keys($payload)]);
+            OperationLogger::log($request, 'system_settings.update', 'settings', 0, ['keys' => array_keys($payload)]);
         }
         return $this->success($settings, '已保存');
     }

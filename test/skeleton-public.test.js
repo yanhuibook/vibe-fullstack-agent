@@ -38,8 +38,8 @@ return [
     {
       path: 'resources/admin/src/router.js',
       content: `export default { routes: [
-  { path: 'news-categories' },
-  { path: 'news' },
+  { path: 'news-categories', meta: { group: '内容管理' } },
+  { path: 'news', meta: { group: '内容管理' } },
   { path: 'files' },
   { path: 'logs' },
   { path: 'system-settings' }
