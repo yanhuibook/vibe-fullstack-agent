@@ -1621,3 +1621,14 @@ v0.9（MCP 落地：D4 部分实施）
 - 文档更新：`project_steps.md` 与 `project_log.md` 加 12-06 收口指针；`CODEBUDDY.md`、`AI-CODE-DISCIPLINE.md`、`FRONTEND-CONTRACT.md`、`NEW-SESSION-PROMPT.md`、`README.md`、`KNOWLEDGE-SEDIMENTATION.md`、旧 HANDOFF、旧归档与 TS 规划文档切换主入口；`corporate-site-full/README.md` 补产品分类树说明。
 - 验收：本次为文档归档，不新增业务代码；代码侧沿用 §19.69 的 127/127、契约 43 文件、公共骨架 29 条、build 成功基线。
 - 边界：未改 `yun_cang` 业务代码，未 git commit/push/reset。
+
+### 19.71 搜索栏统一基线与蓝色查询按钮（2026-12-06）
+
+- 用户指示（原文）："其他栏目中的搜索功能的各项的间距包括按钮颜色都保持统一，可以参考'日志管理'的，另外'查询'或者'搜索'按钮都用蓝色的，保持统一，改完后，将这条写进纪律，以后再生成新的栏目时有搜索的都按这个来"。
+- 根因：`tokens.css` 的 `.page-search .el-form-item { margin-right: 20px }` 与 `.el-form--inline { row-gap: 12px }` 只作用于 `el-form-item`；产品/产品分类/文件/新闻等栏目把 `el-input`/`el-select`/`el-button` 裸放在 `#search` 插槽里，间距完全不生效，且查询按钮缺 `type="primary"` 呈白色。日志管理本就是合规基线。
+- 三层同步：①生成器源头 `src/skeleton.product-category.js`、`src/skeleton.corporate.js`（`CORPORATE_PRODUCTS_INDEX` / `CORPORATE_FILE_VIEW`）、`src/skeleton.content.js`（news / files 视图）；②实例 `corporate-site-full` 的 `views/products`、`views/files`、`views/product-categories` 三个页面；③契约 `FRONTEND-CONTRACT.md` §3.3 补蓝色查询按钮条款，纪律 `AI-CODE-DISCIPLINE.md` 新增 §4.14「搜索栏统一基线」，`scripts/validate-contract.js` 新增 C9 运行时校验，`test/p4b-corporate.test.js` 与 `test/skeleton.test.js` 各加 1 条遍历全部含「查询」搜索栏的断言；主交接 §一/§二/§六/§七、开场白、`CODEBUDDY.md` 基线同步为 129/129。
+- 统一约定：`#search` 内手写 `<el-form inline :model="filters">`，每个控件（含查询/重置按钮）单独包 `<el-form-item>`；文案为「查询」或「搜索」的按钮一律 `type="primary"`，「重置」保持默认，工具栏「新增」不受约束。以后任何生成器骨架、preset 模板或人工新增栏目，只要有搜索区必须照此基线。
+- 验收（本轮真跑）：`node --test test/*.test.js` 129/129 fail=0；6 个 `node --check` 全 0；`build-skeleton-public.js --check` 29 条逐字节一致；`validate-contract.js` 对 `corporate-site-full` 43 文件通过，另对 `yun_cang` 26 文件只读存量核对通过（确认 C9 不误伤存量）；5 个 PHP `php -l` 全通过；`php think migrate` 无待执行；`npm run build` 成功（20.79s，仅有 >500 kB chunk 既有提示）。
+- 浏览器实测：IDE 内置浏览器逐个打开 `/admin/products`、`/admin/files`、`/admin/product-categories`、`/admin/news`、`/admin/logs`，均为 `hasInlineForm: true`，`itemCount` 3/3/3/2/5，项间距 `20px`、`rowGap: "12px"`，`primaryButtons: ["查询"]`；日志管理 5 项换行成两行，`-600` 为 flex wrap 所致非缺陷。
+- 边界：`src/templates-corporate/view/profile.json` 的新闻搜索本就合规；`src/templates/view/profile.json`（云仓/旧 preset）的 `<div><h2>` 骨架属存量边界差异，按纪律 §4.14.6 只报告不在本轮重构；`skeleton.corporate.js` 的 users/cases/categories `#search` 只有「新增」按钮，不算搜索栏。IDE Web Error 的 `getBoundingClientRect` 报错用户已明确"那就不改它"，本轮不处理。
+- 未安装依赖、未生成凭据、未 git commit/push/reset。

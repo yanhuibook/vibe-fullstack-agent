@@ -2,7 +2,7 @@
 
 **用途**：开新会话/换 AI 接手时，把下面整段复制过去。内容自包含，不需要对方先知道项目背景。
 **配套**：CodeBuddy 项目会自动加载 [CODEBUDDY.md](CODEBUDDY.md)（指路 + 纪律摘要）；本文是人工复制版开场白，两者职责不同、不互相复制内容。
-**更新**：2026-12-06（与 `HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md` 同步——产品分类三级树闭环与归档）
+**更新**：2026-12-06（与 `HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md` 同步——产品分类三级树闭环、搜索栏统一基线固化与归档）
 
 ---
 
@@ -10,10 +10,10 @@
 
 ````text
 先读以下五份文档，读完再动手：
-范围纪律：只按最小必要区段读——HANDOFF §一/§二/§三/§五/§六，纪律 §4.6/§4.7/§4.8/§4.9/§7.7，契约 §5.1/§5.2/§8.3，参考 §1–§3；dev_log.md / project_steps.md 只按 §号定位对应段落，不要全文读取；确需全文先说明并获授权。
+范围纪律：只按最小必要区段读——HANDOFF §一/§二/§三/§五/§六，纪律 §4.6/§4.7/§4.8/§4.9/§4.14/§7.7，契约 §3.3/§5.1/§5.2/§8.3，参考 §1–§3；dev_log.md / project_steps.md 只按 §号定位对应段落，不要全文读取；确需全文先说明并获授权。
 1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md（最新交接，主入口）
 2. D:\software\vibe-fullstack-agent\HINDSIGHT-ARCHIVE-2026-12-06-PRODUCT-CATEGORY-TREE.md（12-06 产品分类三级树复盘）
-3. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（纪律总纲，重点 §4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考、§4.9 跨文件自检、§7.7 get_routes 平替）
+3. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（纪律总纲，重点 §4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考、§4.9 跨文件自检、§4.14 搜索栏统一基线、§7.7 get_routes 平替）
 4. D:\software\vibe-fullstack-agent\FRONTEND-CONTRACT.md（前端统一契约——写前端代码前必读，契约里有的照抄不许自造）
 5. D:\software\vibe-fullstack-agent\REFERENCE-corporate-site-STYLE-ANALYSIS.md（企业官网前台视觉参考映射）
 
@@ -30,6 +30,7 @@
 - 仪表盘系统信息：后台首页必须同时展示内容概览和系统状态，服务端 `SystemInfoService::detect()` 通过 `data.system` 返回数据库类型/库名/版本、PHP/框架版本、组件白名单状态和业务能力；禁止泄露数据库账号、密码、主机、端口、绝对路径或调用 `phpinfo()`。
 - 产品分类三级树：分类最多三级，产品只挂启用叶子分类；列表/表单显示完整路径，产品保存写入 `category_id` / `category` / `ancestor_ids`；父级选择排除自身和后代，父级改名级联刷新后代路径；迁移只新增 `007_product_category_tree.sql`，不要改 `006_product_categories.sql`。
 - 后台 UI 基线：新项目按已验收的左右品牌登录页 + 路由生成带图标侧栏 + `--el-menu-*` 配色令牌生成，不用简单卡片登录或无图标手写菜单。
+- 搜索栏统一基线：所有带搜索的栏目照抄 `views/logs/index.vue`——`#search` 内手写 `<el-form inline :model="filters">`，每个控件（含查询/重置按钮）单独包 `<el-form-item>`；「查询」/「搜索」按钮一律 `type="primary"` 蓝色，「重置」保持默认。纪律 §4.14、契约 §3.3、契约校验 C9 与测试均已固化，不要重做，也不要再写第二套搜索栏。
 - 界面/样式先复用骨架/preset 与契约中已验证的自有基线；再读本地参考（REFERENCE-*.md / REFERENCE-vue3-element-admin-raw.scss / REFERENCE-corporate-site-*）；两者都没有且方向未知才爬，爬完落盘并固化。
 - TypeScript 仅规划未执行，执行档①需我明确授权装依赖。
 
@@ -37,10 +38,11 @@
 - 工具仓库：D:\software\vibe-fullstack-agent；生成项目：D:\software\yun_cang（写它需我额外授权）；企业官网实例：D:\software\corporate-site-full
 - Shell 一律 pwsh，不用 powershell.exe
 
-下一步只做新 HANDOFF「七、未闭环项」里我指定的任务，一次一件：
-- P1 新环境迁移验证（本地已应用 007；换环境执行 `php think migrate` 并确认 `applied.log`）
-- P1 清理 `FileService` 中已失效的 `private const CATEGORIES` dead code
-- P1 生成后自检脚本（跨文件契约体检；不装依赖、不写 `yun_cang`）
+下一步只做新 HANDOFF「七、未闭环项」里我指定的任务，一次一件；目前剩余未闭环项只有下列两项 P1/P2：
+- P1 新环境迁移验证 —— 已闭环（2026-12-06）：全新空库全量迁移、007 sha1 一致、`applied.log` 含 007、复跑幂等；空库必须先导入 `database/schema.sql` 再 `php think migrate`，见主交接 §五
+- P1 清理 `FileService` 中已失效的 `private const CATEGORIES` dead code —— 已闭环：生成器骨架与实例均已删除常量，测试断言同步改查 `SystemSettingsService` 并加防复活断言
+- P1 搜索栏统一基线 —— 已闭环（2026-12-06）：全部含搜索栏目照 `views/logs/index.vue` 基线统一间距与蓝色查询按钮，纪律 §4.14 / 契约 §3.3 / C9 校验 / 2 条测试已固化，不要重做
+- P1 生成后自检脚本 —— 已闭环（2026-12-03）：`scripts/validate-project.js` + `src/cross-file-checks.js` + `src/init.js` 写盘前拦截，纪律 §4.9 与测试覆盖，不要重做
 - P2 TypeScript 方案（仅规划，执行需明确授权装依赖）
 - P2 工具仓库数据库文档整理（需先定义范围）
 

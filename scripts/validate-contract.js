@@ -136,6 +136,25 @@ if (main) {
   }
 }
 
+// ── C9 搜索栏统一基线（契约 §3.3 / 纪律 §4.14）────────────────────
+for (const { file, text } of sources) {
+  const name = rel(file);
+  if (!name.startsWith('views/') || !/\.vue$/.test(name)) continue;
+  if (!text.includes('<template #search>')) continue;
+  const block = text.split('<template #search>')[1].split('</template>')[0];
+  if (!/>查询<\/el-button>|>搜索<\/el-button>/.test(block)) continue;
+  if (!/<el-form\s+inline\b/.test(block)) {
+    problems.push(`C9 ${name} 搜索栏缺少 el-form inline；项间距必须由 tokens.css 的 .page-search .el-form-item 提供`);
+  }
+  const outside = block.replace(/<el-form-item\b[^>]*>[\s\S]*?<\/el-form-item>/g, '');
+  if (/<el-(input|select|button|date-picker)\b/.test(outside)) {
+    problems.push(`C9 ${name} 搜索栏控件裸放在 #search 插槽内；每个控件必须单独包在 el-form-item 内`);
+  }
+  if (!/<el-button\s+type="primary"[^>]*>(查询|搜索)<\/el-button>/.test(block)) {
+    problems.push(`C9 ${name} 查询/搜索按钮不是蓝色 primary；所有栏目统一 type="primary"（重置按钮除外）`);
+  }
+}
+
 // ── 输出 ────────────────────────────────────────────────────────
 console.log(`契约扫描：${files.length} 个源文件（${root}）`);
 if (problems.length === 0) {

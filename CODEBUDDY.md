@@ -47,12 +47,12 @@
 
 ```powershell
 cd D:\software\vibe-fullstack-agent
-node --test test/*.test.js                                            # 期望 127/127
+node --test test/*.test.js                                            # 期望 129/129
 node scripts/validate-contract.js D:\software\corporate-site-full\resources\admin\src  # 期望退出码 0
 cd D:\software\corporate-site-full\resources\admin; npm run build    # 期望成功
 ```
 
-当前基线（2026-12-06 复核）：全量测试 127/127 通过（含跨文件自检 10 条、样式类名差集 1 条、RBAC 默认角色断言 1 条、文件管理媒体库专项 1 条、仪表盘统计卡片与系统信息专项 1 条、所有项目五栏目与仪表盘系统信息专项 1 条、企业官网日志管理专项 1 条、企业官网系统设置专项 1 条、产品分类树专项）；契约校验 43 文件通过、公共骨架 29 条一致、build 成功、lint 0。
+当前基线（2026-12-06 复核）：全量测试 129/129 通过（含跨文件自检 10 条、样式类名差集 1 条、RBAC 默认角色断言 1 条、文件管理媒体库专项 1 条、仪表盘统计卡片与系统信息专项 1 条、所有项目五栏目与仪表盘系统信息专项 1 条、企业官网日志管理专项 1 条、企业官网系统设置专项 1 条、产品分类树专项、搜索栏统一基线专项 2 条）；契约校验 43 文件通过、公共骨架 29 条一致、build 成功、lint 0。
 
 ---
 

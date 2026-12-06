@@ -439,8 +439,10 @@ test('所有项目强制注入五栏目与仪表盘系统信息', async () => {
   }
 
   const service = SKELETON_FILES['app/service/FileService.php'];
+  assert.ok(!service.includes('private const CATEGORIES'), 'FileService 不得残留失效的 CATEGORIES 常量');
+  const settingsService = SKELETON_FILES['app/service/SystemSettingsService.php'];
   for (const category of ["'image'", "'video'", "'audio'", "'document'"]) {
-    assert.ok(service.includes(category), `文件管理缺少分类 ${category}`);
+    assert.ok(settingsService.includes(category), `系统设置服务缺少分类 ${category}`);
   }
   for (const needle of ['SystemSettingsService::categoryOptions()', 'KEY_UPLOAD_GLOBAL', 'mimeForExt', 'hash_dedupe']) {
     assert.ok(service.includes(needle), `FileService 必须接入系统设置：${needle}`);
@@ -465,4 +467,20 @@ test('所有项目强制注入五栏目与仪表盘系统信息', async () => {
     assert.ok(routeProfile.includes(needle), `默认路由模板缺少 ${needle}`);
     assert.ok(viewProfile.includes(needle), `默认菜单模板缺少 ${needle}`);
   }
+});
+
+test('核心骨架搜索栏统一间距与蓝色查询按钮（纪律 §4.14）', () => {
+  let checked = 0;
+  for (const [rel, content] of Object.entries(SKELETON_FILES)) {
+    if (!rel.startsWith('resources/admin/src/views/') || !rel.endsWith('.vue')) continue;
+    if (!content.includes('<template #search>')) continue;
+    const block = content.split('<template #search>')[1].split('</template>')[0];
+    if (!/>查询<\/el-button>|>搜索<\/el-button>/.test(block)) continue;
+    checked += 1;
+    assert.ok(block.includes('<el-form inline') && block.includes('<el-form-item'), `${rel} 搜索栏必须用 el-form inline + el-form-item 保证项间距`);
+    const outside = block.replace(/<el-form-item>[\s\S]*?<\/el-form-item>/g, '');
+    assert.ok(!/<el-(input|select|button|date-picker)/.test(outside), `${rel} 搜索栏控件不得裸放在 #search 插槽内`);
+    assert.ok(/<el-button type="primary"[^>]*>(查询|搜索)<\/el-button>/.test(block), `${rel} 查询/搜索按钮必须统一为蓝色 primary`);
+  }
+  assert.ok(checked >= 3, `核心骨架应覆盖 news/files/logs 等搜索栏，实际 ${checked} 个`);
 });

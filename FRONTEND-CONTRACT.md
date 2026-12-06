@@ -147,6 +147,8 @@ const { list, total, page, loading, load } = useTable(
 ### 3.3 搜索栏契约
 
 - 用**手写 `el-form inline`**（不用 es-form schema，避免引入第二套体系）
+- **每个控件必须单独包在 `<el-form-item>` 内**（2026-12-06 固化）：`#search` 插槽里禁止直接裸放 `el-input`/`el-select`/`el-button`；项间距由 `tokens.css` 的 `.page-search .el-form-item { margin-right: 20px; }` 与 `.el-form--inline` 的 `row-gap: 12px` 提供，裸放会挤在一起。参照已验收的 `views/news/index.vue`、`views/logs/index.vue`。
+- **查询按钮统一蓝色**（2026-12-06 固化，纪律 §4.14）：文案为「查询」或「搜索」的按钮一律 `type="primary"`；「重置」保持默认样式，不加 primary。所有含搜索栏的栏目（新闻 / 日志 / 产品分类 / 产品 / 文件等）间距与按钮配色完全一致，以 `views/logs/index.vue` 为准。
 - 查询条件放 `filters` 响应式对象
 - 点"查询"触发 `load(1)`
 - 筛选参数与分页参数一起传给 `fetcher`

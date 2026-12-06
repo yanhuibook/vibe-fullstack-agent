@@ -281,7 +281,12 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   }
   assert.ok(productCategoryService.includes('MAX_LEVEL = 3') && productCategoryService.includes('isSelectable') && productCategoryService.includes('ancestorIds'), '产品分类服务必须固化三级边界、叶子校验与祖先链');
   assert.ok(productCategoryController.includes('childrenCount') && productCategoryController.includes('该分类下还有子分类，不能删除'), '父分类仍有子分类时禁止删除');
-  assert.ok(byPath.get('resources/admin/src/views/product-categories/index.vue').includes('parent_id'), '产品分类页必须提供父级分类选择');
+  const productCategoryView = byPath.get('resources/admin/src/views/product-categories/index.vue');
+  assert.ok(productCategoryView.includes('parent_id'), '产品分类页必须提供父级分类选择');
+  assert.ok(productCategoryView.includes('<el-form inline :model="filters"') && productCategoryView.includes('<el-form-item>'), '产品分类搜索栏必须用 el-form inline + el-form-item 保证项间距');
+  const productCategorySearch = productCategoryView.split('<template #search>')[1].split('</template>')[0];
+  const outsideFormItems = productCategorySearch.replace(/<el-form-item>[\s\S]*?<\/el-form-item>/g, '');
+  assert.ok(!/<el-(input|select|button)/.test(outsideFormItems), '搜索栏控件不得裸放在 #search 插槽内');
   assert.ok(productForm.includes('item.path || item.name'), '产品表单分类下拉必须显示完整路径');
   assert.ok(byPath.get('app/controller/api/Product.php').includes('ancestor_ids') && byPath.get('app/controller/api/Product.php').includes('isSelectable'), '产品保存必须校验叶子分类并写祖先链');
 
@@ -497,8 +502,10 @@ test('企业官网文件管理必须覆盖四类资源、统一上传和引用�
   }
 
   const service = byPath.get('app/service/FileService.php');
+  assert.ok(!service.includes('private const CATEGORIES'), 'FileService 不得残留失效的 CATEGORIES 常量');
+  const settingsService = byPath.get('app/service/SystemSettingsService.php');
   for (const category of ["'image'", "'video'", "'audio'", "'document'"]) {
-    assert.ok(service.includes(category), `FileService 缺少分类 ${category}`);
+    assert.ok(settingsService.includes(category), `系统设置服务缺少分类 ${category}`);
   }
   for (const needle of ['SystemSettingsService::categoryOptions()', 'SystemSettingsService::categoryConfig(', 'SystemSettingsService::mimeForExt(', 'KEY_UPLOAD_GLOBAL', 'hash_dedupe']) {
     assert.ok(service.includes(needle), `FileService 必须按系统设置校验上传：${needle}`);
@@ -652,4 +659,24 @@ test('企业官网必须自带系统设置并让上传规则真正生效', async
   assert.ok(cleanup.includes('SystemSettingsService::KEY_MAINTENANCE') && cleanup.includes('log_retention_days'), '日志清理必须读取系统设置中的保留天数');
   const controller = byPath.get('app/controller/api/SystemSettings.php');
   assert.ok(controller.includes("['log_settings_changes']"), '系统设置保存必须受记录开关控制');
+});
+
+test('所有含搜索栏的栏目统一间距与蓝色查询按钮（纪律 §4.14）', async () => {
+  const preset = await loadPreset(appRoot, 'corporate-site');
+  const module = await loadSkeletonModule(preset);
+  const { files } = module.injectSkeleton([{ path: 'README.md', content: '# Demo' }]);
+
+  const checked = [];
+  for (const file of files) {
+    if (!file.path.startsWith('resources/admin/src/views/') || !file.path.endsWith('.vue')) continue;
+    if (!file.content.includes('<template #search>')) continue;
+    const block = file.content.split('<template #search>')[1].split('</template>')[0];
+    if (!/>查询<\/el-button>|>搜索<\/el-button>/.test(block)) continue;
+    checked.push(file.path);
+    assert.ok(block.includes('<el-form inline') && block.includes('<el-form-item'), `${file.path} 搜索栏必须用 el-form inline + el-form-item 保证项间距`);
+    const outside = block.replace(/<el-form-item>[\s\S]*?<\/el-form-item>/g, '');
+    assert.ok(!/<el-(input|select|button|date-picker)/.test(outside), `${file.path} 搜索栏控件不得裸放在 #search 插槽内`);
+    assert.ok(/<el-button type="primary"[^>]*>(查询|搜索)<\/el-button>/.test(block), `${file.path} 查询/搜索按钮必须统一为蓝色 primary`);
+  }
+  assert.ok(checked.length >= 5, `企业官网应覆盖全部 5 个搜索栏栏目，实际 ${checked.length} 个：${checked.join(', ')}`);
 });

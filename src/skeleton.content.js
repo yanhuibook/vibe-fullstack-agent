@@ -510,13 +510,6 @@ use think\\file\\UploadedFile;
 
 class FileService extends BaseService
 {
-    private const CATEGORIES = [
-        'image' => ['label' => '图片', 'dir' => 'images', 'ext' => ['jpg', 'jpeg', 'png', 'gif', 'webp'], 'mime' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], 'max_size' => 5242880, 'accept' => '.jpg,.jpeg,.png,.gif,.webp,image/*'],
-        'video' => ['label' => '视频', 'dir' => 'videos', 'ext' => ['mp4'], 'mime' => ['video/mp4'], 'max_size' => 104857600, 'accept' => '.mp4,video/mp4'],
-        'audio' => ['label' => '音频', 'dir' => 'audios', 'ext' => ['mp3'], 'mime' => ['audio/mpeg', 'audio/mp3'], 'max_size' => 20971520, 'accept' => '.mp3,audio/mpeg'],
-        'document' => ['label' => '文档', 'dir' => 'documents', 'ext' => ['txt', 'docx', 'xlsx', 'pdf'], 'mime' => ['text/plain', 'application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'], 'max_size' => 20971520, 'accept' => '.txt,.docx,.xlsx,.pdf'],
-    ];
-
     public function categories(): array
     {
         return SystemSettingsService::categoryOptions();
@@ -1436,14 +1429,20 @@ async function remove(row) {
   'resources/admin/src/views/news/index.vue': `<template>
   <PageContainer title="新闻管理" description="维护新闻内容与发布状态">
     <template #search>
-      <el-input v-model="filters.keyword" class="ctrl" placeholder="搜索标题" clearable @keyup.enter="search" />
-      <el-select v-model="filters.category_id" class="ctrl" placeholder="全部分类" clearable>
-        <el-option v-for="item in categories" :key="item.id" :label="item.name" :value="item.id" />
-      </el-select>
-      <el-select v-model="filters.status" class="ctrl" placeholder="全部状态" clearable>
-        <el-option v-for="item in statusOptions('news')" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-button @click="search">查询</el-button>
+      <el-form inline :model="filters" @submit.prevent="search">
+        <el-form-item><el-input v-model="filters.keyword" class="ctrl" placeholder="搜索标题" clearable @keyup.enter="search" /></el-form-item>
+        <el-form-item>
+          <el-select v-model="filters.category_id" class="ctrl" placeholder="全部分类" clearable>
+            <el-option v-for="item in categories" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-select v-model="filters.status" class="ctrl" placeholder="全部状态" clearable>
+            <el-option v-for="item in statusOptions('news')" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item><el-button type="primary" @click="search">查询</el-button></el-form-item>
+      </el-form>
     </template>
     <template #toolbar><el-button type="primary" @click="router.push('/admin/news/create')">新增新闻</el-button></template>
     <el-table :data="list" v-loading="loading" border>
@@ -1605,11 +1604,15 @@ async function save() {
   'resources/admin/src/views/files/index.vue': `<template>
   <PageContainer title="文件管理" description="统一管理图片、视频、音频和文档">
     <template #search>
-      <el-select v-model="filters.category" class="ctrl" placeholder="全部分类" clearable>
-        <el-option v-for="item in categoryOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-      <el-input v-model="filters.keyword" class="ctrl" placeholder="搜索文件名" clearable @keyup.enter="search" />
-      <el-button @click="search">查询</el-button>
+      <el-form inline :model="filters" @submit.prevent="search">
+        <el-form-item>
+          <el-select v-model="filters.category" class="ctrl" placeholder="全部分类" clearable>
+            <el-option v-for="item in categoryOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item><el-input v-model="filters.keyword" class="ctrl" placeholder="搜索文件名" clearable @keyup.enter="search" /></el-form-item>
+        <el-form-item><el-button type="primary" @click="search">查询</el-button></el-form-item>
+      </el-form>
     </template>
     <template #toolbar>
       <el-radio-group v-model="uploadCategory" @change="onUploadCategoryChange">

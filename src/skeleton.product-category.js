@@ -375,13 +375,21 @@ export function deleteProductCategory(id) { return request('delete', '/api/admin
 export const CORPORATE_PRODUCT_CATEGORY_VIEW = `<template>
   <PageContainer title="产品分类" description="最多三级分类，新增产品时只能选择启用叶子分类">
     <template #search>
-      <el-input v-model="filters.keyword" class="ctrl" placeholder="搜索分类名称" clearable @keyup.enter="search" />
-      <el-select v-model="filters.status" class="ctrl" placeholder="全部状态" clearable @change="search">
-        <el-option label="启用" value="enabled" />
-        <el-option label="停用" value="disabled" />
-      </el-select>
-      <el-button @click="search">查询</el-button>
-      <el-button @click="reset">重置</el-button>
+      <el-form inline :model="filters" @submit.prevent="search">
+        <el-form-item>
+          <el-input v-model="filters.keyword" class="ctrl" placeholder="搜索分类名称" clearable @keyup.enter="search" />
+        </el-form-item>
+        <el-form-item>
+          <el-select v-model="filters.status" class="ctrl" placeholder="全部状态" clearable @change="search">
+            <el-option label="启用" value="enabled" />
+            <el-option label="停用" value="disabled" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="search">查询</el-button>
+          <el-button @click="reset">重置</el-button>
+        </el-form-item>
+      </el-form>
     </template>
     <template #toolbar><el-button type="primary" @click="openCreate">新增分类</el-button></template>
     <el-table :data="list" v-loading="loading" border>
