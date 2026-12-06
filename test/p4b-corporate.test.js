@@ -36,6 +36,9 @@ test('企业官网 profile 含产品/案例/分类表与公开页', async () => 
   for (const table of ['yc_news', 'yc_news_categories', 'yc_product_categories', 'yc_products', 'yc_cases', 'yc_settings']) {
     assert.ok(tables.includes(table), `缺少表 ${table}`);
   }
+  assert.ok(profile.data_model.product_category_fields.parent_id, '产品分类 profile 缺少 parent_id');
+  assert.ok(profile.data_model.product_category_fields.level && profile.data_model.product_category_fields.path, '产品分类 profile 缺少层级字段');
+  assert.ok(profile.data_model.product_fields.ancestor_ids, '产品 profile 缺少 ancestor_ids');
   const routes = profile.architecture.public_site.routes;
   for (const route of ['/products', '/products/{id}', '/cases', '/cases/{id}', '/about', '/contact']) {
     assert.ok(routes.includes(route), `缺少公开页 ${route}`);
@@ -267,6 +270,20 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   const productCategoryMigration = byPath.get('database/migrations/006_product_categories.sql');
   assert.ok(!/ADD (COLUMN|KEY) IF NOT EXISTS/.test(productCategoryMigration), '迁移禁止使用 MariaDB 专有 IF NOT EXISTS');
   assert.ok(productCategoryMigration.includes('information_schema.COLUMNS') && productCategoryMigration.includes('PREPARE stmt FROM @sql'), '幂等 ALTER 必须先查 information_schema 再动态执行');
+
+  const treeMigration = byPath.get('database/migrations/007_product_category_tree.sql');
+  assert.ok(treeMigration, '必须注入 007 产品分类树迁移');
+  assert.ok(!/ADD (COLUMN|KEY) IF NOT EXISTS/.test(treeMigration), '007 迁移禁止 MariaDB 专有 IF NOT EXISTS');
+  assert.ok(!treeMigration.includes("DEFAULT '' AFTER"), '动态 SQL 的空字符串必须用四个单引号转义');
+  assert.ok(treeMigration.includes("DEFAULT '''' AFTER"), '动态 SQL 应生成 DEFAULT \'\' 的 ALTER 语句');
+  for (const field of ['parent_id', 'level', 'path', 'ancestor_ids', 'information_schema.COLUMNS', 'PREPARE stmt FROM @sql']) {
+    assert.ok(treeMigration.includes(field), `007 迁移必须包含 ${field}`);
+  }
+  assert.ok(productCategoryService.includes('MAX_LEVEL = 3') && productCategoryService.includes('isSelectable') && productCategoryService.includes('ancestorIds'), '产品分类服务必须固化三级边界、叶子校验与祖先链');
+  assert.ok(productCategoryController.includes('childrenCount') && productCategoryController.includes('该分类下还有子分类，不能删除'), '父分类仍有子分类时禁止删除');
+  assert.ok(byPath.get('resources/admin/src/views/product-categories/index.vue').includes('parent_id'), '产品分类页必须提供父级分类选择');
+  assert.ok(productForm.includes('item.path || item.name'), '产品表单分类下拉必须显示完整路径');
+  assert.ok(byPath.get('app/controller/api/Product.php').includes('ancestor_ids') && byPath.get('app/controller/api/Product.php').includes('isSelectable'), '产品保存必须校验叶子分类并写祖先链');
 
   const baseValidate = byPath.get('app/validate/BaseValidate.php');
   assert.ok(baseValidate.includes('public function goCheck('), '验证器基类必须提供 goCheck，否则新增/编辑全 500');

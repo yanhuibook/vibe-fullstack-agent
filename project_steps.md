@@ -1,7 +1,7 @@
 # 云仓项目落地验收清单
 
-**最后更新**：2026-12-03
-**对应归档**：[HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md](HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md)（首次生成与 8 类故障）· [HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md](HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md)（S1 数据库治理 + 路由修复）· [HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md](HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md)（S5 完成复盘）
+**最后更新**：2026-12-06
+**对应归档**：[HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md](HINDSIGHT-ARCHIVE-2026-11-27-INIT-MODE-FIX.md)（首次生成与 8 类故障）· [HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md](HINDSIGHT-ARCHIVE-2026-11-27-S1-AND-ROUTE.md)（S1 数据库治理 + 路由修复）· [HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md](HINDSIGHT-ARCHIVE-2026-11-30-S5-COMPLETE.md)（S5 完成复盘）· [HINDSIGHT-ARCHIVE-2026-12-06-PRODUCT-CATEGORY-TREE.md](HINDSIGHT-ARCHIVE-2026-12-06-PRODUCT-CATEGORY-TREE.md)（产品分类三级树复盘）
 **配套手册**：[RUNBOOK-yun_cang.md](RUNBOOK-yun_cang.md)（逐步命令、预期输出、报错对照表；第 8/9 节为 MCP 与用户管理）· [MCP-使用手册-2026-12-01.md](MCP-使用手册-2026-12-01.md)（两个 MCP 的安装/配置/用法/排障）· [HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md](HINDSIGHT-ARCHIVE-2026-12-01-MCP-AND-USERS.md)（当天归档与接手指引）
 **架构治理计划**：[ARCHITECTURE-PLAN-2026-11-27.md](ARCHITECTURE-PLAN-2026-11-27.md)（S1–S5 分阶段执行，**新会话从这里开始**）
 
@@ -111,6 +111,7 @@
 > CODEBUDDY.md ✅ 已完成（2026-12-02）：查证官方用 `CODEBUDDY.md`/`.codebuddy/rules/` 非 AGENT.md；新增自动加载入口（指路+纪律摘要+边界+验收），与 NEW-SESSION-PROMPT 人工复制版职责分离。`dev_log.md` §19.36。
 > 生成后自检脚本 ✅ 已完成（2026-12-03，用户点名 P1 #5）：新增 `src/cross-file-checks.js` 纯函数（7 类 preset-aware 规则），`src/init.js` 写盘前拦截 + `scripts/validate-project.js` 事后体检共用；选项由 preset 骨架包导出 `crossFileChecks`。`test/cross-file-checks.test.js` 10/10；只读体检 `corporate-site-full` 跨文件问题 0。未装依赖、未写 `yun_cang`；详见 `dev_log.md` §19.39 与主交接 §五。
 > 企业官网运行期闭环 + 归档 ✅ 已完成（2026-12-03）：6 类缺陷（BaseController、MySQL/`.env`、`deleted_at`、空白页/类名冲突、模板源码、三项遗留）全部回写生成器源头 + 实例 + 测试；新增 `HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md` 与当前主交接 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md`；旧主交接降历史基线。实测 110/110 fail=0，6 个公开页冒烟通过。详见 `dev_log.md` §19.38。
+> 产品分类三级树 + 归档交接 ✅ 已完成（2026-12-06）：新增 `007_product_category_tree.sql`（未改 006），分类最多三级、产品只挂启用叶子、父级改名级联刷新后代路径；生成器/实例/契约/纪律/规则/测试/文档同步。新增 `HINDSIGHT-ARCHIVE-2026-12-06-PRODUCT-CATEGORY-TREE.md` 与当前主交接 `HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md`。实测 127/127、契约 43 文件、公共骨架 29 条、build 成功，接口与浏览器验收通过、冒烟数据清理。详见 `dev_log.md` §19.69–§19.70。
 
 ### 外部执行（CodeBuddy，2026-11-30 起）— 全部完成
 

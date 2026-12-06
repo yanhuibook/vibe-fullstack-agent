@@ -1,6 +1,6 @@
 # 交接：五栏目、系统设置与仪表盘系统信息闭环（2026-12-03）
 
-**适用**：**当前主入口**。读完本文即可接手后续工作；旧 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md` 已降为历史基线。
+**适用**：**历史基线**（2026-12-06 起）。当前主入口已升级为 [HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md](HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md)（产品分类三级树闭环）；本文保留五栏目、系统设置与仪表盘系统信息闭环阶段的原始记录。
 **性质**：接续层文档。回答“现在到哪了、不要再做什么、下一步怎么验收”。
 **流水**：[dev_log.md](dev_log.md) §19.63–§19.68
 **复盘**：[HINDSIGHT-ARCHIVE-2026-12-03-SYSTEM-CONSOLE-CLOSED.md](HINDSIGHT-ARCHIVE-2026-12-03-SYSTEM-CONSOLE-CLOSED.md)
@@ -13,7 +13,7 @@
 
 ```text
 先读以下五份文档，读完再动手；只按最小必要区段读，不要全文通读：
-1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md（最新交接，主入口）
+1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md（历史基线；最新主入口为 HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md）
 2. D:\software\vibe-fullstack-agent\HINDSIGHT-ARCHIVE-2026-12-03-SYSTEM-CONSOLE-CLOSED.md（12-03 后台能力收口复盘）
 3. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（重点：契约优先、地基优先、生成结果固化、受边界约束复用、系统信息只读脱敏）
 4. D:\software\vibe-fullstack-agent\FRONTEND-CONTRACT.md（写前端代码前必读）

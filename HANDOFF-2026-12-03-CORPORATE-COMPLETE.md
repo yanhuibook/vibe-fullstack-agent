@@ -1,6 +1,6 @@
 # 交接：企业官网 preset 补全闭环、MCP 平替修订与状态回写（2026-12-03）
 
-**适用**：**历史基线**（2026-12-03 运行期闭环后）。当前主入口已升级为 [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md)（企业官网运行期缺陷闭环与文档归档）。本文保留 preset 补全、MCP 平替、状态回写阶段的原始记录。
+**适用**：**历史基线**（2026-12-03 运行期闭环后）。当前主入口已升级为 [HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md](HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md)（产品分类三级树闭环）；本文保留 preset 补全、MCP 平替、状态回写阶段的原始记录。
 **性质**：接续层文档。回答"现在到哪了、还能做什么、怎么验收"。
 **历史基线**：[HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md)（MCP/P0 闭环、分页中文、S4 全量闸门）
 **纪律**：[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)（§4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考、§7.7 get_routes 平替）
@@ -13,7 +13,7 @@
 
 ```text
 先读以下四份文档，读完再动手：
-1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-03-RUNTIME-CLOSED.md（最新交接，主入口；本文为历史基线）
+1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md（最新交接，主入口；本文为历史基线）
 2. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（纪律总纲，重点 §4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考、§7.7 get_routes 平替）
 3. D:\software\vibe-fullstack-agent\FRONTEND-CONTRACT.md（前端统一契约，写前端代码前必读，契约里有的照抄不许自造）
 4. D:\software\vibe-fullstack-agent\REFERENCE-corporate-site-STYLE-ANALYSIS.md（企业官网前台视觉参考映射）
@@ -95,7 +95,7 @@ pwsh -NoProfile -File .\verify.ps1
 
 | 用途 | 文档 |
 |---|---|
-| **当前主入口** | [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md)（本文降为历史基线） |
+| **当前主入口** | [HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md](HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md)（本文降为历史基线） |
 | **历史基线（preset 闭环）** | 本文 `HANDOFF-2026-12-03-CORPORATE-COMPLETE.md` |
 | **历史基线（闸门闭环）** | [HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md) |
 | **历史基线（前端地基）** | [HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md](HANDOFF-2026-12-02-FRONTEND-FOUNDATION.md) |

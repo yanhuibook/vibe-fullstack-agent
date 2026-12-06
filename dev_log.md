@@ -1600,3 +1600,24 @@ v0.9（MCP 落地：D4 部分实施）
 - 新交接：新增 `HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md`，包含新会话开场白、已确认事实、当前基线、文件索引、验收命令、用户手动步骤、未闭环项与边界。
 - 验收：本次为文档归档，不新增业务代码；已对全量 Markdown 入口做链接核对，代码侧沿用 §19.67 的 127/127、契约 41 文件、build 成功、lint 0 基线。
 - 边界：未改 `yun_cang` 业务代码，未 git commit/push/reset。
+
+### 19.69 产品分类三级树实现、迁移与验收（2026-12-06）
+
+- 用户授权：明确“按照这个来修改，不用问我权限，直接改”，按 007 任务卡一次性完成产品分类三级树，不再逐项请示。
+- 需求边界：分类最多三级；产品只挂启用叶子分类；分类列表/表单显示层级与完整路径；父级选择排除自身和后代；删除父级前检查子分类，删除叶子前检查产品引用；产品保存写入 `category_id`、`category`、`ancestor_ids`。
+- 迁移：新增 `database/migrations/007_product_category_tree.sql`，只做 additive 变更，未改已应用的 `006_product_categories.sql`。首版因动态 SQL 中 `DEFAULT ''` 拼串不完整报 1064，改为 `DEFAULT '''' AFTER` 后应用成功；MySQL 8 用 `information_schema` + `PREPARE`/`EXECUTE`，不用 MariaDB 条件列语法。`applied.log` 记录 `sha1 4128d118a71b94ca0b0e56519805afd9283fe179`，时间 `2026-12-06 14:45:15`。
+- 实例落地：`ProductCategoryService`、`ProductCategoryValidate`、`ProductCategoryController`、`ProductService`、`Product` 控制器同步树约束；分类页显示层级与完整路径；产品表单下拉只列启用叶子并显示完整路径；产品列表分类列显示完整路径。
+- 三层固化：生成器新增 `src/skeleton.product-category.js`，`src/skeleton.corporate.js`、`profiles/corporate-site.json`、`test/p4b-corporate.test.js` 同步；`FRONTEND-CONTRACT.md` 补“产品分类树”条款，`AI-CODE-DISCIPLINE.md` §4.13 补边界，`.codebuddy/rules/09-content-management.md` 与 `10-migration-portability.md` 同步。
+- 接口冒烟：`/admin/login` 200、`/api/admin/csrf` 200；未登录分类接口 401，空登录 422；三级创建、options、产品保存均 200；第四级创建、删除有子分类的父级、删除被产品引用的叶子分类均返回预期业务拒绝。
+- 浏览器验收：IDE 内置浏览器实测创建三级链、产品保存与列表路径；创建 `冒烟编辑父 → 冒烟级联子`，父级改名后子路径刷新为 `冒烟编辑父改名 / 冒烟级联子`。测试产品与分类已全部删除，最终分类仅 `数码 / 家电 / 百货`，产品仅原产品 `aaaaaaa`；控制台 0 error / 0 warn。
+- 验证：`npm --prefix /d/software/vibe-fullstack-agent test` 127/127 fail=0；`node --check src/skeleton.product-category.js` 与 `node --check test/p4b-corporate.test.js` 通过；契约扫描 43 个源文件通过；公共骨架 29 条逐字节一致；相关 PHP `php -l` 通过；前端 `npm run build` 成功（30.54s）。
+- 边界：未安装依赖（`agent-browser` CLI 不可用，改用 IDE 浏览器）；未生成凭据；未 git commit/push/reset。
+
+### 19.70 阶段归档与交接文档收口（2026-12-06）
+
+- 用户要求：先归档，并更新日志与相关 Markdown 文档，最后生成一份交接文件。
+- 归档：新增 `HINDSIGHT-ARCHIVE-2026-12-06-PRODUCT-CATEGORY-TREE.md`，沉淀 §19.69 的时间线、数据/迁移/服务/前端/固化基线、关键决策、坑与根因、证据链、文件清单与接手提示。
+- 新交接：新增 `HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md` 作为当前主入口，包含开场白、当前基线、产品分类树能力、文件索引、用户手动步骤、验收命令、未闭环项与边界。
+- 文档更新：`project_steps.md` 与 `project_log.md` 加 12-06 收口指针；`CODEBUDDY.md`、`AI-CODE-DISCIPLINE.md`、`FRONTEND-CONTRACT.md`、`NEW-SESSION-PROMPT.md`、`README.md`、`KNOWLEDGE-SEDIMENTATION.md`、旧 HANDOFF、旧归档与 TS 规划文档切换主入口；`corporate-site-full/README.md` 补产品分类树说明。
+- 验收：本次为文档归档，不新增业务代码；代码侧沿用 §19.69 的 127/127、契约 43 文件、公共骨架 29 条、build 成功基线。
+- 边界：未改 `yun_cang` 业务代码，未 git commit/push/reset。

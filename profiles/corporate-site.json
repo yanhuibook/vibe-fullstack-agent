@@ -104,11 +104,23 @@
       "created_at": "DATETIME",
       "updated_at": "DATETIME"
     },
+    "product_category_fields": {
+      "id": "BIGINT PRIMARY KEY AUTO_INCREMENT",
+      "parent_id": "BIGINT UNSIGNED NOT NULL DEFAULT 0",
+      "level": "TINYINT UNSIGNED NOT NULL DEFAULT 1",
+      "path": "VARCHAR(500) NOT NULL DEFAULT ''",
+      "name": "VARCHAR(100) NOT NULL",
+      "sort": "INT NOT NULL DEFAULT 0",
+      "status": "VARCHAR(20) NOT NULL DEFAULT 'enabled'",
+      "created_at": "DATETIME",
+      "updated_at": "DATETIME"
+    },
     "product_fields": {
       "id": "BIGINT PRIMARY KEY AUTO_INCREMENT",
       "name": "VARCHAR(200) NOT NULL",
       "category": "VARCHAR(50)",
       "category_id": "BIGINT UNSIGNED NOT NULL DEFAULT 0",
+      "ancestor_ids": "VARCHAR(500) NOT NULL DEFAULT ''",
       "summary": "VARCHAR(500)",
       "content": "TEXT",
       "cover_image": "VARCHAR(255)",

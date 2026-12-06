@@ -14,6 +14,7 @@
 
 - 2026-12-01（preset 架构改造）：生成器从"云仓专用"演进为"内核 + 可插拔项目类型包"。P1 最小可插拔 → P2 清单+加载器 → P3 骨架动态加载 → P4a 工具泛化 → P4b 第一个非云仓 preset（企业官网最小验证版），全部完成、逐卡人复核，测试从 71 增至 96 条全绿。期间决策"前台暂不引入 Tailwind CSS"（作为 preset 包级选项）。新增复盘 [HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md](HINDSIGHT-ARCHIVE-2026-12-01-PRESET-ARCHITECTURE.md) 与交接 [HANDOFF-2026-12-01-PRESET-COMPLETE.md](HANDOFF-2026-12-01-PRESET-COMPLETE.md)。详见 `dev_log.md` §19.13–19.20。
 - 2026-12-03（后台能力收口）：企业官网后台完成文件管理、五栏目全局基线、日志管理、系统设置与仪表盘系统信息闭环；生成器骨架/契约/测试/提示词/profile/文档同步完成，最终测试 127/127、契约 41 文件、build 成功、lint 0。新增复盘 [HINDSIGHT-ARCHIVE-2026-12-03-SYSTEM-CONSOLE-CLOSED.md](HINDSIGHT-ARCHIVE-2026-12-03-SYSTEM-CONSOLE-CLOSED.md) 与交接 [HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md](HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md)。详见 `dev_log.md` §19.63–§19.68。
+- 2026-12-06（产品分类三级树）：企业官网产品分类升级为三级树，产品只挂启用叶子分类；新增 007 迁移并本地应用，父级改名级联刷新后代路径，接口冒烟与浏览器验收通过，冒烟数据已清理。新增复盘 [HINDSIGHT-ARCHIVE-2026-12-06-PRODUCT-CATEGORY-TREE.md](HINDSIGHT-ARCHIVE-2026-12-06-PRODUCT-CATEGORY-TREE.md) 与当前主交接 [HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md](HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md)。详见 `dev_log.md` §19.69–§19.70。
 
 ## 现在请看
 

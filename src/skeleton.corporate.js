@@ -13,6 +13,7 @@ import {
   CORPORATE_PRODUCT_CATEGORY_VALIDATE,
   CORPORATE_PRODUCT_CATEGORY_CONTROLLER,
   CORPORATE_PRODUCT_CATEGORY_MIGRATION,
+  CORPORATE_PRODUCT_CATEGORY_TREE_MIGRATION,
   CORPORATE_PRODUCT_CATEGORY_API,
   CORPORATE_PRODUCT_CATEGORY_VIEW
 } from './skeleton.product-category.js';
@@ -670,16 +671,31 @@ namespace app\\controller\\api;
 
 use app\\exception\\ApiException;
 use app\\service\\OperationLogger;
+use app\\service\\ProductCategoryService;
 use app\\validate\\ProductValidate;
 use think\\facade\\Db;
 
 class Product extends \\app\\BaseController
 {
+    private ProductCategoryService $categories;
+
+    public function __construct()
+    {
+        $this->categories = new ProductCategoryService();
+    }
+
     public function index()
     {
         \$data = \$this->paginate(Db::name('products')->whereNull('deleted_at')->order('id', 'desc'), 10);
         \$ids = array_values(array_unique(array_filter(array_column(\$data['list'], 'category_id'))));
-        \$names = \$ids ? Db::name('product_categories')->whereIn('id', \$ids)->column('name', 'id') : [];
+        \$names = [];
+        if (\$ids) {
+            \$categories = Db::name('product_categories')->whereIn('id', \$ids)->field('id, name, path')->select()->toArray();
+            foreach (\$categories as \$category) {
+                \$path = trim((string) (\$category['path'] ?? ''));
+                \$names[(int) \$category['id']] = \$path !== '' ? \$path : (string) (\$category['name'] ?? '');
+            }
+        }
         foreach (\$data['list'] as &\$row) {
             \$row['category_name'] = \$names[\$row['category_id']] ?? (\$row['category'] ?? '');
         }
@@ -697,18 +713,28 @@ class Product extends \\app\\BaseController
         $data = request()->param();
         (new ProductValidate())->goCheck($data);
         $categoryId = (int) ($data['category_id'] ?? 0);
-        $categoryName = (string) Db::name('product_categories')->where('id', $categoryId)->whereNull('deleted_at')->value('name');
-        if ($categoryName === '') {
-            throw ApiException::param('请选择有效的产品分类');
+        if (!$this->categories->isSelectable($categoryId)) {
+            throw ApiException::param('请选择有效的叶子产品分类');
         }
+        $category = $this->categories->find($categoryId);
+        $categoryName = (string) ($category['name'] ?? '');
+        if ($categoryName === '') {
+            throw ApiException::param('请选择有效的叶子产品分类');
+        }
+        $ancestorIds = $this->categories->ancestorIds($categoryId);
+        $status = (string) ($data['status'] ?? 'on_sale');
         $id = Db::name('products')->insertGetId([
-            'name'       => (string) ($data['name'] ?? ''),
-            'category_id'=> $categoryId,
-            'category'   => $categoryName,
-            'summary'    => (string) ($data['summary'] ?? ''),
-            'content'    => (string) ($data['content'] ?? ''),
-            'status'     => (string) ($data['status'] ?? 'on_sale'),
-            'created_at' => date('Y-m-d H:i:s'),
+            'name'         => (string) ($data['name'] ?? ''),
+            'category_id'  => $categoryId,
+            'ancestor_ids' => $ancestorIds,
+            'category'     => $categoryName,
+            'summary'      => (string) ($data['summary'] ?? ''),
+            'content'      => (string) ($data['content'] ?? ''),
+            'cover_image'  => (string) ($data['cover_image'] ?? ''),
+            'featured'     => (int) ($data['featured'] ?? 0),
+            'status'       => $status,
+            'published_at' => $status === 'on_sale' ? date('Y-m-d H:i:s') : null,
+            'created_at'   => date('Y-m-d H:i:s'),
         ]);
         OperationLogger::log(request(), 'product.create', 'product', (int) $id, ['name' => (string) ($data['name'] ?? '')]);
         return json(['code' => 0, 'data' => ['id' => $id]]);
@@ -718,13 +744,32 @@ class Product extends \\app\\BaseController
     {
         $data = request()->param();
         (new ProductValidate())->goCheck($data);
+        $categoryId = (int) ($data['category_id'] ?? 0);
+        if (!$this->categories->isSelectable($categoryId)) {
+            throw ApiException::param('请选择有效的叶子产品分类');
+        }
+        $category = $this->categories->find($categoryId);
+        $categoryName = (string) ($category['name'] ?? '');
+        if ($categoryName === '') {
+            throw ApiException::param('请选择有效的叶子产品分类');
+        }
+        $existing = Db::name('products')->whereNull('deleted_at')->find((int) $id);
+        $status = (string) ($data['status'] ?? 'on_sale');
+        $publishedAt = $status === 'on_sale'
+            ? (($existing['published_at'] ?? null) ?: date('Y-m-d H:i:s'))
+            : null;
         Db::name('products')->where('id', (int) $id)->update([
-            'name'       => (string) ($data['name'] ?? ''),
-            'category'   => (string) ($data['category'] ?? ''),
-            'summary'    => (string) ($data['summary'] ?? ''),
-            'content'    => (string) ($data['content'] ?? ''),
-            'status'     => (string) ($data['status'] ?? 'on_sale'),
-            'updated_at' => date('Y-m-d H:i:s'),
+            'name'         => (string) ($data['name'] ?? ''),
+            'category_id'  => $categoryId,
+            'ancestor_ids' => $this->categories->ancestorIds($categoryId),
+            'category'     => $categoryName,
+            'summary'      => (string) ($data['summary'] ?? ''),
+            'content'      => (string) ($data['content'] ?? ''),
+            'cover_image'  => (string) ($data['cover_image'] ?? ''),
+            'featured'     => (int) ($data['featured'] ?? 0),
+            'status'       => $status,
+            'published_at' => $publishedAt,
+            'updated_at'   => date('Y-m-d H:i:s'),
         ]);
         OperationLogger::log(request(), 'product.update', 'product', (int) $id, ['name' => (string) ($data['name'] ?? '')]);
         return json(['code' => 0, 'message' => 'ok']);
@@ -1740,7 +1785,7 @@ const CORPORATE_PRODUCT_FORM = `<template>
       <el-form-item label="名称"><el-input v-model="form.name" maxlength="200" show-word-limit /></el-form-item>
       <el-form-item label="分类">
         <el-select v-model="form.category_id" class="ctrl" placeholder="请选择产品分类" filterable>
-          <el-option v-for="item in categoryOptions" :key="item.id" :label="item.name" :value="Number(item.id)" />
+          <el-option v-for="item in categoryOptions" :key="item.id" :label="item.path || item.name" :value="Number(item.id)" />
         </el-select>
       </el-form-item>
       <el-form-item label="摘要"><el-input v-model="form.summary" type="textarea" :rows="3" maxlength="500" show-word-limit /></el-form-item>
@@ -1956,7 +2001,7 @@ const CORPORATE_PRODUCTS_INDEX = `<template>
   <PageContainer title="产品管理" description="管理上架产品">
     <template #search>
       <el-select v-model="filters.category_id" class="ctrl" placeholder="全部分类" clearable @change="search">
-        <el-option v-for="item in categoryOptions" :key="item.id" :label="item.name" :value="Number(item.id)" />
+        <el-option v-for="item in categoryOptions" :key="item.id" :label="item.path || item.name" :value="Number(item.id)" />
       </el-select>
       <el-input v-model="filters.keyword" class="ctrl" placeholder="搜索产品名称" clearable @keyup.enter="search" />
       <el-button @click="search">查询</el-button>
@@ -2310,6 +2355,9 @@ CREATE TABLE IF NOT EXISTS \`yc_news\` (
 
 CREATE TABLE IF NOT EXISTS \`yc_product_categories\` (
   \`id\` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  \`parent_id\` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  \`level\` TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  \`path\` VARCHAR(500) NOT NULL DEFAULT '',
   \`name\` VARCHAR(100) NOT NULL,
   \`sort\` INT NOT NULL DEFAULT 0,
   \`status\` VARCHAR(20) NOT NULL DEFAULT 'enabled',
@@ -2318,7 +2366,8 @@ CREATE TABLE IF NOT EXISTS \`yc_product_categories\` (
   \`deleted_at\` DATETIME DEFAULT NULL,
   PRIMARY KEY (\`id\`),
   UNIQUE KEY \`uk_product_category_name\` (\`name\`, \`deleted_at\`),
-  KEY \`idx_product_category_status\` (\`status\`, \`sort\`)
+  KEY \`idx_product_category_status\` (\`status\`, \`sort\`),
+  KEY \`idx_product_categories_parent\` (\`parent_id\`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS \`yc_products\` (
@@ -2326,6 +2375,7 @@ CREATE TABLE IF NOT EXISTS \`yc_products\` (
   \`name\` VARCHAR(200) NOT NULL,
   \`category\` VARCHAR(50) DEFAULT NULL,
   \`category_id\` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  \`ancestor_ids\` VARCHAR(500) NOT NULL DEFAULT '',
   \`summary\` VARCHAR(500) DEFAULT NULL,
   \`content\` TEXT,
   \`cover_image\` VARCHAR(255) DEFAULT NULL,
@@ -2337,6 +2387,7 @@ CREATE TABLE IF NOT EXISTS \`yc_products\` (
   \`deleted_at\` DATETIME DEFAULT NULL,
   PRIMARY KEY (\`id\`),
   KEY \`idx_products_category\` (\`category_id\`),
+  KEY \`idx_products_ancestors\` (\`ancestor_ids\`),
   KEY \`idx_products_status\` (\`status\`),
   KEY \`idx_products_featured\` (\`featured\`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -3308,6 +3359,7 @@ export function injectSkeleton(files, options = {}) {
     ['app/validate/ProductCategoryValidate.php', CORPORATE_PRODUCT_CATEGORY_VALIDATE],
     ['app/controller/api/ProductCategory.php', CORPORATE_PRODUCT_CATEGORY_CONTROLLER],
     ['database/migrations/006_product_categories.sql', CORPORATE_PRODUCT_CATEGORY_MIGRATION],
+    ['database/migrations/007_product_category_tree.sql', CORPORATE_PRODUCT_CATEGORY_TREE_MIGRATION],
     ['resources/admin/src/api/product-category.api.js', CORPORATE_PRODUCT_CATEGORY_API],
     ['resources/admin/src/views/product-categories/index.vue', CORPORATE_PRODUCT_CATEGORY_VIEW],
     ['app/controller/api/CaseController.php', CORPORATE_CASE_CONTROLLER],
@@ -3385,6 +3437,10 @@ const REQUIRED_FILES = [
   'route/app.php',
   'app/middleware.php',
   'public/static/site.css',
+  'database/migrations/006_product_categories.sql',
+  'database/migrations/007_product_category_tree.sql',
+  'app/service/ProductCategoryService.php',
+  'resources/admin/src/views/product-categories/index.vue',
   'resources/admin/index.html',
   'resources/admin/vite.config.js',
   'resources/admin/package.json'

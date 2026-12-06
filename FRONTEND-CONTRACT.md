@@ -4,7 +4,7 @@
 **状态**：生效中（生成器与 CodeBuddy 共同遵守）
 **来源**：[dev_log.md](dev_log.md) §19.21（用户管理表格空白）· [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md) · 全量前端对比（41 文件）
 **纪律**：[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) §4.6（契约优先）
-**最新交接**：[HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md](HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md)（五栏目、系统设置与仪表盘系统信息基线）
+**最新交接**：[HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md](HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md)（产品分类三级树闭环；五栏目、系统设置与仪表盘系统信息基线为历史基线）
 
 > **一句话原则**：契约里有的，照抄，不许自己造；契约里没有的，才准写新代码，写完要把新模式补回契约。
 
@@ -341,6 +341,8 @@ PageContainer(title="页面标题" description="可选描述")
 
 **所有新项目强制栏目（2026-12-03 用户决策，2026-12-05 升级）**：新闻分类、新闻管理、文件管理、日志管理、系统设置都是所有生成项目的后台基线；其中新闻分类、新闻管理、产品分类、产品管理、案例管理等内容型模块在侧栏统一归入“内容管理”一级栏目（子项），路由路径与 API 路径保持不变，通过 `meta.group = '内容管理'` 聚合。产品分类必须有独立 CRUD，产品新增/编辑的分类下拉只读取 `yc_product_categories` 启用项，禁止手填文本或复用新闻分类。内核骨架必须无条件注入对应控制器、服务、迁移、API、页面、路由与菜单，侧栏必须支持 `el-sub-menu` 分组渲染。任何 preset 不得移除这些能力，只允许在包层做增强覆盖。生成结构校验必须把这些栏目关键文件列为必需文件，并校验分组标记存在。
 
+**产品分类树（2026-12-05 新增）**：产品分类固定最多三级，只允许产品挂启用叶子分类；`yc_product_categories` 必须提供 `parent_id` / `level` / `path`，`yc_products` 必须提供 `category_id` 与 `ancestor_ids`。分类列表展示层级与完整路径，父级选择必须排除自身和后代，后端必须阻止父级成环、三级以上新增、删除仍有子分类的分类。迁移必须新增 `007_product_category_tree.sql`，禁止修改已应用的 `006_product_categories.sql`。
+
 **日志管理契约（2026-12-03）**：后台必须提供 `/logs` 菜单与 `GET /api/admin/logs` 接口，读取 `yc_operation_logs`；页面至少支持关键词、动作、管理员、日期范围筛选和分页，展示操作人、动作、对象、摘要、IP、时间。摘要由 `detail` JSON 安全序列化，必须兼容嵌套数组，禁止把数组当字符串导致 500。关键新增/编辑/删除/上传操作必须通过统一 `OperationLogger::log()` 写入日志；日志表必须有 `deleted_at`，并提供 `log:cleanup` 清理命令。
 
 **系统设置契约（2026-12-03 用户决策）**：后台必须提供 `/system-settings` 菜单与 `/api/admin/system-settings` 接口，使用 `yc_settings` 的三个 JSON 键：`system.upload.global`（总开关、全局单文件上限、单次数量、hash 去重）、`system.upload.categories`（四类资源的启用状态、允许格式、分类大小）、`system.maintenance`（日志保留天数、是否记录系统设置变更）。前端文件管理页和 `FilePicker` 必须从 `GET /api/admin/files/categories` 读取启用分类与 `accept`，不得硬编码；选中文件后必须在界面显示待上传项（文件名/大小/分类上限）并按分类配置即时校验格式与大小，校验失败不得发起上传请求；后端 `FileService` 必须按同一配置校验上传总开关、分类启用、扩展名白名单、精确 MIME、分类/全局大小取小值和 hash 去重。`log:cleanup` 必须读取 `system.maintenance.log_retention_days`，系统设置保存是否写操作日志由 `log_settings_changes` 控制。
@@ -352,4 +354,4 @@ PageContainer(title="页面标题" description="可选描述")
 - [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — §4.6 契约优先纪律、§4.9 跨文件契约自检（后端/工具链 7 类规则）
 - [HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md](HINDSIGHT-ARCHIVE-2026-12-01-USERS-TABLE-FIX.md) — 违反契约的真实案例
 - [NEW-SESSION-PROMPT.md](NEW-SESSION-PROMPT.md) — 新会话必须先读契约
-- [HANDOFF-2026-12-03-RUNTIME-CLOSED.md](HANDOFF-2026-12-03-RUNTIME-CLOSED.md) — 当前主交接（§5.2 公开站视觉契约来源）
+- [HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md](HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md) — 当前主交接（产品分类树与后续基线来源；公开站视觉契约来源见历史基线 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md` §5.2）

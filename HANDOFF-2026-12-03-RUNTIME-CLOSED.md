@@ -1,6 +1,6 @@
 # 交接：企业官网运行期闭环与文档归档（2026-12-03）
 
-**适用**：**历史基线**，不再作为最新主入口。最新交接见 [HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md](HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md)（五栏目、系统设置、仪表盘系统信息闭环）。
+**适用**：**历史基线**，不再作为最新主入口。最新交接见 [HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md](HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md)（产品分类三级树闭环）；`HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md` 为五栏目、系统设置、仪表盘系统信息闭环阶段的历史基线。
 **性质**：接续层文档（历史）。回答"当时到哪了、验证了什么"。
 **历史基线**：[HANDOFF-2026-12-03-CORPORATE-COMPLETE.md](HANDOFF-2026-12-03-CORPORATE-COMPLETE.md)（企业官网 preset 补全闭环、MCP 平替、状态回写）。
 **本阶段复盘**：[HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md](HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md)（运行期缺陷根因、决策、文件清单）。
@@ -15,7 +15,7 @@
 ```text
 先读以下五份文档，读完再动手：
 范围纪律：只按最小必要区段读——HANDOFF §一/§二/§三/§五/§六，纪律 §4.6/§4.7/§4.8/§4.9/§7.7，契约 §5.1/§5.2/§8.3，参考 §1–§3；dev_log.md / project_steps.md 只按 §号定位对应段落，不要全文读取；确需全文先说明并获授权。
-1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-03-RUNTIME-CLOSED.md（最新交接，主入口）
+1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-03-RUNTIME-CLOSED.md（历史基线；最新主入口为 HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md）
 2. D:\software\vibe-fullstack-agent\HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md（12-03 运行期复盘）
 3. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（纪律总纲，重点 §4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考、§7.7 get_routes 平替）
 4. D:\software\vibe-fullstack-agent\FRONTEND-CONTRACT.md（前端统一契约——写前端代码前必读，契约里有的照抄不许自造）
@@ -129,7 +129,7 @@ node scripts/validate-project.js D:\software\corporate-site-full --preset corpor
 
 | 用途 | 文档 |
 |---|---|
-| **当前主入口** | 本文 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md` |
+| **当前主入口** | [HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md](HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md)（本文为历史基线） |
 | **本阶段复盘** | [HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md](HINDSIGHT-ARCHIVE-2026-12-03-CORPORATE-RUNTIME.md) |
 | **历史基线（preset 闭环）** | [HANDOFF-2026-12-03-CORPORATE-COMPLETE.md](HANDOFF-2026-12-03-CORPORATE-COMPLETE.md) |
 | **历史基线（闸门闭环）** | [HANDOFF-2026-12-02-GATES-CLOSED.md](HANDOFF-2026-12-02-GATES-CLOSED.md) |

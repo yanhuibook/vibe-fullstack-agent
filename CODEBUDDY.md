@@ -8,7 +8,7 @@
 
 ## 一、必读文档（按此顺序）
 
-1. [HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md](HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md) — **当前主入口交接**：五栏目、系统设置、仪表盘系统信息、验收命令与未闭环项；旧 `HANDOFF-2026-12-03-RUNTIME-CLOSED.md` 降为历史基线
+1. [HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md](HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md) — **当前主入口交接**：产品分类三级树、007 迁移、接口与浏览器验收、验收命令与未闭环项；旧 `HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md` 降为历史基线
 2. [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — 纪律总纲：§4.6 契约优先、§4.7 地基优先、§4.8 自有基线/本地资料优先、开源仅未知方向兜底、§4.9 跨文件自检、§4.10 生成结果固化、§4.11 受边界约束的复用、§4.12 模块完整度规划
 3. [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) — 前端统一契约：**写前端代码前必读**
 4. [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md) · [REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md](REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md) · [REFERENCE-vue3-element-admin-raw.scss](REFERENCE-vue3-element-admin-raw.scss) — 界面/样式问题**先复用自有已验证基线，再读本地参考**；两者都没有且方向未知才爬，爬完落盘并固化
@@ -47,12 +47,12 @@
 
 ```powershell
 cd D:\software\vibe-fullstack-agent
-node --test test/*.test.js                                            # 期望 126/126
-node scripts/validate-contract.js D:\software\yun_cang\resources\admin\src  # 期望退出码 0
-cd D:\software\yun_cang\resources\admin; npm run build               # 期望成功
+node --test test/*.test.js                                            # 期望 127/127
+node scripts/validate-contract.js D:\software\corporate-site-full\resources\admin\src  # 期望退出码 0
+cd D:\software\corporate-site-full\resources\admin; npm run build    # 期望成功
 ```
 
-当前基线（2026-12-03 复核）：全量测试 127/127 通过（含跨文件自检 10 条、样式类名差集 1 条、RBAC 默认角色断言 1 条、文件管理媒体库专项 1 条、仪表盘统计卡片与系统信息专项 1 条、所有项目五栏目与仪表盘系统信息专项 1 条、企业官网日志管理专项 1 条、企业官网系统设置专项 1 条）；契约校验 41 文件通过、build 成功、lint 0。
+当前基线（2026-12-06 复核）：全量测试 127/127 通过（含跨文件自检 10 条、样式类名差集 1 条、RBAC 默认角色断言 1 条、文件管理媒体库专项 1 条、仪表盘统计卡片与系统信息专项 1 条、所有项目五栏目与仪表盘系统信息专项 1 条、企业官网日志管理专项 1 条、企业官网系统设置专项 1 条、产品分类树专项）；契约校验 43 文件通过、公共骨架 29 条一致、build 成功、lint 0。
 
 ---
 
@@ -61,4 +61,4 @@ cd D:\software\yun_cang\resources\admin; npm run build               # 期望成
 - 2026-12-01 preset P1–P4b 完成，96/96；用户管理 P0 #2 浏览器确认闭环。
 - 2026-12-02 前端地基完成：契约 + 6 处违规归零 + 界面产品化四步 + favicon 三层修复 + 输入 focus + 开源参考本地缓存。
 - TypeScript **仅规划未执行**（`PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md`），执行档①需用户授权装依赖。
-- 当前状态：P0 #1/#2 全部闭环，历史 P1 #4 `verify.ps1` 已落地并 6/6 PASS；未闭环见新主交接 §五：P1 #3 TS 档①（需授权装依赖）、P2 #8 工具仓库数据库文档整理（需定义范围）；P1 #5 生成后自检脚本已于 2026-12-03 完成（双入口共用纯函数，实例只读体检通过）。历史 P2 #6 `get_routes` 前缀缺陷已本地修复，企业官网建库与浏览器验收已关闭。
+- 当前状态：P0 #1/#2 全部闭环，历史 P1 #4 `verify.ps1` 已落地并 6/6 PASS；未闭环见新主交接 §七：P1 TS 档①（需授权装依赖）、P2 工具仓库数据库文档整理（需定义范围）；P1 #5 生成后自检脚本已于 2026-12-03 完成。2026-12-06 产品分类三级树已闭环（007 迁移、契约 43 文件、浏览器验收通过、冒烟数据清理）；历史 P2 #6 `get_routes` 前缀缺陷已本地修复，企业官网建库与浏览器验收已关闭。
