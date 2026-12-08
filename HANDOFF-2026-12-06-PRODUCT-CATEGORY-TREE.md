@@ -2,7 +2,7 @@
 
 **适用**：**当前主入口**。读完本文即可接手后续工作；旧 `HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md` 已降为历史基线。
 **性质**：接续层文档。回答“现在到哪了、不要再做什么、下一步怎么验收”。
-**流水**：[dev_log.md](dev_log.md) §19.69–§19.71
+**流水**：[dev_log.md](dev_log.md) §19.69–§19.74
 **复盘**：[HINDSIGHT-ARCHIVE-2026-12-06-PRODUCT-CATEGORY-TREE.md](HINDSIGHT-ARCHIVE-2026-12-06-PRODUCT-CATEGORY-TREE.md)
 **纪律**：[AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md)
 **契约**：[FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md)
@@ -12,12 +12,15 @@
 ## 一、新会话开场白（直接复制）
 
 ```text
-先读以下五份文档，读完再动手；只按最小必要区段读，不要全文通读：
-1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md（最新交接，主入口）
-2. D:\software\vibe-fullstack-agent\HINDSIGHT-ARCHIVE-2026-12-06-PRODUCT-CATEGORY-TREE.md（12-06 产品分类三级树复盘）
-3. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（重点：契约优先、地基优先、生成结果固化、受边界约束复用、内容管理、迁移可移植性）
-4. D:\software\vibe-fullstack-agent\FRONTEND-CONTRACT.md（写前端代码前必读）
-5. dev_log.md 只按 §19.69–§19.71 定位，不要全文读取
+先读以下六份文档，读完再动手；只按最小必要区段读，不要全文通读：
+开局底座与投喂纪律：`PROJECT-CONSTITUTION.md`（目录/技术栈/命名/命令/禁区，并含 §七 开源参考摘要、§八 重复模式台账）→ `CODEBASE-MAP.md`（落点，命中即动手、禁止全仓扫描，§4.16）→ 参考开源只读宪法 §七，分层投喂、**「整仓参考」指令不照做**（§4.17）→ 同一需求第 3 次起走宪法 §八 已登记资产（§4.18）。
+1. D:\software\vibe-fullstack-agent\PROJECT-CONSTITUTION.md（项目宪法，唯一必读底座）
+2. D:\software\vibe-fullstack-agent\CODEBASE-MAP.md（代码落点地图）
+3. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md（最新交接，主入口）
+4. D:\software\vibe-fullstack-agent\HINDSIGHT-ARCHIVE-2026-12-06-PRODUCT-CATEGORY-TREE.md（12-06 产品分类三级树复盘）
+5. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（重点：契约优先、地基优先、生成结果固化、受边界约束复用、内容管理、迁移可移植性、§4.16–§4.18）
+6. D:\software\vibe-fullstack-agent\FRONTEND-CONTRACT.md（写前端代码前必读）
+补充：dev_log.md 只按 §19.69–§19.74 定位，不要全文读取。
 
 确认以下事实，不要重做：
 - 产品分类固定最多三级；产品只能挂启用叶子分类；分类列表和表单显示完整路径，产品保存写入 category_id / category / ancestor_ids。
@@ -26,7 +29,7 @@
 - 迁移只新增 007_product_category_tree.sql，006_product_categories.sql 未改；本地 007 已应用。
 - 生成器骨架、实例、契约、纪律、规则、测试、文档已同步；不要再为同一功能写第二套实现。
 - 搜索栏统一基线已闭环（2026-12-06）：所有带搜索的栏目以 `views/logs/index.vue` 为准，`#search` 内手写 `<el-form inline :model="filters">`、控件逐个包 `<el-form-item>`、「查询」/「搜索」按钮统一 `type="primary"` 蓝色、「重置」保持默认；纪律 §4.14、契约 §3.3、契约校验 C9 与 2 条测试均已固化，不要再重做或另写一套。
-- 当前测试基线 129/129，契约 43 个源文件通过，公共骨架 29 条一致，build 成功。
+- 当前测试基线 129/129，契约 44 个源文件通过（2026-12-07 用户确认），公共骨架 29 条一致，build 成功。
 - 冒烟数据已清理，分类只剩 数码 / 家电 / 百货，产品只剩原产品 aaaaaaa。
 
 当前环境：
@@ -45,7 +48,7 @@
 | 项目 | 状态 |
 |---|---|
 | 全量测试 | `node --test test/*.test.js` **129/129 fail=0** |
-| 契约校验 | 43 个前端源文件通过 |
+| 契约校验 | 44 个前端源文件通过 |
 | PHP 语法 | 产品分类/产品相关 PHP 文件 `php -l` 全部通过 |
 | 骨架语法 | `node --check src/skeleton.product-category.js`、`node --check test/p4b-corporate.test.js` 通过 |
 | 公共骨架 | `build-skeleton-public.js --check` 29 条逐字节一致 |
@@ -162,12 +165,13 @@ npm run build
 | P1 | 新环境迁移验证 | **已闭环**（2026-12-06）：全新空库全量迁移、007 sha1 一致、`applied.log` 含 007、复跑幂等、字段/索引齐备；见 §五 |
 | P1 | `FileService` dead code 清理 | **已闭环**（2026-12-06）：生成器骨架 + 实例删失效常量，测试断言改查 `SystemSettingsService` 并加防复活断言 |
 | P1 | 搜索栏统一基线 | **已闭环**（2026-12-06）：5 个搜索栏目全部照日志管理基线，查询按钮统一蓝色；纪律 §4.14 / 契约 §3.3 / C9 校验 / 2 条测试固化，测试 129/129 |
+| P1 | 用户中心与自助改密 | **已闭环**（2026-12-06）：`/admin/profile` 页面 + `POST /api/admin/profile/password`，与管理员重置他人密码并存；Session 取当前用户、旧密码校验、日志不记密码；纪律 §4.15 / 契约 §5.2+§8.5 / C10 / 测试断言固化 |
 | P1 | 生成后自检脚本 | **已闭环**：2026-12-03 已落地 `scripts/validate-project.js` + `src/cross-file-checks.js` + `src/init.js` 写盘前拦截，纪律 §4.9 与测试覆盖，不要重做 |
 | P1 | TypeScript 方案 | 历史项，仅规划未执行；执行档①需明确授权装依赖 |
-| P2 | 工具仓库数据库文档整理 | 历史项，需先定义范围 |
+| P2 | 工具仓库数据库文档整理 | **已闭环**（2026-12-07）：范围定为「只整理工具仓库规范性描述、历史文档旧口径保留」；`PROJECT-CONSTITUTION.md` §九 为唯一索引，契约 §5.2 两处「10 表」按实例 `schema.sql` 更正为 13 表；实例 schema/迁移只读核对未改 |
 | 提示 | `agent-browser` CLI | 当前环境不可用；本轮用 IDE 内置浏览器验收，未安装依赖 |
 
-剩余未闭环项只有 P1 TypeScript 方案（需授权装依赖）与 P2 工具仓库数据库文档整理（需定义范围）。
+剩余未闭环项只有 P1 TypeScript 方案（用户 2026-12-07 明确「先不做」；执行档①需授权装依赖）。
 
 ---
 

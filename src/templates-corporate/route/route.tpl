@@ -42,6 +42,7 @@ Route::get('api/admin/csrf', [Auth::class, 'csrf']);
 // 后台 API：数组可调用式 + 鉴权中间件 + completeMatch 防止子路径被前缀吞掉
 Route::group('api/admin', function () {
     Route::get('me', [Auth::class, 'me']);
+    Route::post('profile/password', [Auth::class, 'changePassword']);
 
     Route::get('dashboard', [Dashboard::class, 'index']);
 

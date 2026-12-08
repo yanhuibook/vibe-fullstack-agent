@@ -1632,3 +1632,31 @@ v0.9（MCP 落地：D4 部分实施）
 - 浏览器实测：IDE 内置浏览器逐个打开 `/admin/products`、`/admin/files`、`/admin/product-categories`、`/admin/news`、`/admin/logs`，均为 `hasInlineForm: true`，`itemCount` 3/3/3/2/5，项间距 `20px`、`rowGap: "12px"`，`primaryButtons: ["查询"]`；日志管理 5 项换行成两行，`-600` 为 flex wrap 所致非缺陷。
 - 边界：`src/templates-corporate/view/profile.json` 的新闻搜索本就合规；`src/templates/view/profile.json`（云仓/旧 preset）的 `<div><h2>` 骨架属存量边界差异，按纪律 §4.14.6 只报告不在本轮重构；`skeleton.corporate.js` 的 users/cases/categories `#search` 只有「新增」按钮，不算搜索栏。IDE Web Error 的 `getBoundingClientRect` 报错用户已明确"那就不改它"，本轮不处理。
 - 未安装依赖、未生成凭据、未 git commit/push/reset。
+
+### 19.72 用户中心与自助改密（2026-12-06）
+
+- 用户指示（原文）："后台添加'用户中心'，特别是添加用户修改密码的地方，这些都可以参考之前找的github上的开源项目"。
+- 参考边界：按纪律 §4.8 先查自有骨架/契约与本地落盘的开源分析（`REFERENCE-2026-12-02-ADMIN-LAYOUT.md`、`REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md`、`REFERENCE-vue3-element-admin-raw.scss`）——只覆盖后台布局与登录页，没有用户中心/改密章节；方向不未知，故不现爬、不引入新依赖，直接用自有基线（PageContainer + 表单契约 §4 + request 封装）落地，与 vue3-element-admin 的"页面标题走路由 meta、分区壳、表单令牌"原则一致。
+- 三层同步：①生成器 `src/skeleton.corporate.js`（AuthService.changePassword、`POST profile/password` 路由、`/admin/profile` 路由、`profile: User` 图标、新增 `CORPORATE_PROFILE_VIEW` 并注入映射表）与 `templates-corporate` 的 api/controller/service/route 模板；②实例 `corporate-site-full`（AuthService/Auth/route/app.php、auth.api.js、router.js、menuIcons.js、新建 `views/profile/index.vue`）；③契约 `FRONTEND-CONTRACT.md` §5.2/§8.5、纪律 `AI-CODE-DISCIPLINE.md` §4.15、`scripts/validate-contract.js` C10、`test/p4b-corporate.test.js` 与 `test/skeleton.test.js` 断言。
+- 安全边界：身份只取 Session `admin_id`，禁止前端传目标 id；旧密码 `password_verify`、新密码 ≥10 位、两次一致、不得与旧密码相同，`password_hash` 写回；控制器方法标 `@auth false`（已登录即可改自己密码，不要求 RBAC 节点），仍经 AdminAuth 的登录与 CSRF；`OperationLogger::log()` 记 `user.password.change`，detail 只含账号 id，不记密码。
+- 与既有能力边界：用户中心 `/admin/profile` 自助改密与用户管理 `/admin/users` 管理员重置他人密码并存，禁止合并或互相替代；模板层 AuthService（数组返回）与实例（ApiException）风格差异属既存分叉，本轮只各自加能力不顺手重构。
+- 测试：全量 `node --test test/*.test.js` 129/129 fail=0（新增断言覆盖骨架/模板/页面/路由/日志安全）；`validate-contract.js` C10 仅对声明 `changePassword` 的项目生效，企业官网 44 文件通过、云仓 26 文件存量只读核对通过，未误伤。
+- 边界：未安装依赖、未生成凭据、未 git commit/push/reset。
+
+### 19.73 调研结论落盘，禁止重复全仓扫描（2026-12-06）
+
+- 用户批评（原文）："之前的'搜索'和'用户中心'让你参考一下之前提到的github上的开源项目，你就花了上千万的token，关键是这些知识你也没沉淀，下次如果用到还要再花费这么多，这太离谱了"。
+- 根因：两轮任务各派 3 个只读 agent 全仓扫描骨架/模板/REFERENCE/实例，查到「骨架常量→生成路径映射、开源资料覆盖/未覆盖清单、Session+password_hash+@auth false 认证事实、三层落点」后，结论只留在对话与单次任务纪律里，没有形成下个会话能直接读的一页纸；下次必然重复扫描。
+- 处置：新增 `CODEBASE-MAP.md` 作为唯一落点索引（三层同步精确位置 + 改一个后台功能的落点清单 + 开源参考已核查的「未覆盖 0 命中」结论 + 认证/密码/日志事实 + 既有分叉 + 验收命令/基线 + 常见坑）；纪律新增 §4.16「调研结论必须落盘，禁止重复全仓扫描」；`CODEBUDDY.md` 必读清单置顶、`NEW-SESSION-PROMPT.md` 复制区改六份、主 HANDOFF §一 开场白改六份并置顶地图。
+- 关键约定：**「查过且没有」本身就是要沉淀的知识**（如开源资料里没有 Profile/改密/搜索栏按钮配色章节，已确认 0 命中），写进地图后下次不得再查；命中落点直接动手，只有地图标注「未覆盖」才做定向调研且必须当次回写。
+- 边界：本次为纯文档沉淀，未改业务代码、未新增依赖、未生成凭据、未 git commit/push/reset；测试基线与契约扫描数字未变。
+
+### 19.74 中间产物落盘 / 分层投喂 / 项目宪法 / 重复沉淀（2026-12-06）
+
+- 用户指示（原文要点）：①让中间产物落盘，下次调研开源项目先只要一份技术摘要（模块划分、关键实现两三百行、踩过的坑、许可证风险），以后直接喂摘要不再喂仓库；②分层投喂（目录和函数索引 → 目标模块 → 具体片段），把「整仓参考」类指令直接禁掉；③建项目宪法，用 AGENTS.md 或其他 markdown 固化目录/技术栈/命名/常用命令/禁区，让 AI 开局就有底座；④重复两次就沉淀，同一需求第 3 次走模板/脚本/skill。
+- 决策：不用 `AGENTS.md`——`CODEBUDDY.md:5` 与 §19.33 已查证 CodeBuddy 用 `CODEBUDDY.md` + `.codebuddy/rules/`，另建会形成第二套权威；改以 `PROJECT-CONSTITUTION.md` 作宪法，并由自动加载入口与 `alwaysApply` 规则指向。
+- 新增：`REFERENCE-OPENSOURCE-DIGEST.md`（唯一投喂入口：模块划分 / 关键实现 / 本项目落地映射 / 10 条坑 / MIT 许可证与分发风险 / 已确认未覆盖 / 下次产出模板）、`PROJECT-CONSTITUTION.md`（目录、技术栈、命名、常用命令、禁区、开工检查单）、`REPETITION-REGISTRY.md`（10 类重复需求 → 现成资产 + 第 3 次执行模板 + 升级路径）。
+- 纪律：`AI-CODE-DISCIPLINE.md` 新增 §4.17（摘要先行、三层投喂、整仓参考禁令、产出格式、许可证必写）与 §4.18（台账、第 3 次规则、按意图判重、升级路径、回写义务）。`.codebuddy/rules/vibe-fullstack-agent-core.md` 新增规则 9/10/11（alwaysApply，每次会话自动生效），`CODEBUDDY.md` 必读清单与最高优先级摘要同步，`NEW-SESSION-PROMPT.md` 与 HANDOFF §一 开场白改八份并写明投喂纪律，`CODEBASE-MAP.md` §三 指向新摘要。
+- 机器校验：`test/skeleton.test.js` 断言宪法/摘要/台账的必填章节、纪律 §4.17/§4.18 与「整仓参考」禁令、三个必读入口互相登记，防止资产被删或走样。
+- 取料边界：本轮只读两份已浓缩分析文档（143 + 93 行）取摘要素材，**未爬 CDN、未读 1523 行 raw 原文、未派 agent 全仓扫描**；纯文档改动，未改业务代码。
+- 未安装依赖、未生成凭据、未 git commit/push/reset。

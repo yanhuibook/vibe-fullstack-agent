@@ -190,6 +190,9 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   assert.ok(auth.includes('RuleNode::isExempt'));
   assert.ok(bootstrap.includes('roleIdByCode(PermissionService::SUPER_ROLE)'), '引导应绑定管理员角色');
   assert.ok(service.includes('roleIds($adminId) === []'), '首次登录应检测无角色管理员');
+  assert.ok(service.includes('function changePassword('), 'AuthService 应有自助改密方法');
+  assert.ok(service.includes("Session::get('admin_id'") && service.includes('password_verify($old'), '自助改密必须从 Session 取当前用户并校验旧密码');
+  assert.ok(service.includes("user.password.change") && !service.includes("'old_password' =>"), '改密日志不得记录密码');
   assert.ok(service.includes('bindRole($adminId, $roleId)'), '首次登录应自动绑定管理员角色');
   assert.ok(service.includes("'csrf_token' => $csrf"), 'me() 必须返回 csrf_token 供路由守卫同步');
   assert.ok(consolePhp.includes('rule:scan') && consolePhp.includes('rule:grant'));
@@ -216,6 +219,7 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   assert.ok(menuIcons.includes('files: FolderOpened'), '图标兜底必须为文件管理提供可见图标');
   assert.ok(menuIcons.includes('logs: Tickets'), '图标兜底必须为日志管理提供可见图标');
   assert.ok(menuIcons.includes("'system-settings': Setting"), '图标兜底必须为系统设置提供可见图标');
+  assert.ok(menuIcons.includes('profile: User'), '菜单图标应注册 profile（用户中心）');
   assert.ok(layout.includes('.admin-menu .el-menu-item .el-icon svg'), '菜单图标必须有尺寸与显示兜底样式');
   assert.ok(layout.includes('el-sub-menu') && layout.includes('child.meta?.group'), '侧栏必须按 meta.group 渲染内容管理子菜单');
   const corporateRouter = byPath.get('resources/admin/src/router.js');
@@ -255,6 +259,14 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   assert.ok(usersApi.includes('updateUser') && usersApi.includes('resetPassword'));
   const usersView = byPath.get('resources/admin/src/views/users/index.vue');
   assert.ok(usersView.includes('编辑') && usersView.includes('重置密码') && usersView.includes('删除'));
+
+  // 用户中心自助改密（纪律 §4.15）：与管理员重置他人密码并存，不得互相替代。
+  assert.ok(routePhp.includes("Route::post('profile/password'"), '应注册自助改密路由 api/admin/profile/password');
+  assert.ok(routerJs.includes("path: 'profile'") && routerJs.includes("title: '用户中心'"), '应有用户中心路由与菜单标题');
+  assert.ok(byPath.has('resources/admin/src/views/profile/index.vue'), '应有用户中心页面');
+  const profileView = byPath.get('resources/admin/src/views/profile/index.vue');
+  assert.ok(profileView.includes('PageContainer') && profileView.includes('el-form') && profileView.includes('form-narrow') && profileView.includes('class="ctrl"'), '用户中心表单必须走契约 §4');
+  assert.ok(profileView.includes('changePassword') && !profileView.includes("fetch('"), '用户中心提交必须走 auth.api.js，不得裸 fetch');
   const newsForm = byPath.get('resources/admin/src/views/news/form.vue');
   assert.ok(newsForm.includes('category_id') && newsForm.includes('listCategories'), '新闻独立表单应有真实分类下拉');
 
@@ -462,6 +474,15 @@ test('企业官网 7 模块模板全部固化且无占位符残留', async () =>
   const loginIndex = route.content.indexOf('api/admin/login');
   const groupIndex = route.content.indexOf("Route::group('api/admin'");
   assert.ok(loginIndex >= 0 && loginIndex < groupIndex, '登录路由必须在鉴权组之前');
+
+  // 用户中心自助改密（纪律 §4.15）：模板层必须自带，新项目不能只生成路由/API 而没有能力。
+  assert.match(route.content, /profile\/password/, '模板路由必须含自助改密路由');
+  const templateAuthService = result.files.find((file) => file.path === 'app/service/AuthService.php');
+  assert.ok(templateAuthService && templateAuthService.content.includes('function changePassword('), '模板 AuthService 必须含自助改密方法');
+  const templateAuthApi = result.files.find((file) => file.path === 'resources/admin/src/api/auth.api.js');
+  assert.ok(templateAuthApi && templateAuthApi.content.includes('changePassword'), '模板 auth.api.js 必须含 changePassword');
+  const templateAuthController = result.files.find((file) => file.path === 'app/controller/api/Auth.php');
+  assert.ok(templateAuthController && templateAuthController.content.includes('@auth false') && templateAuthController.content.includes('function changePassword('), '模板 Auth 控制器必须含 @auth false 的改密方法');
 });
 
 test('企业官网提示词不含云仓库存邮件内容', async () => {

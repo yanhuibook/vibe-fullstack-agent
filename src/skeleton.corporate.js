@@ -349,6 +349,33 @@ class AuthService extends BaseService
         }
         return ['code' => 0, 'data' => ['id' => $admin['id'], 'username' => $admin['username'], 'csrf_token' => $csrf]];
     }
+
+    public static function changePassword($data)
+    {
+        $id = (int) \\think\\facade\\Session::get('admin_id', 0);
+        $admin = $id ? Admin::find($id) : null;
+        if (!$admin) {
+            return ['code' => 1, 'message' => '未登录'];
+        }
+        $old = (string) ($data['old_password'] ?? '');
+        $new = (string) ($data['new_password'] ?? '');
+        $confirm = (string) ($data['confirm_password'] ?? '');
+        if (!password_verify($old, (string) $admin['password_hash'])) {
+            return ['code' => 1, 'message' => '当前密码不正确'];
+        }
+        if (strlen($new) < 10) {
+            return ['code' => 1, 'message' => '新密码至少 10 位'];
+        }
+        if ($new !== $confirm) {
+            return ['code' => 1, 'message' => '两次输入的新密码不一致'];
+        }
+        if (password_verify($new, (string) $admin['password_hash'])) {
+            return ['code' => 1, 'message' => '新密码不能与当前密码相同'];
+        }
+        $admin->save(['password_hash' => password_hash($new, PASSWORD_DEFAULT), 'updated_at' => date('Y-m-d H:i:s')]);
+        OperationLogger::log(request(), 'user.password.change', 'admin', $id, ['id' => $id]);
+        return ['code' => 0, 'message' => '密码已修改'];
+    }
 }
 `;
 
@@ -1112,6 +1139,7 @@ Route::get('api/admin/csrf', [Auth::class, 'csrf']);
 
 Route::group('api/admin', function () {
     Route::get('me', [Auth::class, 'me']);
+    Route::post('profile/password', [Auth::class, 'changePassword']);
     Route::get('dashboard', [Dashboard::class, 'index']);
 
     Route::get('news', [ApiNews::class, 'index']);
@@ -1195,6 +1223,7 @@ const routes = [
       { path: 'settings', component: () => import('./views/settings/index.vue'), meta: { title: '站点设置', icon: Tools } },
       { path: 'system-settings', component: () => import('./views/system-settings/index.vue'), meta: { title: '系统设置', icon: Setting } },
       { path: 'users', component: () => import('./views/users/index.vue'), meta: { title: '用户管理', icon: User } },
+      { path: 'profile', component: () => import('./views/profile/index.vue'), meta: { title: '用户中心', icon: User } },
       { path: 'logs', component: () => import('./views/logs/index.vue'), meta: { title: '日志管理', icon: Tickets } }
     ]
   }
@@ -1228,6 +1257,102 @@ export function createUser(data) { return request('post', '/api/admin/users', da
 export function updateUser(id, data) { return request('put', '/api/admin/users/' + id, data); }
 export function resetPassword(id, password) { return request('post', '/api/admin/users/' + id + '/password', { password }); }
 export function deleteUser(id) { return request('delete', '/api/admin/users/' + id); }
+`;
+
+/**
+ * 企业官网用户中心：当前登录用户查看自己的账号信息并自助修改密码。
+ * 页面标题由路由 meta.title 提供；表单走契约 §4（el-form + form-narrow + ctrl + 中文校验），提交走 auth.api.js。
+ */
+const CORPORATE_PROFILE_VIEW = `<template>
+  <PageContainer title="用户中心" description="查看当前账号并修改登录密码">
+    <div class="stack-gap">
+      <el-card shadow="never">
+        <template #header>账号信息</template>
+        <el-descriptions :column="1" border>
+          <el-descriptions-item label="用户 ID">{{ currentAdmin.id }}</el-descriptions-item>
+          <el-descriptions-item label="用户名">{{ currentAdmin.username }}</el-descriptions-item>
+        </el-descriptions>
+      </el-card>
+      <el-card shadow="never">
+        <template #header>修改密码</template>
+        <el-form ref="formRef" :model="form" :rules="rules" label-width="96px" class="form-narrow" @submit.prevent="submit">
+          <el-form-item label="当前密码" prop="old_password">
+            <el-input v-model="form.old_password" type="password" show-password class="ctrl" autocomplete="current-password" />
+          </el-form-item>
+          <el-form-item label="新密码" prop="new_password">
+            <el-input v-model="form.new_password" type="password" show-password class="ctrl" autocomplete="new-password" />
+          </el-form-item>
+          <el-form-item label="确认新密码" prop="confirm_password">
+            <el-input v-model="form.confirm_password" type="password" show-password class="ctrl" autocomplete="new-password" />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" :loading="saving" @click="submit">保存修改</el-button>
+            <el-button @click="reset">重置</el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+    </div>
+  </PageContainer>
+</template>
+
+<script setup>
+import { reactive, ref } from 'vue';
+import { ElMessage } from 'element-plus';
+import PageContainer from '../../components/PageContainer.vue';
+import { changePassword } from '../../api/auth.api';
+import { currentAdmin } from '../../utils/admin';
+
+const formRef = ref(null);
+const saving = ref(false);
+const form = reactive({ old_password: '', new_password: '', confirm_password: '' });
+
+const rules = {
+  old_password: [{ required: true, message: '请输入当前密码', trigger: 'blur' }],
+  new_password: [
+    { required: true, message: '请输入新密码', trigger: 'blur' },
+    { min: 10, message: '新密码至少 10 位', trigger: 'blur' }
+  ],
+  confirm_password: [
+    { required: true, message: '请再次输入新密码', trigger: 'blur' },
+    {
+      validator: (_rule, value, callback) => {
+        if (value !== form.new_password) {
+          callback(new Error('两次输入的新密码不一致'));
+        } else {
+          callback();
+        }
+      },
+      trigger: 'blur'
+    }
+  ]
+};
+
+async function submit() {
+  if (!formRef.value) return;
+  try {
+    await formRef.value.validate();
+  } catch {
+    return;
+  }
+  saving.value = true;
+  try {
+    await changePassword({ ...form });
+    ElMessage.success('密码已修改');
+    reset();
+  } catch (e) {
+    ElMessage.error(e?.message || '修改密码失败');
+  } finally {
+    saving.value = false;
+  }
+}
+
+function reset() {
+  form.old_password = '';
+  form.new_password = '';
+  form.confirm_password = '';
+  formRef.value?.clearValidate();
+}
+</script>
 `;
 
 const CORPORATE_USERS_VIEW = `<template>
@@ -1883,7 +2008,7 @@ async function save() {
 /** 菜单图标兜底：meta.icon 优先，路径映射其次，最后统一 Document。 */
 const CORPORATE_MENU_ICONS = `import { Odometer, Document, Files, FolderOpened, Goods, Picture, Setting, Tickets, Tools, User } from '@element-plus/icons-vue';
 
-const ICONS = { dashboard: Odometer, news: Document, categories: Files, 'product-categories': Files, products: Goods, cases: Picture, files: FolderOpened, settings: Tools, 'system-settings': Setting, users: User, logs: Tickets };
+const ICONS = { dashboard: Odometer, news: Document, categories: Files, 'product-categories': Files, products: Goods, cases: Picture, files: FolderOpened, settings: Tools, 'system-settings': Setting, users: User, profile: User, logs: Tickets };
 
 export function resolveMenuIcon(item) {
   const icon = item?.meta?.icon;
@@ -3383,6 +3508,7 @@ export function injectSkeleton(files, options = {}) {
     ['resources/admin/src/components/StatusTag.vue', CORPORATE_STATUS_TAG],
     ['resources/admin/src/api/users.api.js', CORPORATE_USERS_API],
     ['resources/admin/src/views/users/index.vue', CORPORATE_USERS_VIEW],
+    ['resources/admin/src/views/profile/index.vue', CORPORATE_PROFILE_VIEW],
     ['resources/admin/src/views/dashboard/index.vue', CORPORATE_DASHBOARD_VIEW],
     ['resources/admin/src/components/RichTextEditor.vue', CORPORATE_RICH_EDITOR],
     ['resources/admin/src/views/news/index.vue', CORPORATE_NEWS_INDEX],

@@ -2,16 +2,19 @@
 
 **适用**：`D:\software\vibe-fullstack-agent`（生成器）与 `D:\software\yun_cang`（生成项目）。
 **性质**：CodeBuddy 项目级入口。本文件只做"指路 + 最高优先级摘要"，权威细节在被引用的文档里，**不复制、不另立一套**（契约优先）。
-**官方约定**：CodeBuddy 使用 `CODEBUDDY.md` 与 `.codebuddy/rules/` 约束 AI，不是 `AGENT.md`。
+**开局底座**：`PROJECT-CONSTITUTION.md` 固化目录/技术栈/命名/常用命令/禁区；`.codebuddy/rules/vibe-fullstack-agent-core.md` 的 `alwaysApply` 规则每次会话自动加载，新会话不需要靠上下文重新教一遍。
+**官方约定**：CodeBuddy 使用 `CODEBUDDY.md` 与 `.codebuddy/rules/` 约束 AI，`AGENTS.md` 不是其约束入口；仓库根目录的薄 `AGENTS.md` 只含一行指路到本文件与 `PROJECT-CONSTITUTION.md`，供其他 AI 工具跨工具定位，不另立权威。
 
 ---
 
 ## 一、必读文档（按此顺序）
 
-1. [HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md](HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md) — **当前主入口交接**：产品分类三级树、007 迁移、接口与浏览器验收、验收命令与未闭环项；旧 `HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md` 降为历史基线
-2. [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — 纪律总纲：§4.6 契约优先、§4.7 地基优先、§4.8 自有基线/本地资料优先、开源仅未知方向兜底、§4.9 跨文件自检、§4.10 生成结果固化、§4.11 受边界约束的复用、§4.12 模块完整度规划
-3. [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) — 前端统一契约：**写前端代码前必读**
-4. [REFERENCE-2026-12-02-ADMIN-LAYOUT.md](REFERENCE-2026-12-02-ADMIN-LAYOUT.md) · [REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md](REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md) · [REFERENCE-vue3-element-admin-raw.scss](REFERENCE-vue3-element-admin-raw.scss) — 界面/样式问题**先复用自有已验证基线，再读本地参考**；两者都没有且方向未知才爬，爬完落盘并固化
+1. [PROJECT-CONSTITUTION.md](PROJECT-CONSTITUTION.md) — **开局第一份，唯一必读底座**：目录/技术栈/命名/常用命令/禁区/开工检查单，并含 §七 开源参考摘要、§八 重复模式台账、§九 生成物数据库事实索引（§七/§八 于 2026-12-07 由两份独立文档合并并入，§九 同日新增），每次接手先读
+2. [CODEBASE-MAP.md](CODEBASE-MAP.md) — **动手前必读**：代码落点地图（三层同步精确位置、骨架→生成路径映射、开源参考已核查结论、认证/密码/日志事实、既有分叉、验收命令）。**命中落点直接改，禁止再全仓扫描**（纪律 §4.16）
+3. [HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md](HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md) — **当前主入口交接**：产品分类三级树、007 迁移、接口与浏览器验收、验收命令与未闭环项；旧 `HANDOFF-2026-12-03-SYSTEM-CONSOLE-CLOSED.md` 降为历史基线
+4. [AI-CODE-DISCIPLINE.md](AI-CODE-DISCIPLINE.md) — 纪律总纲：§4.6 契约优先、§4.7 地基优先、§4.8 自有基线/本地资料优先、§4.9 跨文件自检、§4.10 生成结果固化、§4.11 受边界约束的复用、§4.12 模块完整度规划、§4.16 调研结论落盘、§4.17 分层投喂、§4.18 重复沉淀
+5. [FRONTEND-CONTRACT.md](FRONTEND-CONTRACT.md) — 前端统一契约：**写前端代码前必读**
+6. 本地参考原文（`REFERENCE-2026-12-02-ADMIN-LAYOUT.md` / `REFERENCE-vue3-element-admin-STYLE-ANALYSIS.md` / `REFERENCE-vue3-element-admin-raw.scss`）**已被宪法 §七 取代**：界面/样式问题先读 §七，摘要不足才按目录→模块→片段分层翻本地 clone；禁止整篇读 raw.scss
 
 人工复制版开场白见 [NEW-SESSION-PROMPT.md](NEW-SESSION-PROMPT.md)。
 
@@ -28,7 +31,10 @@
 7. **不重写、不扩面、不连试**：已有成果先保护，一次只做一件事，验收失败立刻停。
 8. **证据优先**：命令真跑了、输出真看了才能说"通过"；语法过 ≠ 可交付。
 9. **人做判断，AI 做执行**：核心契约、跨文件重构、决策取舍一律人做。
-10. **交接读取最小必要**：五份文档按区段读（HANDOFF §一/二/三/五/六、纪律 §4.6–§4.12/§7.7、契约 §5.1/§5.2/§8.3/§8.5）；`dev_log.md`/`project_steps.md` 只定位 §号段落，不整篇读，确需全文先获授权。
+10. **开局底座优先**：先读 `PROJECT-CONSTITUTION.md` + `CODEBASE-MAP.md`，命中落点直接动手，禁止重复全仓扫描；调研结论当次回写地图（纪律 §4.16）。
+11. **分层投喂，禁整仓参考**：参考开源只读 `PROJECT-CONSTITUTION.md` §七；按目录/函数索引 → 目标模块 → 具体片段三层取用；收到「参考整个仓库」类指令不照做，改为分层投喂并说明理由；不爬 CDN、不整篇读 raw 原文（纪律 §4.17）。
+12. **重复两次就沉淀**：查 `PROJECT-CONSTITUTION.md` §八，同一需求第 3 次起走模板/脚本/skill，不再重花一遍（纪律 §4.18）。
+13. **交接读取最小必要**：文档按区段读（HANDOFF §一/二/三/五/六、纪律 §4.6–§4.12/§4.16–§4.18/§7.7、契约 §5.1/§5.2/§8.3/§8.5）；`dev_log.md`/`project_steps.md` 只定位 §号段落，不整篇读，确需全文先获授权。
 
 ---
 
@@ -43,7 +49,9 @@
 
 ---
 
-## 四、验收命令（改完必跑）
+## 四、验收命令（按改动范围选跑）
+
+**范围规则（2026-12-07 用户确认）**：只有改动业务代码才跑本节全套命令并贴完整命令与关键输出；纯文档 / 规则改动按最小动作处理，只跑最小必要命令或只读回核对，不跑全套验收。前端 UI 改动另需浏览器实测（`127.0.0.1:8000`）。命令必须真跑、输出必须真看，验收失败立刻停，不连试三次、不自行换方案。
 
 ```powershell
 cd D:\software\vibe-fullstack-agent
@@ -52,7 +60,7 @@ node scripts/validate-contract.js D:\software\corporate-site-full\resources\admi
 cd D:\software\corporate-site-full\resources\admin; npm run build    # 期望成功
 ```
 
-当前基线（2026-12-06 复核）：全量测试 129/129 通过（含跨文件自检 10 条、样式类名差集 1 条、RBAC 默认角色断言 1 条、文件管理媒体库专项 1 条、仪表盘统计卡片与系统信息专项 1 条、所有项目五栏目与仪表盘系统信息专项 1 条、企业官网日志管理专项 1 条、企业官网系统设置专项 1 条、产品分类树专项、搜索栏统一基线专项 2 条）；契约校验 43 文件通过、公共骨架 29 条一致、build 成功、lint 0。
+当前基线（2026-12-06 复核）：全量测试 129/129 通过（含跨文件自检 10 条、样式类名差集 1 条、RBAC 默认角色断言 1 条、文件管理媒体库专项 1 条、仪表盘统计卡片与系统信息专项 1 条、所有项目五栏目与仪表盘系统信息专项 1 条、企业官网日志管理专项 1 条、企业官网系统设置专项 1 条、产品分类树专项、搜索栏统一基线专项 2 条）；契约校验 44 文件通过（2026-12-07 用户确认）、公共骨架 29 条一致、build 成功、lint 0。
 
 ---
 
@@ -61,4 +69,4 @@ cd D:\software\corporate-site-full\resources\admin; npm run build    # 期望成
 - 2026-12-01 preset P1–P4b 完成，96/96；用户管理 P0 #2 浏览器确认闭环。
 - 2026-12-02 前端地基完成：契约 + 6 处违规归零 + 界面产品化四步 + favicon 三层修复 + 输入 focus + 开源参考本地缓存。
 - TypeScript **仅规划未执行**（`PLAN-2026-12-02-INCREMENTAL-TYPESCRIPT.md`），执行档①需用户授权装依赖。
-- 当前状态：P0 #1/#2 全部闭环，历史 P1 #4 `verify.ps1` 已落地并 6/6 PASS；未闭环见新主交接 §七：P1 TS 档①（需授权装依赖）、P2 工具仓库数据库文档整理（需定义范围）；P1 #5 生成后自检脚本已于 2026-12-03 完成。2026-12-06 产品分类三级树已闭环（007 迁移、契约 43 文件、浏览器验收通过、冒烟数据清理）；历史 P2 #6 `get_routes` 前缀缺陷已本地修复，企业官网建库与浏览器验收已关闭。
+- 当前状态：P0 #1/#2 全部闭环，历史 P1 #4 `verify.ps1` 已落地并 6/6 PASS；P1 #5 生成后自检脚本已于 2026-12-03 完成。2026-12-06 产品分类三级树已闭环（007 迁移、契约 44 文件、浏览器验收通过、冒烟数据清理）；历史 P2 #6 `get_routes` 前缀缺陷已本地修复，企业官网建库与浏览器验收已关闭。2026-12-07 三项待决全部处理完（三份文档合并入宪法 §七/§八、验收策略改为按改动范围选跑、薄 `AGENTS.md` 已创建），P2 工具仓库数据库文档整理已闭环（宪法 §九 + 契约 13 表口径统一）；未闭环仅剩 P1 TS 档①（用户明确「先不做」，执行需授权装依赖），详见新主交接 §七。

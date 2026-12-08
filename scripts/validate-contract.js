@@ -155,6 +155,27 @@ for (const { file, text } of sources) {
   }
 }
 
+// ── C10 用户中心与自助改密（契约 §5.2 / §8.5 / 纪律 §4.15）─────────
+// 仅当项目声明了自助改密接口时检查，避免误伤没有该能力的存量 preset。
+const authApiSource = sources.find(({ file }) => rel(file) === 'api/auth.api.js');
+if (authApiSource && /changePassword/.test(authApiSource.text)) {
+  const profileSource = sources.find(({ file }) => rel(file) === 'views/profile/index.vue');
+  if (!profileSource) {
+    problems.push('C10 已声明 changePassword 但缺少 views/profile/index.vue 用户中心页面');
+  } else {
+    const text = profileSource.text;
+    if (!text.includes('<PageContainer') || !/<el-form\b/.test(text) || !text.includes('form-narrow') || !text.includes('class="ctrl"')) {
+      problems.push('C10 用户中心必须走 PageContainer + el-form + form-narrow + ctrl（契约 §4/§8.1）');
+    }
+    if (!text.includes('changePassword') || /fetch\(/.test(text)) {
+      problems.push('C10 用户中心提交必须走 auth.api.js 的 changePassword，禁止裸 fetch');
+    }
+    if (/<h2\b/.test(text)) {
+      problems.push('C10 用户中心标题由路由 meta.title 提供，页面内禁止自写 <h2>');
+    }
+  }
+}
+
 // ── 输出 ────────────────────────────────────────────────────────
 console.log(`契约扫描：${files.length} 个源文件（${root}）`);
 if (problems.length === 0) {

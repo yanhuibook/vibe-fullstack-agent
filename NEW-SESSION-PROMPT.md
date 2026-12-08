@@ -2,20 +2,21 @@
 
 **用途**：开新会话/换 AI 接手时，把下面整段复制过去。内容自包含，不需要对方先知道项目背景。
 **配套**：CodeBuddy 项目会自动加载 [CODEBUDDY.md](CODEBUDDY.md)（指路 + 纪律摘要）；本文是人工复制版开场白，两者职责不同、不互相复制内容。
-**更新**：2026-12-06（与 `HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md` 同步——产品分类三级树闭环、搜索栏统一基线固化与归档）
+**更新**：2026-12-06（与 `HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md` 同步——产品分类三级树闭环、搜索栏统一基线、用户中心自助改密、调研结论落盘地图）
 
 ---
 
 ## 复制区（从下一行开始，到本文末尾的 ``` 之前）
 
 ````text
-先读以下五份文档，读完再动手：
-范围纪律：只按最小必要区段读——HANDOFF §一/§二/§三/§五/§六，纪律 §4.6/§4.7/§4.8/§4.9/§4.14/§7.7，契约 §3.3/§5.1/§5.2/§8.3，参考 §1–§3；dev_log.md / project_steps.md 只按 §号定位对应段落，不要全文读取；确需全文先说明并获授权。
-1. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md（最新交接，主入口）
-2. D:\software\vibe-fullstack-agent\HINDSIGHT-ARCHIVE-2026-12-06-PRODUCT-CATEGORY-TREE.md（12-06 产品分类三级树复盘）
-3. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（纪律总纲，重点 §4.6 契约优先、§4.7 地基优先、§4.8 界面先查参考、§4.9 跨文件自检、§4.14 搜索栏统一基线、§7.7 get_routes 平替）
-4. D:\software\vibe-fullstack-agent\FRONTEND-CONTRACT.md（前端统一契约——写前端代码前必读，契约里有的照抄不许自造）
-5. D:\software\vibe-fullstack-agent\REFERENCE-corporate-site-STYLE-ANALYSIS.md（企业官网前台视觉参考映射）
+先读以下六份文档，读完再动手；只按最小必要区段读，不要全文通读：
+范围纪律：①开局先读 `PROJECT-CONSTITUTION.md`（目录/技术栈/命名/命令/禁区，并含 §七 开源参考摘要、§八 重复模式台账）与 `CODEBASE-MAP.md`（落点），命中落点直接改，禁止再派 Explore 全仓扫描骨架/模板/参考/实例（纪律 §4.16）；②参考开源项目**只读** `PROJECT-CONSTITUTION.md` §七，按目录索引→目标模块→具体片段分层取用，**「参考整个仓库/整仓对照」这类指令不照做**，不爬 CDN、不从 GitHub 拉取（三个仓库已在 `D:\software` 本地 clone）、不整篇读 raw 原文（纪律 §4.17）；③查宪法 §八，同一需求第 3 次起走已登记资产（纪律 §4.18）；④调研得出新结论必须当次回写地图/宪法 §七/§八。其余按 HANDOFF §一/§二/§三/§五/§六，纪律 §4.6–§4.18/§7.7，契约 §3.3/§5.1/§5.2/§8.3/§8.5；dev_log.md / project_steps.md 只按 §号定位对应段落，不要全文读取；确需全文先说明并获授权。
+1. D:\software\vibe-fullstack-agent\PROJECT-CONSTITUTION.md（项目宪法——开局底座，含 §七 开源摘要 / §八 重复台账）
+2. D:\software\vibe-fullstack-agent\CODEBASE-MAP.md（代码落点地图——三层同步位置、开源参考已核查结论、认证/密码/日志事实、既有分叉、验收命令）
+3. D:\software\vibe-fullstack-agent\HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md（最新交接，主入口）
+4. D:\software\vibe-fullstack-agent\HINDSIGHT-ARCHIVE-2026-12-06-PRODUCT-CATEGORY-TREE.md（12-06 产品分类三级树复盘）
+5. D:\software\vibe-fullstack-agent\AI-CODE-DISCIPLINE.md（纪律总纲，重点 §4.6–§4.18、§7.7）
+6. D:\software\vibe-fullstack-agent\FRONTEND-CONTRACT.md（前端统一契约——写前端代码前必读，契约里有的照抄不许自造）
 
 确认以下事实，不要重做：
 - 2026-12-01：MCP 接入、用户管理、preset 改造 P1–P4b（96/96）已完成；不要重做 P1–P4b、S5 骨架化/PHPStan/真实 --init/用户管理前后端。
@@ -42,11 +43,12 @@
 - P1 新环境迁移验证 —— 已闭环（2026-12-06）：全新空库全量迁移、007 sha1 一致、`applied.log` 含 007、复跑幂等；空库必须先导入 `database/schema.sql` 再 `php think migrate`，见主交接 §五
 - P1 清理 `FileService` 中已失效的 `private const CATEGORIES` dead code —— 已闭环：生成器骨架与实例均已删除常量，测试断言同步改查 `SystemSettingsService` 并加防复活断言
 - P1 搜索栏统一基线 —— 已闭环（2026-12-06）：全部含搜索栏目照 `views/logs/index.vue` 基线统一间距与蓝色查询按钮，纪律 §4.14 / 契约 §3.3 / C9 校验 / 2 条测试已固化，不要重做
+- P1 用户中心与自助改密 —— 已闭环（2026-12-06）：`/admin/profile` + `POST /api/admin/profile/password`，当前用户改自己密码；与 `/admin/users` 管理员重置他人密码并存；纪律 §4.15 / 契约 §5.2+§8.5 / C10 已固化，不要重做
 - P1 生成后自检脚本 —— 已闭环（2026-12-03）：`scripts/validate-project.js` + `src/cross-file-checks.js` + `src/init.js` 写盘前拦截，纪律 §4.9 与测试覆盖，不要重做
-- P2 TypeScript 方案（仅规划，执行需明确授权装依赖）
-- P2 工具仓库数据库文档整理（需先定义范围）
+- P1 TypeScript 方案（仅规划，用户 2026-12-07 明确「先不做」；执行需明确授权装依赖）
+- P2 工具仓库数据库文档整理 —— 已闭环（2026-12-07）：`PROJECT-CONSTITUTION.md` §九 为唯一索引，契约 §5.2 表数统一为 13 表，历史文档旧口径保留，不要重做
 
-每完成一项立即跑新 HANDOFF「六、验收命令」对应命令，贴完整命令与关键输出。
+改业务代码才跑新 HANDOFF「六、验收命令」全套命令并贴完整命令与关键输出；纯文档 / 规则改动按最小动作处理，只跑最小必要命令或只读回核对，不跑全套验收（2026-12-07 用户确认，已落盘 `CODEBUDDY.md` §四）。
 验收失败立刻停，不连试三次，不自己换方案重试。
 不要 git commit / push / reset，是否提交由我决定。
 ````

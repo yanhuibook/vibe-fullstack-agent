@@ -73,10 +73,10 @@
       "vars": {
         "namespace": "app\\controller\\api",
         "uses": "use app\\service\\AuthService;",
-        "docblock": "/**\n * 后台认证：登录/登出/CSRF/当前用户\n */",
+        "docblock": "/**\n * 后台认证：登录/登出/CSRF/当前用户/自助修改密码\n */",
         "class": "Auth",
         "parent": "BaseController",
-        "body": "    public function login()\n    {\n        return json(AuthService::login(request()->param()));\n    }\n\n    public function logout()\n    {\n        return json(AuthService::logout());\n    }\n\n    public function csrf()\n    {\n        return json(['code' => 0, 'data' => ['csrf_token' => \\think\\facade\\Session::get('csrf_token', '')]]);\n    }\n\n    public function me()\n    {\n        return json(AuthService::me());\n    }"
+        "body": "    public function login()\n    {\n        return json(AuthService::login(request()->param()));\n    }\n\n    public function logout()\n    {\n        return json(AuthService::logout());\n    }\n\n    public function csrf()\n    {\n        return json(['code' => 0, 'data' => ['csrf_token' => \\think\\facade\\Session::get('csrf_token', '')]]);\n    }\n\n    public function me()\n    {\n        return json(AuthService::me());\n    }\n\n    /**\n     * 当前登录用户自助修改密码。\n     *\n     * @auth false 已登录即可修改自己的密码，不要求权限节点\n     */\n    public function changePassword()\n    {\n        return json(AuthService::changePassword(request()->param()));\n    }"
       }
     },
     "api/Dashboard.php": {

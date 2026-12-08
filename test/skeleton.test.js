@@ -402,6 +402,36 @@ test('所有项目强制注入五栏目与仪表盘系统信息', async () => {
   const adminLayout = SKELETON_FILES['resources/admin/src/layouts/AdminLayout.vue'];
   assert.ok(adminLayout.includes('el-sub-menu') && adminLayout.includes('child.meta?.group'), '侧栏必须按 meta.group 渲染内容管理子菜单');
 
+  // 调研结论必须落盘（纪律 §4.16）：地图存在且三个必读入口都指向它，防止下次重复全仓扫描。
+  const landingMap = await fs.readFile(new URL('../CODEBASE-MAP.md', import.meta.url), 'utf8');
+  for (const needle of ['skeleton.corporate.js', 'templates-corporate', 'vue3-element-admin', 'password_hash', 'profile/password', 'validate-contract.js']) {
+    assert.ok(landingMap.includes(needle), `CODEBASE-MAP.md 缺少关键落点 ${needle}`);
+  }
+  for (const entry of ['CODEBUDDY.md', 'NEW-SESSION-PROMPT.md', 'HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md']) {
+    const text = await fs.readFile(new URL('../' + entry, import.meta.url), 'utf8');
+    assert.ok(text.includes('CODEBASE-MAP.md'), `${entry} 必读清单必须指向 CODEBASE-MAP.md`);
+  }
+
+  // 开局底座 / 开源摘要 / 重复台账（纪律 §4.16–§4.18）已合并进宪法 §七 / §八：
+  // 入口必须指向合并后的落点，且不得复活两份已撤销的独立文档（防遗忘断言）。
+  const constitution = await fs.readFile(new URL('../PROJECT-CONSTITUTION.md', import.meta.url), 'utf8');
+  for (const needle of ['pwsh', 'page_size', 'password_hash', 'PageContainer', 'npm run build', '禁区']) {
+    assert.ok(constitution.includes(needle), `项目宪法缺少开局底座要素 ${needle}`);
+  }
+  assert.ok(constitution.includes('## 七、开源参考摘要'), '宪法缺少 §七 开源参考摘要');
+  for (const needle of ['模块划分', '关键实现', '踩过的坑', '许可证', '已确认未覆盖']) {
+    assert.ok(constitution.includes(needle), `宪法 §七 缺少必填章节 ${needle}`);
+  }
+  assert.ok(constitution.includes('## 八、重复模式登记表') && constitution.includes('第 3 次'), '宪法 §八 必须写明第 3 次规则与已登记资产');
+  const discipline = await fs.readFile(new URL('../AI-CODE-DISCIPLINE.md', import.meta.url), 'utf8');
+  assert.ok(discipline.includes('### 4.17') && discipline.includes('### 4.18'), '纪律必须含分层投喂与重复沉淀条款');
+  assert.ok(discipline.includes('整仓参考') || discipline.includes('整仓对照'), '纪律必须明确禁掉整仓参考');
+  for (const entry of ['CODEBUDDY.md', 'NEW-SESSION-PROMPT.md', 'HANDOFF-2026-12-06-PRODUCT-CATEGORY-TREE.md']) {
+    const text = await fs.readFile(new URL('../' + entry, import.meta.url), 'utf8');
+    assert.ok(text.includes('PROJECT-CONSTITUTION.md') && text.includes('§七') && text.includes('§八'), `${entry} 必读清单必须登记宪法 §七/§八 合并后的落点`);
+    assert.ok(!text.includes('REPETITION-REGISTRY.md') && !text.includes('REFERENCE-OPENSOURCE-DIGEST.md'), `${entry} 不得再指向已撤销的两份独立文档`);
+  }
+
   const migration = SKELETON_FILES['database/migrations/003_content_modules.sql'];
   for (const table of ['yc_news_categories', 'yc_news', 'yc_files']) {
     assert.ok(migration.includes(table), `迁移缺少表 ${table}`);
