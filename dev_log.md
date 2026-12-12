@@ -1660,3 +1660,44 @@ v0.9（MCP 落地：D4 部分实施）
 - 机器校验：`test/skeleton.test.js` 断言宪法/摘要/台账的必填章节、纪律 §4.17/§4.18 与「整仓参考」禁令、三个必读入口互相登记，防止资产被删或走样。
 - 取料边界：本轮只读两份已浓缩分析文档（143 + 93 行）取摘要素材，**未爬 CDN、未读 1523 行 raw 原文、未派 agent 全仓扫描**；纯文档改动，未改业务代码。
 - 未安装依赖、未生成凭据、未 git commit/push/reset。
+
+### 19.75 三文档合并后的测试同步、台账回写与全链复验（2026-12-07）
+
+- 用户指示：按推荐处理文档治理遗留；P1 TypeScript 明确「先不做」；日志管理 IDE Web Error「那就不改它」。
+- 文档治理：`REFERENCE-OPENSOURCE-DIGEST.md` 与 `REPETITION-REGISTRY.md` 的结论并入 `PROJECT-CONSTITUTION.md` §七/§八，两份独立文档撤销；新增 §九 生成物数据库事实索引（只读核对 `corporate-site-full/database/schema.sql`），`FRONTEND-CONTRACT.md` 两处「10 表」按实例改为 13 表；根目录薄 `AGENTS.md` 只作跨工具指路，不另立权威。`CODEBUDDY.md`、`NEW-SESSION-PROMPT.md`、主 HANDOFF §一、`AI-CODE-DISCIPLINE.md`、`.codebuddy/rules/` 同步为宪法 §七/§八。
+- 验收失败与根因：全量测试 `128/129`，用例 125「所有项目强制注入五栏目与仪表盘系统信息」报 `ENOENT ... REFERENCE-OPENSOURCE-DIGEST.md`（`test/skeleton.test.js:420`）。根因是文档合并只同步了入口文档与纪律，**测试层仍读取已撤销的两份文件**，属三层同步少一层。按「验收失败立刻停」未连试、未自行换方案，经授权后只修测试层。
+- 修复：`test/skeleton.test.js` 改为断言宪法 §七/§八 章节关键词、纪律 §4.17/§4.18、三份入口登记 §七/§八，并新增「入口不得复活已撤销文档」防遗忘断言。
+- 全链复验（命令真跑、输出真看）：`node --check test/skeleton.test.js` exit 0；`node --test test/*.test.js` 129/129 fail=0（用例 125 恢复 ok）；`node --check src/skeleton.product-category.js`、`node --check test/p4b-corporate.test.js` 均 exit 0；`node scripts/build-skeleton-public.js --check` 29 条与源文件逐字节一致；`node scripts/validate-contract.js D:\software\corporate-site-full\resources\admin\src` 44 文件通过；`php think migrate` 无待执行迁移；`npm run build` 1539 modules / 43.43s 成功（仅 >500 kB chunk 既有提示）。无 PHP、前端 UI 改动，故未跑 `php -l` 全套与浏览器实测。
+- 台账同步（纪律 §4.18）：宪法 §八 #5 资产列补 `PROJECT-CONSTITUTION.md` §七/§八 与 `test/skeleton.test.js` 入口登记/防复活断言，#7 记第 3 次并写明已是可执行资产；`CODEBASE-MAP.md` §一 的「机器校验 / 文档」行同步落点，写明 `validate-contract.js` 的 C 系列入参是 `<admin-src-dir>`、文档治理断言不进 C 项、不另建第二套校验脚本；`test/skeleton.test.js` 增加断言校验宪法 §八 已登记「防复活断言」，形成台账 ↔ 测试闭环。
+- 边界：历史文档旧口径（本文件 §19.74、`HINDSIGHT-ARCHIVE-2026-12-07-ADMIN-UI-AND-COST-CONTROL.md`）按约定保留不改；未改 `yun_cang`、未装依赖、未生成凭据、未 git commit/push/reset；是否提交由用户决定。
+
+### 19.76 引入项目级只读架构守规子代理（2026-12-09）
+
+- 用户指示：「有没有能引入的全栈专家？这样代码从架构到开发就不会跑偏了」→ 按推荐选 A（在既有资产上增量，不引入自带规范的第二套权威）。
+- 平台侧核实（官方文档）：可扩展形态为自定义 Agent/Subagent、Skills、Rules、Hooks、MCP、自定义命令；项目级 `agentic` 子代理放 `<项目根>/.codebuddy/agents/*.md`，YAML frontmatter 用 `name`/`description`/`tools`/`model`。官方明确子代理默认**不继承主对话完整历史**，且「并不一定比主 Agent 更强或更省 Token」，故不能把会话内已确认的硬边界托付给独立上下文的通用专家。
+- 现成技能库核实：SkillHub 语义检索三轮（中文「全栈 架构评审 代码规范 防跑偏」、`architecture review code standards fullstack`、`code review architecture guardrails agent`）返回同一批结果，最高相关度 `0.05`，均为 AIGC 存证 / 数字人 / Humanizer / Excel / 技能发现等无关技能；按发现工具 `<0.05` 过滤口径，**无匹配的全栈架构守规专家可安装**。
+- 落地：以已生效的 `D:\software\.codebuddy\rules\vibe-fullstack-agent-core.md` 为证据确认工作区根是 `D:\software`（该目录下原本只有 `rules` 与 `mcp.json`），新建 `.codebuddy/agents/architecture-guard.md`。配置为 `agentic` + `model: inherit` + 只读白名单 `Read`/`Grep`/`Glob`；System Prompt 只指向宪法 §六/§七/§八/§九、地图 §一/§二/§五/§六、前端契约、纪律、alwaysApply 规则五份底座，列审查类别而不复制规则正文，明确「本文件只做指路、不另立第二套规范」；输出为带文件位置/证据/条款/建议的违规清单，不改文件、不执行写命令、不全仓扫描。
+- 回写：`CODEBASE-MAP.md` §一 新增「架构守规子代理（IDE）」一行登记落点。宪法 §八 未登记新行——该需求首次出现，按 §八「第 2 次才登记、避免把一次性偏好误记成长期规则」的判定口径处理；`test/skeleton.test.js` 未加断言，避免扩面。
+- 边界与验证：纯配置文件，按 §四 范围规则只做只读回核对，不跑全套业务验收、不改测试、不装依赖、不生成凭据、本轮未 git commit/push/reset。**CLI 无法验证 IDE 设置页是否列出该子代理**，需用户在「设置 → 智能体」确认，并在主对话点名调用一次（例：`请使用 architecture-guard 审查 <范围>，不要修改文件，只返回违规清单`）。
+
+### 19.77 角色管理与后台菜单权限（2026-12-09）
+
+- 用户指示与范围：「用户权限不完整」主要指缺「角色管理」；后台按角色显示不同菜单即可，**不做逐按钮授权**；前台栏目展示/顺序「要是太麻烦可以不做了」→ 本轮明确跳过。角色入口按推荐用一级「角色管理」`/admin/roles`；默认 `user` 角色预置只读菜单节点由用户同意「按推荐的来」。
+- 模块清单（纪律 §4.12）：角色字段 `id/name/code/remark/sort/status/created_at/updated_at/deleted_at`；时间可见且空安全；状态 `enabled/disabled` 中文标签；CRUD + 启停 + 分配可见菜单；搜索 name/code/状态 + 分页 `page/page_size` + `useTable`/`PaginationBar`；错误提示全中文（code 唯一、super 只读、已分配用户不可删）。菜单授权只读 `yc_rule` 中 `type='menu'` 的节点，写 `yc_role_rule`，不碰 `rule:grant` 操作节点。
+- 落地（三层同步）：生成器 `src/skeleton.corporate.js` 新增 `CORPORATE_ROLE_SERVICE` / `CORPORATE_ROLE_CONTROLLER` / `CORPORATE_ROLES_API` / `CORPORATE_ROLE_VIEW`，并同步 `CORPORATE_ROUTE`（角色路由）、`CORPORATE_ROUTER`（`meta.node` + 角色菜单）、`CORPORATE_MENU_ICONS`（`Lock`）、`CORPORATE_ADMIN_STATE`（`menus`/`isSuper`）、`CORPORATE_ADMIN_LAYOUT`（按节点过滤）、`CORPORATE_AUTH_SERVICE`（`me()` 返回 `admin.menus`/`is_super`），映射表登记 4 个新文件；`templates-corporate/controller/profile.json` 的 `me()` 补 `@auth false`，`templates-corporate/view/profile.json` 同步 `meta.node` 与角色路由。实例新增 `app/service/RoleService.php`、`app/controller/api/Role.php`、`resources/admin/src/api/roles.api.js`、`resources/admin/src/views/roles/index.vue`，改 `route/app.php`、`router.js`、`menuIcons.js`、`utils/admin.js`、`layouts/AdminLayout.vue`、`app/service/AuthService.php`；`users.api.js` 的 `listRoles()` 兼容分页响应。
+- 安全边界：菜单过滤只是展示层，真正拦截仍由 `AdminAuth` 的 403 节点校验兜底；`me()` 不返回凭据，只返回菜单节点与超管标记；`super` 禁止编辑/删除/改授权，避免把自己锁死。
+- 证据链（命令真跑、输出真看）：`node --check src/skeleton.corporate.js`、`node --check test/p4b-corporate.test.js` 均 exit 0；两份 `templates-corporate` JSON `JSON.parse` 通过；`node --test test/p4b-corporate.test.js` 23/23 pass=0；`php -l` 角色控制器/服务/`route/app.php`/`AuthService.php` 均 `No syntax errors detected`；`php think rule:scan` 输出「新增 51，更新 0，跳过(@auth false) 2，当前节点总数 51」；`node --test test/*.test.js` 129/129 fail=0；`node scripts/build-skeleton-public.js --check` 29 条逐字节一致；`node scripts/validate-contract.js D:\software\corporate-site-full\resources\admin\src` 46 文件通过（旧基线 44，新增 2 个角色文件）；`php think migrate` 无待执行迁移；`npm run build` 1542 modules、49.29s 成功，仅 >500 kB chunk 既有提示。
+- 回写：`FRONTEND-CONTRACT.md` §5.2 补「角色管理」、§8.5 补「后台菜单权限」；`CODEBASE-MAP.md` §二 新增两行落点、§四 补菜单可见性事实、§六 契约数 44→46；`CODEBUDDY.md` §四/§五、`HANDOFF` §二 基线同步 46 文件；本日志为证据链落点。测试条数未增（只加断言），仍 129/129。
+- 边界与未完成：未改 `yun_cang`、未装依赖、未生成凭据、未 git commit/push/reset。**浏览器实测未完成**：`127.0.0.1:8000` 服务在跑（`/admin/login` HTTP 200），但当前无已登录会话，且不允许生成/猜测默认管理员凭据；已在 IDE 内置浏览器打开登录页并确认结构正常，需用户提供现有管理员账号或由用户先登录后继续验证角色页、菜单差异与控制台 0 error/0 warn。验证未闭环前不宣称 UI 通过。
+- 用户反馈与修正（同轮）：「分配菜单」弹窗直接显示 `yc_rule.title`（实际是 `news/index` 这类节点串），不符合用户习惯。已改为前端从 `router.options.routes` 的 `meta.node → meta.title` 映射生成 `menuOptions`，只显示当前真实存在的栏目名；历史/无路由节点不再出现在勾选列表，打开弹窗时只回显有效节点 id。生成器 `CORPORATE_ROLE_VIEW` 与实例 `views/roles/index.vue` 同步；契约 §5.2「角色管理」补「禁止把 node 字符串或 `yc_rule.title` 直接当用户标签」；测试加两条断言。DB 中 `yc_rule.title` 旧口径不批量改写（历史数据保留），UI 不再消费它。
+- 用户二次反馈（同轮）：栏目名虽已中文化，但「内容管理」父级没显示，子菜单平铺不易辨认。已把 `menuOptions` 改为 `menuSections`：按路由 `meta.group` 聚合，父级（如「内容管理」）只作分组标题、不可勾选，子栏目缩进后勾选；无 `group` 的栏目保持单条展示。实例与生成器同步，契约 §5.2 补「按 meta.group 分级显示」，测试断言改为 `menuSections` / `meta.group` / `menu-section__title`。
+- 用户三次反馈（同轮）：弹窗仍「拥挤、简陋」，并指出规划时未参考两个本地 clone。承认缺口：先前只按自有基线做平铺勾选，未按宪法 §七分层投喂。按纪律 §4.17 只读 `PROJECT-CONSTITUTION.md` §七 → 目标模块 → 具体片段：vue3-element-admin `src/views/system/role/index.vue`（分组行浅底 + 权限表 + 关键字过滤保留祖先链）、vue-pure-admin `src/views/system/role/index.vue` + `utils/hook.tsx`（搜索 + 展开/折叠、全选/全不选、父子联动 + 勾选树 + `setCheckedKeys`/`getCheckedKeys`）。只借交互形态，不复制其表格/图标/TS 体系。落地：弹窗宽 720px、工具栏搜索/三个开关、可滚动树容器（`tokens.css` 变量）、节点图标、底部已选计数；树按 `meta.group` 分层，保存用 `getCheckedKeys(true)` 只取叶子 id。实例与 `CORPORATE_ROLE_VIEW` 同步；宪法 §7.2/§7.3 新增两条索引与落地映射、§7.7 修正「RBAC 0 命中」为「后端 RBAC 0 命中，授权 UI 已覆盖」，地图 §三 同步；契约 §5.2、测试断言、本日志同步。
+
+### 19.78 角色菜单树修复与按角色登录落点（2026-12-12）
+
+- 承接 19.77 的未完成浏览器实测：用户先选「我来登录非 super 账号」，浏览器切到 `xiaozhang`（`is_super:false`，`me()` 返回菜单数 0；super 实测 `me()` 返回 12 个菜单节点，树形 DOM 13 个节点含 1 个分组父节点），角色菜单可见性差异成立。直接请求 `/api/admin/roles` 返回 `403 {"code":403,"message":"没有操作权限"}`，直接打开 `/admin/roles` 时侧栏仅剩「用户中心」、列表为空，403 兜底成立。
+- 实测中发现的真实缺陷：`分配菜单` 的展开/折叠调用 `setExpandedKeys` 报 `TypeError: ... is not a function`，`store.setExpandedKeys` 在当前 Element Plus 版本也是空操作；`default-expand-all` 还会持续抵消折叠。改为 `getNode(id)` + `expand()/collapse()` 逐节点控制，去掉 `default-expand-all`。复测 DOM 展开节点数 13 → 0 → 13，全选计数仍为 12（只含叶子），取消不落库，控制台 0 error / 0 warn。
+- 连带缺陷：非 super 账号登录后硬编码落到 `/admin/dashboard`，`/api/admin/dashboard` 对其 403，合法路径也产生错误日志。新增 `utils/admin.js` 的 `firstAllowedAdminPath(routes)`，登录页改用它；无仪表盘权限的普通角色落用户中心。非 super 会话访问 `/admin/` 实测重定向到 `/admin/profile`，`0 error / 0 warn`。
+- 超管回归二次缺陷：`redirect` 在导航守卫之前解析，此时 `me()` 尚未填充 `currentAdmin`，导致 super 访问 `/admin/` 也被误判并落到用户中心。最终改为在 `router.beforeEach` 中 `me()` 成功后判断 `to.path === '/admin' || '/admin/'` 再调用 `firstAllowedAdminPath(routes)`，不再使用 `redirect`。super 回归实测 `/admin/` → `/admin/dashboard`、侧栏完整、菜单树展开/折叠与全选正常、控制台 0 error / 0 warn。
+- 三层同步：实例 `resources/admin/src/views/roles/index.vue`、`views/Login.vue`、`router.js`、`utils/admin.js`；生成器 `src/skeleton.corporate.js` 的 `CORPORATE_ROLE_VIEW`、`CORPORATE_LOGIN_VIEW`、`CORPORATE_ROUTER`、`CORPORATE_ADMIN_STATE`；测试 `test/p4b-corporate.test.js` 更新旧断言并补充落点与守卫时序断言；契约 §5.2 的后台 SPA 路由前缀条目改写为「按角色落首个可见页」；本日志为证据链落点。
+- 证据链：`node --check` 两份文件 exit 0；`node --test test/p4b-corporate.test.js` 23/23、`node --test test/*.test.js` 129/129 fail=0；契约扫描 46 文件通过；`npm --prefix D:\software\corporate-site-full\resources\admin run build` 成功（`built in 20.45s`，仅既存 >500 kB chunk 提示）；浏览器实测见上文。未改 `yun_cang`、未装依赖、未生成凭据、未 git commit/push/reset。

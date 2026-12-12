@@ -423,6 +423,7 @@ test('所有项目强制注入五栏目与仪表盘系统信息', async () => {
     assert.ok(constitution.includes(needle), `宪法 §七 缺少必填章节 ${needle}`);
   }
   assert.ok(constitution.includes('## 八、重复模式登记表') && constitution.includes('第 3 次'), '宪法 §八 必须写明第 3 次规则与已登记资产');
+  assert.ok(constitution.includes('防复活断言'), '宪法 §八 必须把入口防复活断言登记为可执行资产（防文档合并后漏改测试层）');
   const discipline = await fs.readFile(new URL('../AI-CODE-DISCIPLINE.md', import.meta.url), 'utf8');
   assert.ok(discipline.includes('### 4.17') && discipline.includes('### 4.18'), '纪律必须含分层投喂与重复沉淀条款');
   assert.ok(discipline.includes('整仓参考') || discipline.includes('整仓对照'), '纪律必须明确禁掉整仓参考');

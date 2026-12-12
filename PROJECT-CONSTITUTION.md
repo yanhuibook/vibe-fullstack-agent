@@ -145,6 +145,8 @@ npm run build                                                 # 产物 public/ad
 | 登录页 | `src/views/login/index.vue` | 左右分栏 + 大尺寸表单 |
 | 分页组件 | `src/components/Pagination/index.vue` | `defineModel` + 统一 `pagination` 事件 |
 | 根组件 / 应用状态 | `src/App.vue`、`src/stores/app.ts` | `el-config-provider`、Element Plus 中文 locale |
+| 角色-权限分配（vue3-element-admin） | `src/views/system/role/index.vue` | 左右分栏 + 右侧权限表；分组行浅底色区分、关键字过滤保留祖先链、菜单名与权限项分列（2026-12-09 取证） |
+| 角色-菜单授权（vue-pure-admin） | `src/views/system/role/index.vue`、`src/views/system/role/utils/hook.tsx` | 搜索框 + 展开/折叠、全选/全不选、父子联动 + `el-tree-v2`；`setCheckedKeys`/`getCheckedKeys` 回显与保存（2026-12-09 取证） |
 
 > `src/styles/variables.scss`、`vendors.scss` 是 SCSS 变量与三方适配，不照搬。
 
@@ -160,6 +162,7 @@ npm run build                                                 # 产物 public/ad
 | 请求 | `utils/request.js` 的 `request(method,url,body)` | 契约 §1.1 |
 | 控件焦点 / 中文 locale | `tokens.css` 三态令牌；`main.js` 唯一 `app.use(ElementPlus, { locale: zhCn })` | 契约 §5 / §5.1 |
 | 菜单/面包屑 | `router.js` 的 `meta.title/icon` 单一数据源，`AdminLayout.vue` 自动生成 | 契约 §8.5 |
+| 角色-菜单授权弹窗 | 只借 §7.2 两个本地 clone 的交互形态（搜索、展开/折叠、全选、父子联动、勾选树）；自有实现用 `el-tree` + `tokens.css`，不引入对方权限表/图标体系 | 契约 §5.2「角色管理」、§8.5 |
 
 固定分区顺序：**header → search → toolbar → table → pagination → dialog**；间距一律走 CSS 变量，页面不硬编码 padding/margin。界面方向不未知时按纪律 §4.8 直接复用自有基线，开源项目只用于「方向未知或自有基线未覆盖」时找方向。
 
@@ -177,7 +180,7 @@ TS + UnoCSS + Pinia + 动态路由 + RBAC 整套框架；`page-content` grid（�
 
 ### 7.7 已确认未覆盖（**不要再检索**）
 
-用户中心 / 个人中心 / Profile / UserCenter / 账号设置、修改密码 / 旧密码校验 / 密码策略、搜索栏按钮配色、表单校验规则、RBAC 权限节点与 `@auth false`、自助改密接口、操作日志规范——在三份参考与本节中均 **0 命中**。唯一「用户相关页面」记录是 `src/views/system/user/index.vue`（管理员管理他人账号的列表页）。这些需求方向不未知，直接读 `CODEBASE-MAP.md` 命中自有落点动手，不要再扫 REFERENCE 或仓库。
+用户中心 / 个人中心 / Profile / UserCenter / 账号设置、修改密码 / 旧密码校验 / 密码策略、搜索栏按钮配色、表单校验规则、后端 RBAC 权限节点与 `@auth false` 实现、自助改密接口、操作日志规范——在三份参考与本节中均 **0 命中**。唯一「用户相关页面」记录是 `src/views/system/user/index.vue`（管理员管理他人账号的列表页）。**例外（2026-12-09 取证）**：两个本地 clone 有「角色-菜单授权界面」（交互形态见 §7.2 新增索引），不等于后端 RBAC 实现已覆盖；只借 UI 形态，不做二次全仓扫描。其余需求方向不未知，直接读 `CODEBASE-MAP.md` 命中自有落点动手。
 
 ### 7.8 新增开源项目时的产出模板
 
@@ -195,9 +198,9 @@ TS + UnoCSS + Pinia + 动态路由 + RBAC 整套框架；`page-content` grid（�
 | 2 | 搜索栏间距/按钮配色统一 | 2 | 纪律 §4.14、契约 §3.3、`validate-contract.js` C9、两条遍历测试；基线 `views/logs/index.vue` | 不再逐页人工比对搜索栏 DOM |
 | 3 | 认证/密码类能力 | ≥3 | `CODEBASE-MAP.md` §四；`AuthService` + `@auth false` + `OperationLogger` 套路；C10 | 不再重新查 Session/RBAC/CSRF/密码哈希 |
 | 4 | 契约校验新增规则 | ≥3 | `scripts/validate-contract.js` 的 C 系列骨架；末尾追加 `problems.push` 并在契约 §7 登记 | 不新建第二个校验脚本 |
-| 5 | 三层同步 + 基线数字更新 | ≥4 | `CODEBASE-MAP.md` §一；`CODEBUDDY.md` §四、HANDOFF §二/§六、`NEW-SESSION-PROMPT.md` | 不再逐个 Grep 找哪些文档写了测试数 |
+| 5 | 三层同步 + 基线数字更新（含文档合并后的入口同步） | ≥4 | `CODEBASE-MAP.md` §一（已登记宪法 §七/§八 落点）；`PROJECT-CONSTITUTION.md` §七/§八；`CODEBUDDY.md` §四、HANDOFF §二/§六、`NEW-SESSION-PROMPT.md`；`test/skeleton.test.js` 入口登记/防复活断言 | 不再逐个 Grep 找哪些文档写了测试数；文档合并或撤销后不得漏改入口登记断言 |
 | 6 | 参考开源项目做界面/样式 | ≥3 | **本文件 §七（唯一投喂入口）**；`CODEBASE-MAP.md` §三 | 不再爬 CDN、不读 1500 行 raw 原文、不全仓扫 REFERENCE |
-| 7 | 调研结论落盘/防遗忘断言 | 2 | `CODEBASE-MAP.md` + 本节 + `test/skeleton.test.js` 入口登记断言 | 不再新开一套「索引文档」 |
+| 7 | 调研结论落盘/防遗忘断言（含入口防复活） | 3 | `CODEBASE-MAP.md` §一 + 本节（§七/§八）+ `test/skeleton.test.js` 入口登记与**防复活断言**（已是可执行资产） | 不再新开一套「索引文档」或第二套校验脚本 |
 | 8 | 后台列表页标准骨架 | ≥3 | `PageContainer.vue` + `useTable` + `PaginationBar.vue`；契约 §3.2 / §8.1 | 不再手写表格/分页/解包 |
 | 9 | 公开站视觉参考 | 2 | `REFERENCE-corporate-site-STYLE-ANALYSIS.md` + 契约 §5.2 | 不再现爬 Bootstrap |
 | 10 | 浏览器实测证据链 | ≥4 | IDE 内置浏览器 `127.0.0.1:8000`；HTTP 状态码探测 + CDP `Runtime.evaluate` + `BrowserConsole` + `BrowserNetwork` | 不再靠 `php -l` 或 build 成功宣称 UI 通过 |
@@ -206,6 +209,7 @@ TS + UnoCSS + Pinia + 动态路由 + RBAC 整套框架；`page-content` grid（�
 
 **判定口径**：按需求意图而非字面判断（如「加改密页面」与「加用户中心」同属认证能力）；登记写清次数与证据，避免把一次性偏好误记成长期规则。
 **升级路径**：第 3 次出现且资产仍是「文档 + 手工照抄」时升级为可执行资产——能校验的进 `validate-contract.js` C 项 + 测试断言，能生成的进 `src/` 骨架常量 / `templates*/profile.json`，能一键跑的进 `scripts/`，需跨会话固定流程的做成 skill（需用户明确要求才创建）。
+**边界判据（2026-12-07 回写）**：文档治理类防遗忘断言落 `test/skeleton.test.js`（读仓库根目录文档）；`scripts/validate-contract.js` 的 C 系列入参是 `<admin-src-dir>`、只扫生成物前端源码，不得把仓库文档校验塞进 C 项或另建第二套校验脚本（纪律 §4.6 / 登记表 #4）。三文档合并后测试层仍读已撤销文件导致用例 125 `ENOENT`，说明「文档合并或撤销」必须同步入口登记断言；该断言已固化为可执行资产，本项无需再升级。
 
 ---
 

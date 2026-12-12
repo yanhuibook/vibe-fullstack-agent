@@ -29,7 +29,7 @@
 - 迁移只新增 007_product_category_tree.sql，006_product_categories.sql 未改；本地 007 已应用。
 - 生成器骨架、实例、契约、纪律、规则、测试、文档已同步；不要再为同一功能写第二套实现。
 - 搜索栏统一基线已闭环（2026-12-06）：所有带搜索的栏目以 `views/logs/index.vue` 为准，`#search` 内手写 `<el-form inline :model="filters">`、控件逐个包 `<el-form-item>`、「查询」/「搜索」按钮统一 `type="primary"` 蓝色、「重置」保持默认；纪律 §4.14、契约 §3.3、契约校验 C9 与 2 条测试均已固化，不要再重做或另写一套。
-- 当前测试基线 129/129，契约 44 个源文件通过（2026-12-07 用户确认），公共骨架 29 条一致，build 成功。
+- 当前测试基线 129/129，契约 46 个源文件通过（2026-12-09 角色管理新增 2 个前端文件），公共骨架 29 条一致，build 成功。
 - 冒烟数据已清理，分类只剩 数码 / 家电 / 百货，产品只剩原产品 aaaaaaa。
 
 当前环境：
@@ -48,7 +48,7 @@
 | 项目 | 状态 |
 |---|---|
 | 全量测试 | `node --test test/*.test.js` **129/129 fail=0** |
-| 契约校验 | 44 个前端源文件通过 |
+| 契约校验 | 46 个前端源文件通过（2026-12-09） |
 | PHP 语法 | 产品分类/产品相关 PHP 文件 `php -l` 全部通过 |
 | 骨架语法 | `node --check src/skeleton.product-category.js`、`node --check test/p4b-corporate.test.js` 通过 |
 | 公共骨架 | `build-skeleton-public.js --check` 29 条逐字节一致 |

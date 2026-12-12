@@ -198,7 +198,7 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   assert.ok(consolePhp.includes('rule:scan') && consolePhp.includes('rule:grant'));
 
   const login = byPath.get('resources/admin/src/views/Login.vue');
-  assert.ok(login.includes("router.push('/admin/dashboard')"), '登录后应跳 /admin/dashboard');
+  assert.ok(login.includes('router.push(firstAllowedAdminPath(router.options.routes))'), '登录后应按角色落到首个可见后台页');
   assert.ok(!login.includes("router.push('/dashboard')"), '不应跳裸 /dashboard');
   assert.ok(login.includes("import { setCsrfToken } from '../utils/request'"), '登录 token 必须设进 request 模块，避免双 token 源');
   assert.ok(login.includes('login-brand__logo') && login.includes('login-card__title'), '登录页必须是左右品牌分栏基线');
@@ -233,6 +233,15 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   for (const route of ['news/create', 'news/edit/:id', 'products/create', 'products/edit/:id']) {
     assert.ok(routerJs.includes(`path: '${route}'`), `缺少独立表单路由 ${route}`);
   }
+
+  // 后台菜单权限（2026-12-09）：路由声明节点，布局按当前角色过滤，me() 提供可访问节点。
+  for (const node of ['dashboard/index', 'news/index', 'news_category/index', 'product_category/index', 'product/index', 'case_controller/index', 'file/index', 'settings/index', 'system_settings/index', 'user/index', 'role/index', 'log/index']) {
+    assert.ok(routerJs.includes(`node: '${node}'`), `路由缺少权限节点 ${node}`);
+  }
+  assert.ok(layout.includes('currentAdmin.menus') && layout.includes('allowed.has(c.meta.node)'), '侧栏必须按角色可见节点过滤菜单');
+  assert.ok(adminState.includes('menus: []') && adminState.includes('is_super'), '当前管理员状态必须承载菜单与超管标记');
+  assert.ok(service.includes("'menus' => $menus") && service.includes("'is_super' => $isSuper"), 'me() 必须返回可访问菜单与超管标记');
+  assert.ok(service.includes("->where('type', 'menu')"), '可见菜单只能来自 type=menu 节点');
   const richEditor = byPath.get('resources/admin/src/components/RichTextEditor.vue');
   assert.ok(richEditor && richEditor.includes('@wangeditor/editor/dist/css/style.css'), '富文本编辑器必须引入官方样式，否则布局错乱');
   assert.ok(richEditor.includes('customUpload') && richEditor.includes("uploadFile(file, 'image')"), '编辑器图片必须通过统一文件库上传');
@@ -259,6 +268,32 @@ test('企业官网默认 RBAC 四表 + 两个角色 + 存量管理员首次登�
   assert.ok(usersApi.includes('updateUser') && usersApi.includes('resetPassword'));
   const usersView = byPath.get('resources/admin/src/views/users/index.vue');
   assert.ok(usersView.includes('编辑') && usersView.includes('重置密码') && usersView.includes('删除'));
+
+  // 角色管理（2026-12-09）：角色 CRUD + 启停 + 可见菜单分配，只写 menu 节点。
+  assert.ok(byPath.has('app/controller/api/Role.php') && byPath.has('app/service/RoleService.php'), '应有角色管理控制器与服务');
+  assert.ok(byPath.has('resources/admin/src/api/roles.api.js') && byPath.has('resources/admin/src/views/roles/index.vue'), '应有角色管理 API 与页面');
+  assert.ok(routePhp.includes("Route::get('roles/menus'") && routePhp.includes("Route::put('roles/<id>/menus'"), '应注册菜单节点与分配路由');
+  assert.ok(routerJs.includes("path: 'roles'") && routerJs.includes("title: '角色管理'"), '应有角色管理路由与菜单标题');
+  const roleController = byPath.get('app/controller/api/Role.php');
+  assert.ok(roleController.includes('function assignMenus(') && roleController.includes("$row['code'] === 'super'"), '角色分配菜单必须存在且 super 只读');
+  assert.ok(roleController.includes("'role.create'") && roleController.includes("'role.menus'"), '角色写操作必须写操作日志');
+  const roleService = byPath.get('app/service/RoleService.php');
+  assert.ok(roleService.includes("->where('r.type', 'menu')") && roleService.includes('function replaceMenuIds('), '菜单授权只能写 type=menu 节点');
+  const roleView = byPath.get('resources/admin/src/views/roles/index.vue');
+  assert.ok(roleView.includes('PageContainer') && roleView.includes('useTable') && roleView.includes('PaginationBar'), '角色页必须走统一列表页骨架');
+  assert.ok(roleView.includes('分配菜单') && roleView.includes('class="ctrl menu-search"') && !roleView.includes('el-checkbox-group'), '角色页应有菜单分配搜索且控件走令牌');
+  assert.ok(roleView.includes('useRouter') && roleView.includes('menuTree') && roleView.includes('child.meta.node'), '可见菜单必须按路由 meta.title 显示栏目名');
+  assert.ok(roleView.includes('el-tree') && roleView.includes('show-checkbox') && roleView.includes('getCheckedKeys(true)'), '可见菜单应是可搜索的勾选树，且只保存叶子节点');
+  assert.ok(roleView.includes('meta.group') && roleView.includes('filterMenuNode') && roleView.includes('tree.getNode?.(id)') && roleView.includes('node.expand?.()') && !roleView.includes('default-expand-all') && roleView.includes('全选 / 全不选') && roleView.includes('父子联动'), '菜单授权应提供筛选、展开、全选与父子联动');
+  assert.ok(!roleView.includes('{{ item.title }}') && !roleView.includes('{{ item.node }}'), '菜单勾选不得直接显示节点字符串');
+  const rolesApi = byPath.get('resources/admin/src/api/roles.api.js');
+  assert.ok(rolesApi.includes('assignRoleMenus') && !rolesApi.includes('fetch('), '角色 API 必须走 request 封装');
+  const adminUtil = byPath.get('resources/admin/src/utils/admin.js');
+  assert.ok(adminUtil.includes('firstAllowedAdminPath') && adminUtil.includes('currentAdmin.menus'), '登录落点应按角色取首个可见后台页');
+  const loginView = byPath.get('resources/admin/src/views/Login.vue');
+  assert.ok(loginView.includes('firstAllowedAdminPath') && !loginView.includes("router.push('/admin/dashboard')"), '登录不得硬编码跳到无权仪表盘');
+  assert.ok(routerJs.includes("to.path === '/admin' || to.path === '/admin/'") && routerJs.includes('firstAllowedAdminPath(routes)'), '根路径应在 me() 后按角色重定向');
+  assert.ok(!routerJs.includes("redirect: '/admin/dashboard'") && !routerJs.includes('redirect: () => firstAllowedAdminPath(routes)'), '不得在读取管理员前硬编码或提前重定向');
 
   // 用户中心自助改密（纪律 §4.15）：与管理员重置他人密码并存，不得互相替代。
   assert.ok(routePhp.includes("Route::post('profile/password'"), '应注册自助改密路由 api/admin/profile/password');

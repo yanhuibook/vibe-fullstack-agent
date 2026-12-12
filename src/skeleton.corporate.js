@@ -347,7 +347,20 @@ class AuthService extends BaseService
             $csrf = bin2hex(random_bytes(16));
             \\think\\facade\\Session::set('csrf_token', $csrf);
         }
-        return ['code' => 0, 'data' => ['id' => $admin['id'], 'username' => $admin['username'], 'csrf_token' => $csrf]];
+        $permission = new PermissionService();
+        $roleIds    = $permission->roleIds($id);
+        $isSuper    = $permission->hasSuper($roleIds);
+        $query      = \\think\\facade\\Db::name('rule')->where('type', 'menu')->where('status', 'enabled')->whereNull('deleted_at');
+        if ($isSuper) {
+            $menus = array_values($query->column('node'));
+        } else {
+            $ruleIds = $roleIds ? \\think\\facade\\Db::name('role_rule')->where('role_id', 'in', $roleIds)->column('rule_id') : [];
+            $menus   = $ruleIds ? array_values($query->where('id', 'in', $ruleIds)->column('node')) : [];
+        }
+        return ['code' => 0, 'data' => [
+            'admin' => ['id' => $admin['id'], 'username' => $admin['username'], 'menus' => $menus, 'is_super' => $isSuper],
+            'csrf_token' => $csrf,
+        ]];
     }
 
     public static function changePassword($data)
@@ -432,7 +445,7 @@ import { ElMessage } from 'element-plus';
 import { User, Lock } from '@element-plus/icons-vue';
 import { login } from '../api/auth.api';
 import { setCsrfToken } from '../utils/request';
-import { setCurrentAdmin } from '../utils/admin';
+import { firstAllowedAdminPath, setCurrentAdmin } from '../utils/admin';
 
 const UserIcon = User;
 const LockIcon = Lock;
@@ -449,7 +462,7 @@ async function submit() {
     setCsrfToken(res.data?.csrf_token);
     setCurrentAdmin(res.data?.admin);
     ElMessage.success('登录成功');
-    router.push('/admin/dashboard');
+    router.push(firstAllowedAdminPath(router.options.routes));
   } catch (e) {
     error.value = e.message || '登录失败';
   } finally {
@@ -541,7 +554,12 @@ const route = useRoute();
 const router = useRouter();
 
 const menuRoutes = computed(() => {
-  const children = router.options.routes.find((r) => r.path === '/admin').children.filter((c) => c.meta?.title && !c.meta?.hidden);
+  // 菜单可见性由角色决定：无 node 的页面（如用户中心）对所有登录用户可见；
+  // 后端 AdminAuth 仍按节点做 403 兜底，前端只负责不显示无权菜单。
+  const allowed = new Set(currentAdmin.menus || []);
+  const children = router.options.routes.find((r) => r.path === '/admin').children.filter(
+    (c) => c.meta?.title && !c.meta?.hidden && (!c.meta?.node || currentAdmin.isSuper || allowed.has(c.meta.node))
+  );
   const groups = new Map();
   const result = [];
   for (const child of children) {
@@ -1114,6 +1132,7 @@ use app\\controller\\api\\News as ApiNews;
 use app\\controller\\api\\NewsCategory;
 use app\\controller\\api\\Product as ApiProduct;
 use app\\controller\\api\\ProductCategory as ApiProductCategory;
+use app\\controller\\api\\Role as ApiRole;
 use app\\controller\\api\\Settings;
 use app\\controller\\api\\SystemSettings;
 use app\\controller\\api\\User as ApiUser;
@@ -1185,7 +1204,12 @@ Route::group('api/admin', function () {
     Route::post('system-settings', [SystemSettings::class, 'save']);
 
     Route::get('users', [ApiUser::class, 'index']);
-    Route::get('roles', [ApiUser::class, 'roles']);
+    Route::get('roles', [ApiRole::class, 'index']);
+    Route::get('roles/menus', [ApiRole::class, 'menus']);
+    Route::post('roles', [ApiRole::class, 'store']);
+    Route::put('roles/<id>', [ApiRole::class, 'update']);
+    Route::delete('roles/<id>', [ApiRole::class, 'delete']);
+    Route::put('roles/<id>/menus', [ApiRole::class, 'assignMenus']);
     Route::post('users', [ApiUser::class, 'store']);
     Route::put('users/<id>', [ApiUser::class, 'update']);
     Route::post('users/<id>/password', [ApiUser::class, 'resetPassword']);
@@ -1197,10 +1221,10 @@ Route::group('api/admin', function () {
 
 /** 企业官网后台路由：在六项基础上加用户管理。 */
 const CORPORATE_ROUTER = `import { createRouter, createWebHistory } from 'vue-router';
-import { Odometer, Document, Files, FolderOpened, Goods, Picture, Setting, Tickets, Tools, User } from '@element-plus/icons-vue';
+import { Odometer, Document, Files, FolderOpened, Goods, Lock, Picture, Setting, Tickets, Tools, User } from '@element-plus/icons-vue';
 import { me } from './api/auth.api';
 import { setCsrfToken } from './utils/request';
-import { setCurrentAdmin } from './utils/admin';
+import { firstAllowedAdminPath, setCurrentAdmin } from './utils/admin';
 
 const routes = [
   { path: '/admin/login', component: () => import('./views/Login.vue'), meta: { public: true } },
@@ -1208,23 +1232,24 @@ const routes = [
     path: '/admin',
     component: () => import('./layouts/AdminLayout.vue'),
     children: [
-      { path: '', redirect: '/admin/dashboard' },
-      { path: 'dashboard', component: () => import('./views/dashboard/index.vue'), meta: { title: '仪表盘', icon: Odometer } },
-      { path: 'news', component: () => import('./views/news/index.vue'), meta: { title: '新闻管理', icon: Document, group: '内容管理' } },
+      { path: '', meta: { hidden: true } },
+      { path: 'dashboard', component: () => import('./views/dashboard/index.vue'), meta: { title: '仪表盘', icon: Odometer, node: 'dashboard/index' } },
+      { path: 'news', component: () => import('./views/news/index.vue'), meta: { title: '新闻管理', icon: Document, group: '内容管理', node: 'news/index' } },
       { path: 'news/create', component: () => import('./views/news/form.vue'), meta: { title: '新增新闻', hidden: true } },
       { path: 'news/edit/:id', component: () => import('./views/news/form.vue'), meta: { title: '编辑新闻', hidden: true } },
-      { path: 'categories', component: () => import('./views/categories/index.vue'), meta: { title: '新闻分类', icon: Files, group: '内容管理' } },
-      { path: 'product-categories', component: () => import('./views/product-categories/index.vue'), meta: { title: '产品分类', icon: Files, group: '内容管理' } },
-      { path: 'products', component: () => import('./views/products/index.vue'), meta: { title: '产品管理', icon: Goods, group: '内容管理' } },
+      { path: 'categories', component: () => import('./views/categories/index.vue'), meta: { title: '新闻分类', icon: Files, group: '内容管理', node: 'news_category/index' } },
+      { path: 'product-categories', component: () => import('./views/product-categories/index.vue'), meta: { title: '产品分类', icon: Files, group: '内容管理', node: 'product_category/index' } },
+      { path: 'products', component: () => import('./views/products/index.vue'), meta: { title: '产品管理', icon: Goods, group: '内容管理', node: 'product/index' } },
       { path: 'products/create', component: () => import('./views/products/form.vue'), meta: { title: '新增产品', hidden: true } },
       { path: 'products/edit/:id', component: () => import('./views/products/form.vue'), meta: { title: '编辑产品', hidden: true } },
-      { path: 'cases', component: () => import('./views/cases/index.vue'), meta: { title: '案例管理', icon: Picture, group: '内容管理' } },
-      { path: 'files', component: () => import('./views/files/index.vue'), meta: { title: '文件管理', icon: FolderOpened } },
-      { path: 'settings', component: () => import('./views/settings/index.vue'), meta: { title: '站点设置', icon: Tools } },
-      { path: 'system-settings', component: () => import('./views/system-settings/index.vue'), meta: { title: '系统设置', icon: Setting } },
-      { path: 'users', component: () => import('./views/users/index.vue'), meta: { title: '用户管理', icon: User } },
+      { path: 'cases', component: () => import('./views/cases/index.vue'), meta: { title: '案例管理', icon: Picture, group: '内容管理', node: 'case_controller/index' } },
+      { path: 'files', component: () => import('./views/files/index.vue'), meta: { title: '文件管理', icon: FolderOpened, node: 'file/index' } },
+      { path: 'settings', component: () => import('./views/settings/index.vue'), meta: { title: '站点设置', icon: Tools, node: 'settings/index' } },
+      { path: 'system-settings', component: () => import('./views/system-settings/index.vue'), meta: { title: '系统设置', icon: Setting, node: 'system_settings/index' } },
+      { path: 'users', component: () => import('./views/users/index.vue'), meta: { title: '用户管理', icon: User, node: 'user/index' } },
+      { path: 'roles', component: () => import('./views/roles/index.vue'), meta: { title: '角色管理', icon: Lock, node: 'role/index' } },
       { path: 'profile', component: () => import('./views/profile/index.vue'), meta: { title: '用户中心', icon: User } },
-      { path: 'logs', component: () => import('./views/logs/index.vue'), meta: { title: '日志管理', icon: Tickets } }
+      { path: 'logs', component: () => import('./views/logs/index.vue'), meta: { title: '日志管理', icon: Tickets, node: 'log/index' } }
     ]
   }
 ];
@@ -1240,6 +1265,9 @@ router.beforeEach(async (to) => {
     const res = await me();
     setCsrfToken(res.data?.csrf_token);
     setCurrentAdmin(res.data?.admin);
+    if (to.path === '/admin' || to.path === '/admin/') {
+      return firstAllowedAdminPath(routes);
+    }
     return true;
   } catch (e) {
     return '/admin/login';
@@ -1252,7 +1280,7 @@ export default router;
 const CORPORATE_USERS_API = `import { request } from '../utils/request';
 
 export function listUsers(params) { return request('get', '/api/admin/users', params); }
-export function listRoles() { return request('get', '/api/admin/roles'); }
+export function listRoles() { return request('get', '/api/admin/roles').then((res) => ({ ...res, data: Array.isArray(res.data) ? res.data : (res.data?.list || []) })); }
 export function createUser(data) { return request('post', '/api/admin/users', data); }
 export function updateUser(id, data) { return request('put', '/api/admin/users/' + id, data); }
 export function resetPassword(id, password) { return request('post', '/api/admin/users/' + id + '/password', { password }); }
@@ -1467,6 +1495,604 @@ async function remove(row) {
   load(1);
 }
 </script>
+`;
+
+/** 角色服务：角色 CRUD / 启停 / 只写 menu 类型节点，不碰 rule:grant 登记的操作授权。 */
+const CORPORATE_ROLE_SERVICE = `<?php
+declare(strict_types=1);
+
+namespace app\\service;
+
+use think\\db\\Query;
+use think\\facade\\Db;
+
+class RoleService extends BaseService
+{
+    protected array \$filterRules = [
+        'keyword' => ['field' => 'r.name', 'type' => 'like'],
+        'code'    => ['field' => 'r.code', 'type' => 'like'],
+        'status'  => ['field' => 'r.status', 'type' => 'enum', 'values' => ['enabled', 'disabled']],
+    ];
+
+    protected array \$sortRules = [
+        'id'         => 'r.id',
+        'sort'       => 'r.sort',
+        'created_at' => 'r.created_at',
+    ];
+
+    protected string \$defaultSort = 'r.sort asc, r.id asc';
+
+    public function baseQuery(): Query
+    {
+        return Db::name('role')->alias('r')
+            ->field('r.id, r.name, r.code, r.remark, r.sort, r.status, r.created_at, r.updated_at')
+            ->whereNull('r.deleted_at');
+    }
+
+    public function paginate(array \$input): array
+    {
+        \$data = \$this->list(\$this->baseQuery(), \$input);
+        foreach (\$data['list'] as &\$row) {
+            \$row['menu_ids'] = \$this->menuIdsOf((int) \$row['id']);
+        }
+        unset(\$row);
+
+        return \$data;
+    }
+
+    /** @return array<int, int> */
+    public function menuIdsOf(int \$roleId): array
+    {
+        \$ids = Db::name('role_rule')->alias('rr')
+            ->join('rule r', 'r.id = rr.rule_id')
+            ->where('rr.role_id', \$roleId)
+            ->where('r.type', 'menu')
+            ->whereNull('r.deleted_at')
+            ->column('r.id');
+
+        return array_values(array_map('intval', \$ids ?: []));
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function menuRules(): array
+    {
+        return Db::name('rule')->where('type', 'menu')->where('status', 'enabled')->whereNull('deleted_at')
+            ->field('id, parent_id, title, node, type, sort')->order('sort', 'asc')->select()->toArray();
+    }
+
+    /** @param array<int, int> \$menuIds */
+    public function replaceMenuIds(int \$roleId, array \$menuIds): void
+    {
+        \$menuRuleIds = array_values(array_map('intval', Db::name('rule')
+            ->where('type', 'menu')->whereNull('deleted_at')->column('id') ?: []));
+        if (\$menuRuleIds !== []) {
+            Db::name('role_rule')->where('role_id', \$roleId)->where('rule_id', 'in', \$menuRuleIds)->delete();
+        }
+        foreach (array_values(array_unique(\$menuIds)) as \$ruleId) {
+            \$ruleId = (int) \$ruleId;
+            if (\$ruleId > 0 && in_array(\$ruleId, \$menuRuleIds, true)) {
+                Db::name('role_rule')->insert([
+                    'role_id'    => \$roleId,
+                    'rule_id'    => \$ruleId,
+                    'created_at' => date('Y-m-d H:i:s'),
+                ]);
+            }
+        }
+    }
+}
+`;
+
+/** 角色控制器：分页列表 / 菜单分配 / CRUD；super 只读，避免把自己锁死。 */
+const CORPORATE_ROLE_CONTROLLER = `<?php
+declare(strict_types=1);
+
+namespace app\\controller\\api;
+
+use app\\service\\OperationLogger;
+use app\\service\\RoleService;
+use think\\facade\\Db;
+
+class Role extends \\app\\BaseController
+{
+    private RoleService \$service;
+
+    public function __construct()
+    {
+        \$this->service = new RoleService();
+    }
+
+    /**
+     * 角色列表（分页）
+     * @title 角色列表
+     */
+    public function index()
+    {
+        return \$this->success(\$this->service->paginate(request()->param()));
+    }
+
+    /**
+     * 可分配的菜单节点
+     * @title 菜单节点列表
+     */
+    public function menus()
+    {
+        return \$this->success(\$this->service->menuRules());
+    }
+
+    /**
+     * 新增角色
+     * @title 新增角色
+     */
+    public function store()
+    {
+        \$name   = trim((string) request()->param('name', ''));
+        \$code   = trim((string) request()->param('code', ''));
+        \$remark = trim((string) request()->param('remark', ''));
+        \$sort   = (int) request()->param('sort', 0);
+        \$status = (string) request()->param('status', 'enabled');
+        if (\$name === '' || \$code === '') {
+            return \$this->fail(422, '角色名称和标识必填');
+        }
+        if (preg_match('/^[a-z][a-z0-9_]*$/', \$code) !== 1) {
+            return \$this->fail(422, '角色标识只能使用小写字母、数字与下划线');
+        }
+        if (!in_array(\$status, ['enabled', 'disabled'], true)) {
+            return \$this->fail(422, '角色状态无效');
+        }
+        if (Db::name('role')->where('code', \$code)->whereNull('deleted_at')->count() > 0) {
+            return \$this->fail(422, '角色标识已存在');
+        }
+
+        \$id = \$this->service->transaction(function () use (\$name, \$code, \$remark, \$sort, \$status) {
+            return (int) Db::name('role')->insertGetId([
+                'name'       => \$name,
+                'code'       => \$code,
+                'remark'     => \$remark,
+                'sort'       => \$sort,
+                'status'     => \$status,
+                'created_at' => date('Y-m-d H:i:s'),
+            ]);
+        });
+        OperationLogger::log(request(), 'role.create', 'role', \$id, ['code' => \$code]);
+
+        return \$this->success(['id' => \$id]);
+    }
+
+    /**
+     * 编辑角色（标识不可修改，super 只读）
+     * @title 编辑角色
+     */
+    public function update(\$id)
+    {
+        \$id  = (int) \$id;
+        \$row = Db::name('role')->where('id', \$id)->whereNull('deleted_at')->find();
+        if (!\$row) {
+            return \$this->fail(404, '角色不存在');
+        }
+        if (\$row['code'] === 'super') {
+            return \$this->fail(422, '超级管理员角色不可修改');
+        }
+
+        \$name   = trim((string) request()->param('name', ''));
+        \$remark = trim((string) request()->param('remark', ''));
+        \$sort   = (int) request()->param('sort', 0);
+        \$status = (string) request()->param('status', 'enabled');
+        if (\$name === '') {
+            return \$this->fail(422, '角色名称必填');
+        }
+        if (!in_array(\$status, ['enabled', 'disabled'], true)) {
+            return \$this->fail(422, '角色状态无效');
+        }
+
+        Db::name('role')->where('id', \$id)->update([
+            'name'       => \$name,
+            'remark'     => \$remark,
+            'sort'       => \$sort,
+            'status'     => \$status,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+        OperationLogger::log(request(), 'role.update', 'role', \$id, ['code' => \$row['code']]);
+
+        return \$this->success(null, 'ok');
+    }
+
+    /**
+     * 删除角色（super 与已分配给用户的角色不可删）
+     * @title 删除角色
+     */
+    public function delete(\$id)
+    {
+        \$id  = (int) \$id;
+        \$row = Db::name('role')->where('id', \$id)->whereNull('deleted_at')->find();
+        if (!\$row) {
+            return \$this->fail(404, '角色不存在');
+        }
+        if (\$row['code'] === 'super') {
+            return \$this->fail(422, '超级管理员角色不可删除');
+        }
+        if (Db::name('admin_role')->where('role_id', \$id)->count() > 0) {
+            return \$this->fail(422, '该角色已分配给用户，请先解除分配');
+        }
+
+        \$this->service->transaction(function () use (\$id) {
+            Db::name('role')->where('id', \$id)->update(['deleted_at' => date('Y-m-d H:i:s')]);
+            Db::name('role_rule')->where('role_id', \$id)->delete();
+        });
+        OperationLogger::log(request(), 'role.delete', 'role', \$id, ['code' => \$row['code']]);
+
+        return \$this->success(null, 'ok');
+    }
+
+    /**
+     * 给角色分配可见菜单（只写 type=menu 节点）
+     * @title 分配角色菜单
+     */
+    public function assignMenus(\$id)
+    {
+        \$id  = (int) \$id;
+        \$row = Db::name('role')->where('id', \$id)->whereNull('deleted_at')->find();
+        if (!\$row) {
+            return \$this->fail(404, '角色不存在');
+        }
+        if (\$row['code'] === 'super') {
+            return \$this->fail(422, '超级管理员角色始终可见全部菜单');
+        }
+        \$menuIds = request()->param('menu_ids', []);
+        \$menuIds = is_array(\$menuIds) ? \$menuIds : [];
+
+        \$this->service->transaction(function () use (\$id, \$menuIds) {
+            \$this->service->replaceMenuIds(\$id, \$menuIds);
+        });
+        OperationLogger::log(request(), 'role.menus', 'role', \$id, ['code' => \$row['code']]);
+
+        return \$this->success(null, 'ok');
+    }
+}
+`;
+
+/** 角色管理 API 封装：页面只 import 函数，不写 URL。 */
+const CORPORATE_ROLES_API = `import { request } from '../utils/request';
+
+export function listRoles(params) { return request('get', '/api/admin/roles', params); }
+export function listMenuRules() { return request('get', '/api/admin/roles/menus'); }
+export function createRole(data) { return request('post', '/api/admin/roles', data); }
+export function updateRole(id, data) { return request('put', '/api/admin/roles/' + id, data); }
+export function deleteRole(id) { return request('delete', '/api/admin/roles/' + id); }
+export function assignRoleMenus(id, menuIds) { return request('put', '/api/admin/roles/' + id + '/menus', { menu_ids: menuIds }); }
+`;
+
+/** 角色管理页：PageContainer + useTable + PaginationBar + 中文校验；菜单分配只列 menu 节点。 */
+const CORPORATE_ROLE_VIEW = `<template>
+  <PageContainer title="角色管理" description="管理后台角色与其可见菜单">
+    <template #search>
+      <el-form inline :model="filters" @submit.prevent="load(1)">
+        <el-form-item>
+          <el-input v-model="filters.keyword" placeholder="角色名称" clearable class="ctrl" @keyup.enter="load(1)" />
+        </el-form-item>
+        <el-form-item>
+          <el-select v-model="filters.status" placeholder="状态" clearable class="ctrl">
+            <el-option label="启用" value="enabled" />
+            <el-option label="停用" value="disabled" />
+          </el-select>
+        </el-form-item>
+        <el-form-item><el-button type="primary" @click="load(1)">查询</el-button></el-form-item>
+        <el-form-item><el-button @click="resetFilters">重置</el-button></el-form-item>
+      </el-form>
+    </template>
+    <template #toolbar>
+      <el-button type="primary" @click="openCreate">新增角色</el-button>
+    </template>
+    <el-table :data="list" v-loading="loading" border>
+      <el-table-column prop="id" label="ID" width="80" />
+      <el-table-column prop="name" label="角色名称" />
+      <el-table-column prop="code" label="角色标识" />
+      <el-table-column prop="sort" label="排序" width="90" />
+      <el-table-column label="状态" width="100">
+        <template #default="{ row }">
+          <el-tag :type="row.status === 'enabled' ? 'success' : 'info'">{{ row.status === 'enabled' ? '启用' : '停用' }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="创建时间" width="180">
+        <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="300">
+        <template #default="{ row }">
+          <el-button link type="primary" :disabled="row.code === 'super'" @click="openEdit(row)">编辑</el-button>
+          <el-button link type="primary" :disabled="row.code === 'super'" @click="openMenus(row)">分配菜单</el-button>
+          <el-button link type="warning" :disabled="row.code === 'super'" @click="toggleStatus(row)">{{ row.status === 'enabled' ? '停用' : '启用' }}</el-button>
+          <el-button link type="danger" :disabled="row.code === 'super'" @click="remove(row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    <template #footer>
+      <PaginationBar :total="total" :page="page" :page-size="pageSize" @change="load" />
+    </template>
+  </PageContainer>
+
+  <el-dialog v-model="dialog" :title="editing ? '编辑角色' : '新增角色'" width="480px">
+    <el-form :model="form" label-width="90px">
+      <el-form-item label="角色名称"><el-input v-model="form.name" class="ctrl" /></el-form-item>
+      <el-form-item label="角色标识">
+        <el-input v-model="form.code" class="ctrl" :disabled="!!editing" placeholder="小写字母、数字、下划线" />
+      </el-form-item>
+      <el-form-item label="排序"><el-input v-model.number="form.sort" class="ctrl" /></el-form-item>
+      <el-form-item label="状态">
+        <el-select v-model="form.status" class="ctrl">
+          <el-option label="启用" value="enabled" />
+          <el-option label="停用" value="disabled" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="备注"><el-input v-model="form.remark" class="ctrl" /></el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="dialog = false">取消</el-button>
+      <el-button type="primary" :loading="saving" @click="save">确定</el-button>
+    </template>
+  </el-dialog>
+
+  <el-dialog v-model="menuDialog" :title="'分配菜单：' + menuRoleName" width="720px" class="menu-dialog">
+    <div class="menu-toolbar">
+      <el-input v-model="menuKeyword" placeholder="筛选栏目" clearable class="ctrl menu-search" @input="filterMenu" />
+      <el-checkbox v-model="expandAll" @change="applyExpandAll">展开 / 折叠</el-checkbox>
+      <el-checkbox v-model="selectAll" @change="applySelectAll">全选 / 全不选</el-checkbox>
+      <el-checkbox v-model="linkage">父子联动</el-checkbox>
+    </div>
+    <div class="menu-tree-wrap">
+      <el-tree
+        v-if="menuTree.length"
+        ref="menuTreeRef"
+        :data="menuTree"
+        :props="{ label: 'label', children: 'children' }"
+        node-key="id"
+        show-checkbox
+        :check-strictly="!linkage"
+        :filter-node-method="filterMenuNode"
+        @check-change="syncMenuIds"
+      >
+        <template #default="{ data }">
+          <span class="menu-tree__node">
+            <el-icon class="menu-tree__icon"><component :is="data.children ? FolderOpened : Document" /></el-icon>
+            <span>{{ data.label }}</span>
+          </span>
+        </template>
+      </el-tree>
+      <div v-else class="menu-empty">暂无可分配栏目，请先执行 php think rule:scan。</div>
+    </div>
+    <template #footer>
+      <span class="menu-count">已选 {{ menuIds.length }} 个栏目</span>
+      <el-button @click="menuDialog = false">取消</el-button>
+      <el-button type="primary" :loading="saving" @click="saveMenus">确定</el-button>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup>
+import { computed, nextTick, onMounted, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { Document, FolderOpened } from '@element-plus/icons-vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import PageContainer from '../../components/PageContainer.vue';
+import PaginationBar from '../../components/PaginationBar.vue';
+import { formatDateTime } from '../../utils/datetime';
+import { useTable } from '../../composables/useTable';
+import {
+  listRoles, listMenuRules, createRole, updateRole, deleteRole, assignRoleMenus
+} from '../../api/roles.api';
+
+const filters = reactive({ keyword: '', status: '' });
+const { list, total, page, pageSize, loading, load } = useTable(
+  (params) => listRoles({ ...params, ...filters }),
+  10
+);
+const dialog = ref(false);
+const menuDialog = ref(false);
+const saving = ref(false);
+const editing = ref(null);
+const menuRoleId = ref(0);
+const menuRoleName = ref('');
+const menuIds = ref([]);
+const menuRules = ref([]);
+const form = reactive({ name: '', code: '', remark: '', sort: 0, status: 'enabled' });
+const router = useRouter();
+
+// 按路由 meta.group 生成可勾选树；栏目名取自 meta.title（菜单标题唯一数据源）。
+// 父级是分组节点，保存时只取叶子 id（getCheckedKeys(true)），不会把分组写进权限。
+const menuTree = computed(() => {
+  const byNode = new Map(menuRules.value.map((item) => [item.node, item]));
+  const roots = [];
+  const groups = new Map();
+  for (const child of router.options.routes.find((r) => r.path === '/admin')?.children || []) {
+    if (!child.meta?.node) continue;
+    const rule = byNode.get(child.meta.node);
+    if (!rule) continue;
+    const leaf = { id: rule.id, label: child.meta.title, node: child.meta.node };
+    const group = child.meta?.group;
+    if (group) {
+      if (!groups.has(group)) {
+        const parent = { id: 'group:' + group, label: group, children: [] };
+        groups.set(group, parent);
+        roots.push(parent);
+      }
+      groups.get(group).children.push(leaf);
+    } else {
+      roots.push(leaf);
+    }
+  }
+  return roots;
+});
+const allLeafIds = computed(() => {
+  const ids = [];
+  const walk = (nodes) => nodes.forEach((node) => {
+    if (node.children) walk(node.children);
+    else ids.push(node.id);
+  });
+  walk(menuTree.value);
+  return ids;
+});
+const allNodeIds = computed(() => {
+  const ids = [];
+  const walk = (nodes) => nodes.forEach((node) => {
+    ids.push(node.id);
+    if (node.children) walk(node.children);
+  });
+  walk(menuTree.value);
+  return ids;
+});
+
+const menuTreeRef = ref(null);
+const menuKeyword = ref('');
+const expandAll = ref(true);
+const selectAll = ref(false);
+const linkage = ref(true);
+
+function filterMenuNode(value, data) {
+  if (!value) return true;
+  if (String(data.label || '').includes(value)) return true;
+  return (data.children || []).some((child) => filterMenuNode(value, child));
+}
+function filterMenu(value) {
+  menuTreeRef.value?.filter(value);
+}
+function syncMenuIds() {
+  menuIds.value = menuTreeRef.value?.getCheckedKeys(true) || [];
+}
+function setTreeExpandedKeys(keys) {
+  const tree = menuTreeRef.value;
+  if (!tree) return;
+  const expanded = new Set(keys);
+  allNodeIds.value.forEach((id) => {
+    const node = tree.getNode?.(id);
+    if (!node) return;
+    if (expanded.has(id)) node.expand?.();
+    else node.collapse?.();
+  });
+}
+async function applyExpandAll(checked) {
+  await nextTick();
+  setTreeExpandedKeys(checked ? allNodeIds.value : []);
+}
+async function applySelectAll(checked) {
+  await nextTick();
+  menuTreeRef.value?.setCheckedKeys(checked ? allLeafIds.value : []);
+  syncMenuIds();
+}
+
+onMounted(async () => {
+  try {
+    const res = await listMenuRules();
+    menuRules.value = res.data || [];
+  } catch (e) {
+    ElMessage.error(e.message || '菜单节点加载失败');
+  }
+});
+
+function resetFilters() {
+  filters.keyword = '';
+  filters.status = '';
+  load(1);
+}
+function openCreate() {
+  editing.value = null;
+  form.name = '';
+  form.code = '';
+  form.remark = '';
+  form.sort = 0;
+  form.status = 'enabled';
+  dialog.value = true;
+}
+function openEdit(row) {
+  editing.value = row.id;
+  form.name = row.name;
+  form.code = row.code;
+  form.remark = row.remark || '';
+  form.sort = Number(row.sort || 0);
+  form.status = row.status;
+  dialog.value = true;
+}
+async function save() {
+  if (!form.name || (!editing.value && !form.code)) {
+    ElMessage.warning('角色名称与标识必填');
+    return;
+  }
+  saving.value = true;
+  try {
+    const payload = { name: form.name, remark: form.remark, sort: form.sort, status: form.status };
+    if (editing.value) {
+      await updateRole(editing.value, payload);
+      ElMessage.success('已更新');
+    } else {
+      await createRole({ ...payload, code: form.code });
+      ElMessage.success('已创建');
+    }
+    dialog.value = false;
+    load(1);
+  } catch (e) {
+    ElMessage.error(e.message || '保存失败');
+  } finally {
+    saving.value = false;
+  }
+}
+async function openMenus(row) {
+  menuRoleId.value = row.id;
+  menuRoleName.value = row.name;
+  const validIds = new Set(allLeafIds.value);
+  menuIds.value = (Array.isArray(row.menu_ids) ? row.menu_ids : []).filter((id) => validIds.has(id));
+  menuKeyword.value = '';
+  selectAll.value = menuIds.value.length === allLeafIds.value.length;
+  menuDialog.value = true;
+  await nextTick();
+  menuTreeRef.value?.setCheckedKeys(menuIds.value);
+  setTreeExpandedKeys(expandAll.value ? allNodeIds.value : []);
+}
+async function saveMenus() {
+  syncMenuIds();
+  saving.value = true;
+  try {
+    await assignRoleMenus(menuRoleId.value, menuIds.value);
+    ElMessage.success('菜单已保存');
+    menuDialog.value = false;
+    load(1);
+  } catch (e) {
+    ElMessage.error(e.message || '保存失败');
+  } finally {
+    saving.value = false;
+  }
+}
+async function toggleStatus(row) {
+  try {
+    await updateRole(row.id, {
+      name: row.name,
+      remark: row.remark || '',
+      sort: row.sort,
+      status: row.status === 'enabled' ? 'disabled' : 'enabled'
+    });
+    ElMessage.success('状态已更新');
+    load(1);
+  } catch (e) {
+    ElMessage.error(e.message || '操作失败');
+  }
+}
+async function remove(row) {
+  await ElMessageBox.confirm('确认删除角色 ' + row.name + '？', '提示', { type: 'warning' });
+  try {
+    await deleteRole(row.id);
+    ElMessage.success('已删除');
+    load(1);
+  } catch (e) {
+    ElMessage.error(e.message || '删除失败');
+  }
+}
+</script>
+
+<style scoped>
+.menu-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color); }
+.menu-search { width: 220px; }
+.menu-tree-wrap { min-height: 320px; max-height: 420px; overflow-y: auto; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--card-bg); }
+.menu-tree__node { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; }
+.menu-tree__icon { color: var(--el-text-color-secondary); }
+.menu-count { float: left; color: var(--el-text-color-secondary); font-size: 0.85rem; }
+.menu-empty { color: var(--el-text-color-secondary); font-size: 0.85rem; padding: 24px 0; text-align: center; }
+</style>
 `;
 
 /** 仪表盘统计卡片：路由生成菜单后的后台首页基线，统一令牌配色与统计展示。 */
@@ -2006,9 +2632,9 @@ async function save() {
 `;
 
 /** 菜单图标兜底：meta.icon 优先，路径映射其次，最后统一 Document。 */
-const CORPORATE_MENU_ICONS = `import { Odometer, Document, Files, FolderOpened, Goods, Picture, Setting, Tickets, Tools, User } from '@element-plus/icons-vue';
+const CORPORATE_MENU_ICONS = `import { Odometer, Document, Files, FolderOpened, Goods, Lock, Picture, Setting, Tickets, Tools, User } from '@element-plus/icons-vue';
 
-const ICONS = { dashboard: Odometer, news: Document, categories: Files, 'product-categories': Files, products: Goods, cases: Picture, files: FolderOpened, settings: Tools, 'system-settings': Setting, users: User, profile: User, logs: Tickets };
+const ICONS = { dashboard: Odometer, news: Document, categories: Files, 'product-categories': Files, products: Goods, cases: Picture, files: FolderOpened, settings: Tools, 'system-settings': Setting, users: User, roles: Lock, profile: User, logs: Tickets };
 
 export function resolveMenuIcon(item) {
   const icon = item?.meta?.icon;
@@ -2020,15 +2646,27 @@ export function resolveMenuIcon(item) {
 /** 当前管理员状态：路由守卫写入，布局读取，替代固定“管理员”。 */
 const CORPORATE_ADMIN_STATE = `import { reactive } from 'vue';
 
-export const currentAdmin = reactive({ id: 0, username: '' });
+export const currentAdmin = reactive({ id: 0, username: '', menus: [], isSuper: false });
 
 export function setCurrentAdmin(admin) {
   currentAdmin.id = Number(admin?.id || 0);
   currentAdmin.username = String(admin?.username || '');
+  currentAdmin.menus = Array.isArray(admin?.menus) ? [...admin.menus] : [];
+  currentAdmin.isSuper = Boolean(admin?.is_super);
 }
 
 export function clearCurrentAdmin() {
   setCurrentAdmin(null);
+}
+
+// 登录落点：按当前角色落到首个可见后台页；无 node 的用户中心对所有登录用户可见。
+export function firstAllowedAdminPath(routes, fallback = '/admin/profile') {
+  const allowed = new Set(currentAdmin.menus || []);
+  const admin = (routes || []).find((r) => r.path === '/admin');
+  const visible = (admin?.children || []).filter((c) => c.meta?.title && !c.meta?.hidden
+    && (!c.meta?.node || currentAdmin.isSuper || allowed.has(c.meta.node)));
+  const first = visible[0];
+  return first ? '/admin/' + String(first.path || '').replace(/^\//, '') : fallback;
 }
 `;
 
@@ -3499,6 +4137,8 @@ export function injectSkeleton(files, options = {}) {
     ['resources/admin/src/views/product-categories/index.vue', CORPORATE_PRODUCT_CATEGORY_VIEW],
     ['app/controller/api/CaseController.php', CORPORATE_CASE_CONTROLLER],
     ['app/controller/api/User.php', CORPORATE_USER_CONTROLLER],
+    ['app/controller/api/Role.php', CORPORATE_ROLE_CONTROLLER],
+    ['app/service/RoleService.php', CORPORATE_ROLE_SERVICE],
     ['route/app.php', CORPORATE_ROUTE],
     ['resources/admin/src/router.js', CORPORATE_ROUTER],
     ['resources/admin/src/utils/status.js', CORPORATE_STATUS_UTIL],
@@ -3507,7 +4147,9 @@ export function injectSkeleton(files, options = {}) {
     ['resources/admin/src/utils/datetime.js', CORPORATE_DATETIME_UTIL],
     ['resources/admin/src/components/StatusTag.vue', CORPORATE_STATUS_TAG],
     ['resources/admin/src/api/users.api.js', CORPORATE_USERS_API],
+    ['resources/admin/src/api/roles.api.js', CORPORATE_ROLES_API],
     ['resources/admin/src/views/users/index.vue', CORPORATE_USERS_VIEW],
+    ['resources/admin/src/views/roles/index.vue', CORPORATE_ROLE_VIEW],
     ['resources/admin/src/views/profile/index.vue', CORPORATE_PROFILE_VIEW],
     ['resources/admin/src/views/dashboard/index.vue', CORPORATE_DASHBOARD_VIEW],
     ['resources/admin/src/components/RichTextEditor.vue', CORPORATE_RICH_EDITOR],
